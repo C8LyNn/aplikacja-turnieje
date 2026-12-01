@@ -291,7 +291,7 @@
     const panel = (label, list, cls) => (list || []).map((m) => { const f = mediaFigure(m, lang, p, 'change-shot ' + cls); return f && f.replace(/<figure class="([^"]*)">/, (w, c) => `<figure class="${c}"><span class="change-label">${escape(label)}</span>`); }).join('');
     return `<section class="changes-section" aria-labelledby="changes-title"><div class="shell"><p class="eyebrow">${escape(d.changesEyebrow)}</p><h2 id="changes-title">${escape(d.changes)}</h2><p class="section-lead">${escape(p.changesLead[lang])} <span class="change-counts">${['added', 'improved', 'removed'].filter(count).map((t) => `<b class="tag tag-${t}">${escape(d.tagCount[t](count(t)))}</b>`).join(' ')}</span></p>
       ${p.changes.map((x) => `<article class="change" id="change-${escape(x.id)}"><header><b class="tag tag-${x.tag}">${escape(d.changeTags[x.tag])}</b><h3>${escape(x.title[lang])}</h3></header>
-        <div class="change-shots">${panel(d.before, x.before, 'is-before')}${panel(d.plan, x.plan, 'is-plan')}${panel(d.after, x.after, 'is-after')}</div>
+        <div class="change-shots">${panel(d.before, x.before, 'is-before')}${(x.plan || []).map((m) => (m.kind === 'screen' ? panel(d.after, [m], 'is-after') : panel(d.plan, [m], 'is-plan'))).join('')}${panel(d.after, x.after, 'is-after')}</div>
         <dl class="change-steps">${[[d.changeWas, x.was], [d.changePlan, x.design], [d.changeDecision, x.decision], [d.changeResult, x.result]].map(([k, t]) => `<div><dt>${escape(k)}</dt><dd>${escape(t[lang])}</dd></div>`).join('')}</dl>
       </article>`).join('')}
     </div></section>`;
