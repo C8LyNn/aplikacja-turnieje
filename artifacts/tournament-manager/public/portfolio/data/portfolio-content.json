@@ -40,8 +40,8 @@
     "en": "What should the team upgrade when the warehouse bottlenecks?"
    },
    "contribution": {
-    "pl": "Zaprojektowałem przepływ dostaw, interakcje i rozwój magazynu. Pełniłem funkcję lidera zespołu czterech programistów i siedmiu grafików.",
-    "en": "Designed delivery flow, interactions and warehouse progression. Led a team of four programmers and seven artists."
+    "pl": "Zaprojektowałem przepływ dostaw, interakcje i rozwój magazynu. Prowadziłem 14-osobowy zespół: 5 programistów, 3 designerów i 6 grafików.",
+    "en": "Designed delivery flow, interactions and warehouse progression. Led a 14-person team: 5 programmers, 3 designers and 6 artists."
    },
    "sourceSummary": {
     "pl": "Plansze GDD i nagrania prototypu Unity z października i 1 grudnia 2026.",
@@ -77,11 +77,32 @@
      "limitation": "Documents and clips show rules and interface. They do not measure warehouse performance."
     }
    },
-   "featuredImage": "warehouse-hero.webp",
+   "featuredImage": "wh-now-hero.webp",
    "images": [
     {
-     "file": "warehouse-hero.webp",
+     "file": "wh-now-hero.webp",
      "role": "hero",
+     "kind": "prototype",
+     "title": {
+      "pl": "Transport tubami",
+      "en": "Tube transport"
+     },
+     "caption": {
+      "pl": "Paczka wypada z drugiej czerwonej tuby.",
+      "en": "A parcel comes out of the second red tube."
+     },
+     "alt": {
+      "pl": "WarehouseCoop: paczka wypada z tuby transportowej",
+      "en": "WarehouseCoop: a parcel comes out of a transport tube"
+     },
+     "source": {
+      "pl": "Prototyp Unity, nagranie z 01.12.2026",
+      "en": "Unity prototype, recorded 1 Dec 2026"
+     }
+    },
+    {
+     "file": "warehouse-hero.webp",
+     "role": "evidence",
      "kind": "prototype",
      "title": {
       "pl": "Widok hali magazynowej w prototypie",
@@ -435,8 +456,8 @@
       "en": "Core mechanics list"
      },
      "caption": {
-      "pl": "Wczesny zapis reguł: branie, rzucanie, brygada, ulepszenia.",
-      "en": "Early rules: carrying, throwing, the crew and upgrades."
+      "pl": "Wczesny zapis reguł: branie i noszenie paczek, tiry, palety, zakup przestrzeni i waluta.",
+      "en": "Early rules: picking up and carrying parcels, trucks, pallets, buying space and currency."
      },
      "alt": {
       "pl": "Lista głównych mechanik",
@@ -608,8 +629,8 @@
       "en": "Progression is split into Area, Equipment, Trucks and Packages. Each branch expands a different capability."
      },
      "proof": {
-      "pl": "Nagrania pokazują kolejne zakupy na terminalu i malejące saldo, a po zakupie przestrzeni — ścianę piętra w innym miejscu. Saldo jest testowe; nie widać efektu każdego ulepszenia.",
-      "en": "The clips show purchases on the terminal with the balance dropping and, after buying space, the upper-floor wall in a different place. The balance is a test value; not every upgrade effect is shown."
+      "pl": "Nagrania pokazują kolejne zakupy na terminalu i malejące saldo, a po zakupie przestrzeni — boczne części ściany piętra stojące dalej. Saldo jest testowe; nie widać efektu każdego ulepszenia.",
+      "en": "The clips show purchases on the terminal with the balance dropping and, after buying space, the side parts of the upper-floor wall further back. The balance is a test value; not every upgrade effect is shown."
      },
      "media": [
       {
@@ -658,6 +679,17 @@
         "en": "Rules diagram — reconstructed 10 Nov 2026"
        },
        "fileEn": "wh-diagram-progression-en.webp"
+      },
+      {
+       "type": "image",
+       "file": "warehouse-wimdoms.webp",
+       "w": 1280,
+       "h": 720,
+       "kind": "screen",
+       "caption": {
+        "pl": "Drzewko na terminalu — kadr",
+        "en": "Upgrade tree on the terminal — frame"
+       }
       }
      ]
     },
@@ -740,8 +772,8 @@
       "en": "Players control delivery pressure, but a higher reward means a harder shift."
      },
      "decision": {
-      "pl": "Terminal pozwala ustawić trudność od –2 do +5. Więcej tirów to większe wynagrodzenie; mniej tirów — spokojniejsze tempo i niższy dochód.",
-      "en": "The terminal sets difficulty from –2 to +5. More trucks pay more; fewer trucks mean a calmer pace and lower income."
+      "pl": "Na terminalu ustawiasz trudność od –2 do +5. Wyższa to więcej tirów i większy zarobek, niższa to mniej tirów, spokojniej i mniejszy zarobek.",
+      "en": "On the terminal you set the difficulty from –2 to +5. Higher means more trucks and more pay; lower means fewer trucks, a calmer pace and less pay."
      },
      "proof": {
       "pl": "Klip pokazuje ustawienia zmiany na terminalu i przycisk Start Shift. W nagranym buildzie skala sięga +2, a GDD przewiduje +5. Klip nie porównuje wypłat.",
@@ -769,17 +801,6 @@
        "caption": {
         "pl": "GDD: projekt ekranów terminala",
         "en": "GDD: terminal screen designs"
-       }
-      },
-      {
-       "type": "image",
-       "file": "warehouse-wimdoms.webp",
-       "w": 1280,
-       "h": 720,
-       "kind": "screen",
-       "caption": {
-        "pl": "Drzewko na terminalu — kadr",
-        "en": "Upgrade tree on the terminal — frame"
        }
       },
       {
@@ -874,8 +895,8 @@
      "h": 716,
      "kind": "clip",
      "caption": {
-      "pl": "Minigra kodu: kolejne pola robią się zielone, a paczka wychodzi naprawiona.",
-      "en": "A code minigame: the fields turn green one by one and the parcel comes out repaired."
+      "pl": "Minigra naprawy: kolejne pola robią się zielone, a paczka wychodzi gładka.",
+      "en": "A repair minigame: the fields turn green one by one and the parcel comes out smooth."
      },
      "title": {
       "pl": "Naprawa uszkodzonej paczki",
@@ -1079,8 +1100,8 @@
        "en": "Check what is inside a parcel"
       },
       "text": {
-       "pl": "Skaner czyta etykietę, a tablica mówi, jaki kolor ma kategoria.",
-       "en": "A scanner reads the label and the board gives each category a colour."
+       "pl": "Skaner czyta etykietę, a tablica na ścianie mówi, jaki kolor ma kategoria. Zamówienia losują się tylko z zeskanowanych paczek.",
+       "en": "A scanner reads the label and the wall board gives each category a colour. Orders draw only from scanned parcels."
       },
       "media": {
        "type": "video",
@@ -1101,8 +1122,8 @@
        "en": "Fix what is broken"
       },
       "text": {
-       "pl": "Zamazany kod naprawiasz w krótkiej minigrze.",
-       "en": "A smudged code is repaired in a short minigame."
+       "pl": "Uszkodzoną paczkę naprawiasz w krótkiej minigrze.",
+       "en": "A damaged parcel is repaired in a short minigame."
       },
       "media": {
        "type": "video",
@@ -1112,8 +1133,8 @@
        "h": 716,
        "kind": "clip",
        "caption": {
-        "pl": "Naprawa kodu",
-        "en": "Code repair"
+        "pl": "Naprawa paczki",
+        "en": "Parcel repair"
        }
       }
      },
@@ -1123,8 +1144,8 @@
        "en": "Earn and buy"
       },
       "text": {
-       "pl": "Na terminalu Wimdoms kupujesz miejsce, sprzęt, tiry i rodzaje paczek.",
-       "en": "On the Wimdoms terminal you buy space, equipment, trucks and parcel types."
+       "pl": "Na komputerze w biurze (terminal Wimdoms) kupujesz w czterech gałęziach: miejsce, sprzęt, tiry i rodzaje paczek.",
+       "en": "On the office computer (the Wimdoms terminal) you buy in four branches: space, equipment, trucks and parcel types."
       },
       "media": {
        "type": "video",
@@ -1176,16 +1197,16 @@
       "en": "Terminal: from window sketches to one office computer"
      },
      "was": {
-      "pl": "Dużo osobnych szkiców ekranów zarządzania.",
-      "en": "Many separate sketches of management screens."
+      "pl": "Szare szkice ekranów Wimdoms: menu, drzewka, kamery i statystyki.",
+      "en": "Grey Wimdoms screen sketches: menu, trees, cameras and stats."
      },
      "design": {
       "pl": "Gracz w hali nie ma czasu na menu. Pomyślałem, że zarządzanie powinno być miejscem, do którego się podchodzi, jak komputer w biurze, i że jeden system jest łatwiejszy do zapamiętania niż wiele okien.",
       "en": "Players in the hall have no time for menus. I thought managing should be a place you walk up to, like an office computer, and that one system is easier to remember than many windows."
      },
      "decision": {
-      "pl": "Cztery zakładki zamiast jednej listy: Area, Equipment, Trucks, Packages.",
-      "en": "Four tabs instead of one list: Area, Equipment, Trucks, Packages."
+      "pl": "Cztery zakładki ze szkiców (Area, Equipment, Trucks, Packages) trafiły na jeden ekran w biurze.",
+      "en": "The four tabs from the sketches (Area, Equipment, Trucks, Packages) went onto one office screen."
      },
      "result": {
       "pl": "Terminal działa w grze: drzewko, cena, zakup i zmiana salda.",
@@ -1234,22 +1255,22 @@
     },
     {
      "id": "tubes",
-     "tag": "added",
+     "tag": "improved",
      "title": {
       "pl": "Tuby: transport bez noszenia",
       "en": "Tubes: transport without carrying"
      },
      "was": {
-      "pl": "Tuby wyglądały tak samo, więc trudno było zgadnąć, dokąd prowadzą.",
-      "en": "Tubes looked the same, so it was hard to guess where they led."
+      "pl": "W październiku na nagraniu jest jedna para: dwie turkusowe tuby z numerem 4.",
+      "en": "The October recording has one pair: two teal tubes numbered 4."
      },
      "design": {
       "pl": "Im większa hala, tym więcej chodzenia. Zamiast przyspieszać gracza wolałem, żeby kupował rozwiązanie: para tub skraca drogę, ale trzeba ją dobrze ustawić.",
       "en": "The bigger the hall, the more walking. Instead of speeding the player up I preferred that they buy a solution: a pair of tubes shortens the way but must be placed well."
      },
      "decision": {
-      "pl": "Kolor mówi, dokąd prowadzi para: czerwone na tym samym poziomie, niebieskie na piętro.",
-      "en": "Colour tells where a pair leads: red on one level, blue to the upper floor."
+      "pl": "Wspólny kolor i numer mówią, które dwie tuby się łączą. Na klipach są już dwie pary: czerwona (numer 0) na jednym poziomie i niebieska (numer 1) między parterem a piętrem.",
+      "en": "A shared colour and number tell which two tubes connect. The clips now show two pairs: red (number 0) on one level and blue (number 1) between the ground and upper floors."
      },
      "result": {
       "pl": "Paczka wpada do jednej tuby i wypada z drugiej, w obie strony.",
@@ -1302,8 +1323,8 @@
        "h": 720,
        "kind": "archive",
        "caption": {
-        "pl": "Wcześniej: obie tuby w jednym kolorze",
-        "en": "Earlier: both tubes in one colour"
+        "pl": "Październik 2026: jedna para tub z numerem 4",
+        "en": "October 2026: a single pair numbered 4"
        }
       }
      ]
@@ -1312,37 +1333,26 @@
      "id": "status",
      "tag": "improved",
      "title": {
-      "pl": "Uszkodzona paczka: od ikony do czynności",
-      "en": "Damaged parcel: from a flag to an action"
+      "pl": "Uszkodzona paczka: od zapisu do czynności",
+      "en": "Damaged parcel: from a written rule to an action"
      },
      "was": {
-      "pl": "Błąd był tylko cechą paczki zapisaną w regułach.",
-      "en": "A fault was only a parcel property in the rules."
+      "pl": "W regułach było tylko: paczka uszkodzona → naprawa, bez opisu czynności.",
+      "en": "The rules only said: damaged parcel → repair, with no action described."
      },
      "design": {
       "pl": "Jeżeli każdy błąd naprawia się tak samo, gracz nie musi myśleć. Dlatego rodzaj uszkodzenia ma wymagać innej czynności, a ta ma być krótka, bo tir odjeżdża.",
       "en": "If every fault is fixed the same way, players need not think. So the kind of damage asks for a different action, and a short one, because the truck leaves."
      },
      "decision": {
-      "pl": "Naprawa kodu jako krótka minigra, a nie jedno kliknięcie.",
-      "en": "Code repair is a short minigame, not a single click."
+      "pl": "Naprawa to krótka minigra, a nie jedno kliknięcie.",
+      "en": "Repair is a short minigame, not a single click."
      },
      "result": {
-      "pl": "Czerwona paczka, zielony panel i gotowa paczka są czytelne bez tekstu.",
-      "en": "A red parcel, a green panel and a finished parcel read without text."
+      "pl": "Przykład: poplamiona paczka trafia do maszyny, w minigrze pola na ekranie zielenieją, a paczka wychodzi gładka.",
+      "en": "Example: a stained parcel goes into the machine, the minigame fields on screen turn green and the parcel comes out smooth."
      },
      "plan": [
-      {
-       "type": "image",
-       "file": "wh-gdd-packages.webp",
-       "w": 1080,
-       "h": 608,
-       "kind": "design",
-       "caption": {
-        "pl": "Reguły paczek w GDD",
-        "en": "Parcel rules in the GDD"
-       }
-      },
       {
        "type": "image",
        "file": "wh-doc-status.webp",
@@ -1364,8 +1374,21 @@
        "h": 716,
        "kind": "clip",
        "caption": {
-        "pl": "Minigra w grze",
-        "en": "The minigame in the game"
+        "pl": "Minigra naprawy w grze",
+        "en": "The repair minigame in the game"
+       }
+      }
+     ],
+     "before": [
+      {
+       "type": "image",
+       "file": "wh-gdd-packages.webp",
+       "w": 1080,
+       "h": 608,
+       "kind": "design",
+       "caption": {
+        "pl": "Reguły paczek w GDD",
+        "en": "Parcel rules in the GDD"
        }
       }
      ]
@@ -1404,6 +1427,17 @@
         "pl": "Lista czynności w GDD",
         "en": "Action list in the GDD"
        }
+      },
+      {
+       "type": "image",
+       "file": "wh-diag-parcel.webp",
+       "w": 756,
+       "h": 618,
+       "kind": "diagram",
+       "caption": {
+        "pl": "Czynności z paczką — schemat z GDD",
+        "en": "Parcel actions — diagram from the GDD (labels in Polish)"
+       }
       }
      ],
      "after": [
@@ -1441,8 +1475,8 @@
       "en": "A wall marks the hall limit and the upper floor grows after a purchase."
      },
      "result": {
-      "pl": "Po zakupie ściana piętra stoi dalej niż wcześniej.",
-      "en": "After buying, the upper-floor wall stands further away."
+      "pl": "Po zakupie piętro jest większe: boczne części ściany stoją dalej. Środkowa część nadal zamyka przejście.",
+      "en": "After buying, the upper floor is larger: the side parts of the wall stand further back. The middle part still closes the walkway."
      },
      "plan": [
       {
@@ -1480,16 +1514,16 @@
       "en": "Placing menu: from a few rows to all the equipment"
      },
      "was": {
-      "pl": "W menu były trzy rzeczy do postawienia.",
-      "en": "The menu had three things to place."
+      "pl": "Na początku w menu były dwie rzeczy do postawienia: paleta i trampolina.",
+      "en": "At first the menu had two things to place: a pallet and a trampoline."
      },
      "design": {
       "pl": "Skoro wszystko w hali ustawia się tak samo, wystarczy jedna lista. Wolałem jeden ruch do zapamiętania niż osobne okno dla każdej maszyny.",
       "en": "Since everything in the hall is placed the same way, one list is enough. I preferred one move to remember over a window per machine."
      },
      "decision": {
-      "pl": "Jedna lista pod TAB: palety, pojazdy, ładowarki, tuby, malarnia, taśmy.",
-      "en": "One list under TAB: pallets, vehicles, chargers, tubes, painter, belts."
+      "pl": "Jedna lista do stawiania rzeczy w hali, pod klawiszem TAB. Rośnie razem z zakupami: palety, pojazdy, ładowarki, tuby, malarnia, taśmy.",
+      "en": "One list for placing things in the hall, under the TAB key. It grows with purchases: pallets, vehicles, chargers, tubes, painter, belts."
      },
      "result": {
       "pl": "Nowe maszyny dochodzą do listy bez nowego interfejsu.",
@@ -1552,20 +1586,20 @@
      "id": "pallet",
      "tag": "improved",
      "title": {
-      "pl": "Paleciak: szybciej, ale trudniej manewrować",
-      "en": "Pallet truck: faster, but harder to steer"
+      "pl": "Paleciak: więcej paczek naraz, ale wolniej i trudniej manewrować",
+      "en": "Pallet truck: more parcels at once, but slower and harder to steer"
      },
      "was": {
-      "pl": "Paczki nosiło się po jednej.",
-      "en": "Parcels were carried one at a time."
+      "pl": "W październiku paleciakiem dało się już podjechać do naczepy, ale na ekranie nie było paska energii.",
+      "en": "In October you could already drive the pallet truck up to a trailer, but there was no energy bar on screen."
      },
      "design": {
       "pl": "Pojazd nie może być po prostu lepszy od rąk. Ma brać więcej, ale wymagać miejsca i uwagi, bo wtedy wybór sprzętu zależy od ładunku.",
       "en": "A vehicle must not simply beat hands. It takes more but needs room and care, so the choice depends on the load."
      },
      "decision": {
-      "pl": "Jedna paleta na raz, jazda tyłem z tira, pasek energii.",
-      "en": "One pallet at a time, reversing out of a truck, an energy bar."
+      "pl": "Paleciak bierze jedną paletę na raz, a pasek na ekranie pokazuje jego energię.",
+      "en": "The pallet truck takes one pallet at a time, and an on-screen bar shows its energy."
      },
      "result": {
       "pl": "W klipie paleciak wjeżdża, bierze paletę i wraca.",
@@ -1631,8 +1665,8 @@
       "en": "Scanner: no scan, no order"
      },
      "was": {
-      "pl": "Paczka po rozładunku od razu była gotowa.",
-      "en": "A parcel was ready right after unloading."
+      "pl": "W regułach paczek nie było skanowania.",
+      "en": "The parcel rules had no scanning."
      },
      "design": {
       "pl": "Potrzebowałem czynności, która łączy dostawę z wysyłką. Jeśli zamówienia losują się tylko z zeskanowanych paczek, porządek zaczyna się opłacać.",
@@ -1658,17 +1692,6 @@
         "en": "Rules diagram — reconstructed 10 Nov 2026"
        },
        "fileEn": "wh-diagram-scanner-en.webp"
-      },
-      {
-       "type": "image",
-       "file": "wh-gdd-packages.webp",
-       "w": 1080,
-       "h": 608,
-       "kind": "design",
-       "caption": {
-        "pl": "Reguły paczek",
-        "en": "Parcel rules"
-       }
       }
      ],
      "after": [
@@ -1684,6 +1707,19 @@
         "en": "Scanning in the game"
        }
       }
+     ],
+     "before": [
+      {
+       "type": "image",
+       "file": "wh-gdd-packages.webp",
+       "w": 1080,
+       "h": 608,
+       "kind": "design",
+       "caption": {
+        "pl": "Reguły paczek",
+        "en": "Parcel rules"
+       }
+      }
      ]
     },
     {
@@ -1694,8 +1730,8 @@
       "en": "A working day: deliveries, break, orders"
      },
      "was": {
-      "pl": "Tiry miały przyjeżdżać bez ustalonej kolejności.",
-      "en": "Trucks were to arrive with no set order."
+      "pl": "W regułach tirów były tylko odstępy czasu, bez podziału dnia.",
+      "en": "The truck rules only had time intervals, with no split of the day."
      },
      "design": {
       "pl": "Gracze muszą wiedzieć, co będzie za chwilę, inaczej tylko gaszą pożary. Podzieliłem dzień na fale: najpierw przyjmujesz, potem wysyłasz, a pomiędzy jest chwila na porządki.",
@@ -1746,6 +1782,19 @@
         "en": "The board in the game"
        }
       }
+     ],
+     "before": [
+      {
+       "type": "image",
+       "file": "wh-gdd-trucks.webp",
+       "w": 1080,
+       "h": 608,
+       "kind": "design",
+       "caption": {
+        "pl": "Reguły tirów w GDD",
+        "en": "Truck rules in the GDD"
+       }
+      }
      ]
     },
     {
@@ -1760,8 +1809,8 @@
       "en": "A parcel colour was only a delivery trait."
      },
      "design": {
-      "pl": "Jeśli kolor oznacza kategorię, gracz powinien móc go poprawić. Dzięki temu pomyłkę da się naprawić pracą, a nie tylko karą.",
-      "en": "If colour means a category, players should be able to fix it. A mistake can then be fixed with work, not only a penalty."
+      "pl": "Jeśli kolor oznacza kategorię, gracz powinien móc sam oznaczyć nim paczkę. Wtedy porządek widać z daleka.",
+      "en": "If colour means a category, players should be able to mark a parcel with it. Then order is visible from a distance."
      },
      "decision": {
       "pl": "Maszyna z pulpitem ośmiu kolorów.",
@@ -1774,13 +1823,13 @@
      "plan": [
       {
        "type": "image",
-       "file": "wh-diag-parcel.webp",
-       "w": 756,
-       "h": 618,
-       "kind": "diagram",
+       "file": "wh-doc-core-loop.webp",
+       "w": 1200,
+       "h": 675,
+       "kind": "screen",
        "caption": {
-        "pl": "Schemat reguł — rekonstrukcja z 10.11.2026",
-        "en": "Rules diagram — reconstructed 10 Nov 2026 (labels in Polish)"
+        "pl": "Core loop: kolorowanie paczki",
+        "en": "Core loop: colouring a parcel"
        }
       },
       {
@@ -1819,8 +1868,8 @@
       "en": "Interface and signs in the hall"
      },
      "lead": {
-      "pl": "Kolory mówią, co robić: niebieski można, czerwony nie, żółty wyznacza drogę, zielony gotowe.",
-      "en": "Colours tell what to do: blue allowed, red not, yellow marks the way, green done."
+      "pl": "Terminal Wimdoms łączy programy, ustawienia zmiany i drzewka ulepszeń, a tablica przy bramie pokazuje czas, palety i paczki.",
+      "en": "The Wimdoms terminal holds apps, shift settings and upgrade trees; the board by the gate shows time, pallets and parcels."
      },
      "items": [
       {
@@ -1925,8 +1974,8 @@
       "en": "What I did in it"
      },
      "text": {
-      "pl": "Prowadziłem zespół, pisałem GDD, projektowałem obieg paczek, rozwój magazynu, interfejs terminala i testy.",
-      "en": "I led the team, wrote the GDD and designed the parcel flow, warehouse growth, terminal interface and tests."
+      "pl": "Prowadziłem zespół, pisałem dokument projektowy gry (GDD), projektowałem obieg paczek, rozwój magazynu, interfejs terminala i testy.",
+      "en": "I led the team, wrote the game design document (GDD) and designed the parcel flow, warehouse growth, terminal interface and tests."
      }
     },
     {
@@ -1979,9 +2028,9 @@
     ],
     "caseStudy": {
      "problem": "Wcześniejsi testerzy wracali do tych samych miejsc i gubili kierunek. Sama obecność przedmiotu nie wyjaśniała, co zrobić dalej.",
-     "decision": "Umieściłem krótkie podpowiedzi przy półce z kasetą naciągu i powiązałem kolejny krok z widoczną zmianą interfejsu po jej użyciu.",
+     "decision": "Umieściłem krótkie podpowiedzi przy półce z kasetą naciągu (to przedmiot do zebrania) i powiązałem kolejny krok z widoczną zmianą interfejsu po jej użyciu.",
      "playerImpact": "Gracz poznaje zasadę dokładnie tam, gdzie może ją sprawdzić, a zmianę stanu rozpoznaje bez szukania osobnej instrukcji.",
-     "existingEvidence": "Kadr tutorialu z podpowiedzią przy kasecie naciągu, plansze z moim zakresem zmian i siedem klipów z nagrań z 10.11.2026.",
+     "existingEvidence": "Kadr tutorialu z podpowiedzią przy kasecie naciągu, plansze z moim zakresem zmian i pięć klipów z nagrań z 10.11.2026.",
      "limitation": "To dowód działania sekwencji, nie wynik porównawczego badania skuteczności całego tutorialu."
     }
    },
@@ -1996,7 +2045,7 @@
      "problem": "Earlier testers revisited the same areas and lost their bearings. An item on a shelf did not explain the next step by itself.",
      "decision": "Placed short prompts by the winding cassette and linked the action to a visible UI change after using it.",
      "playerImpact": "Players learn a rule where they can immediately try it and recognise the changed state without finding a separate instruction.",
-     "existingEvidence": "A tutorial frame with a prompt by the winding cassette, boards listing my changes and seven clips recorded on 10 Nov 2026.",
+     "existingEvidence": "A tutorial frame with a prompt by the winding cassette, boards listing my changes and five clips recorded on 10 Nov 2026.",
      "limitation": "This demonstrates the interaction, not the comparative effectiveness of the entire tutorial."
     }
    },
@@ -2532,7 +2581,7 @@
       "en": "The tutorial is built on levers, a key and the way back to the exit. Tests checked whether players understand the route."
      },
      "proof": {
-      "pl": "Nagranie pokazuje eksplorację; plansza — układ tutorialu. Raport: siedmiu testerów; tester 3 nie ukończył pierwszej próby (ok. 12 min), a dwie kolejne ukończył w 2:32 i 2:11. Raport dotyczy wcześniejszej wersji.",
+      "pl": "Nagranie pokazuje eksplorację; plansza — układ tutorialu. W raporcie jest siedmiu testerów. Przykład: tester nr 3 nie ukończył pierwszej próby (ok. 12 min), a dwie kolejne ukończył w 2 min 32 s i 2 min 11 s. Raport dotyczy wcześniejszej wersji.",
       "en": "The recording shows exploration; the board shows the tutorial layout. Report: seven testers; tester 3 did not finish the first attempt (about 12 min) and completed the next two in 2:32 and 2:11. The report covers an earlier build."
      },
      "media": [
@@ -2590,7 +2639,7 @@
       "en": "Hazards that demand timing decisions"
      },
      "lead": {
-      "pl": "Vent zmienia pozycję, Puffer dodaje koszt energii, a tłok zamyka okno przejścia.",
+      "pl": "Wiatr z kratki (Vent) spycha kukułkę, Puffer dodaje koszt energii, a tłok zamyka okno przejścia.",
       "en": "Vent moves you, Puffer adds an energy cost, and the piston closes the passage window."
      },
      "decision": {
@@ -2598,31 +2647,31 @@
       "en": "Hazards apply different pressure: holding position, paying to keep moving, or choosing when to pass."
      },
      "proof": {
-      "pl": "Klip pokazuje lot w otoczeniu strumieni i urządzeń. Nie pozwala zmierzyć stosów Puff — wartość +2% pochodzi z dokumentu.",
+      "pl": "Klip pokazuje lot w otoczeniu strumieni i urządzeń. Nie pozwala zmierzyć, jak działa Puffer. Jego wartość +2% pochodzi z dokumentu.",
       "en": "The clip shows flight among jets and devices. It cannot measure Puff stacks — the +2% value comes from the document."
      },
      "media": [
       {
        "type": "video",
-       "file": "ck-hazards.mp4",
-       "poster": "ck-hazards.webp",
+       "file": "ck-hud.mp4",
+       "poster": "ck-hud.webp",
        "w": 600,
        "h": 336,
        "kind": "clip",
        "caption": {
-        "pl": "Pułapki w rozgrywce",
-        "en": "Hazards in gameplay"
+        "pl": "Kratki, miechy, rury i tłok — nagranie z 10.11.2026",
+        "en": "Vents, bellows, pipes and a piston — recorded 10 Nov 2026"
        }
       },
       {
        "type": "image",
-       "file": "ck-mechanisms.webp",
-       "w": 1600,
-       "h": 895,
+       "file": "cuckoo-student-piston.webp",
+       "w": 580,
+       "h": 410,
        "kind": "screen",
        "caption": {
-        "pl": "Katalog mechanizmów w grze",
-        "en": "Mechanism catalogue in the game"
+        "pl": "Przelot pod cofniętym tłokiem",
+        "en": "Flying under a retracted piston"
        }
       },
       {
@@ -2804,44 +2853,28 @@
      "h": 336,
      "kind": "clip",
      "caption": {
-      "pl": "Dojście do dźwigni między ruchomymi mechanizmami. Nagranie z 10.11.2026.",
-      "en": "Reaching a lever among moving mechanisms. Recorded 10 Nov 2026."
+      "pl": "Licznik 1/2: lot od użytej dźwigni między kratkami i rurami z parą. Nagranie z 10.11.2026.",
+      "en": "Counter 1/2: flying away from the used lever past vents and steam pipes. Recorded 10 Nov 2026."
      },
      "title": {
-      "pl": "Droga do dźwigni",
-      "en": "The way to a lever"
+      "pl": "Po pierwszej dźwigni",
+      "en": "After the first lever"
      }
     },
     {
      "type": "video",
-     "file": "ck-gear.mp4",
-     "poster": "ck-gear.webp",
+     "file": "ck-hazards.mp4",
+     "poster": "ck-hazards.webp",
      "w": 600,
      "h": 336,
      "kind": "clip",
      "caption": {
-      "pl": "Licznik dźwigni rośnie po użyciu. Nagranie z 10.11.2026.",
-      "en": "The lever counter rises after use. Recorded 10 Nov 2026."
+      "pl": "Kukułka otwiera zablokowane przejście i z niego korzysta. Nagranie z 10.11.2026.",
+      "en": "The cuckoo opens a locked passage and uses it. Recorded 10 Nov 2026."
      },
      "title": {
-      "pl": "Użycie dźwigni",
-      "en": "Using a lever"
-     }
-    },
-    {
-     "type": "video",
-     "file": "ck-hazards-2.mp4",
-     "poster": "ck-hazards-2.webp",
-     "w": 600,
-     "h": 336,
-     "kind": "clip",
-     "caption": {
-      "pl": "Para i miech zmieniają tor lotu. Nagranie z 10.11.2026.",
-      "en": "Steam and bellows change the flight path. Recorded 10 Nov 2026."
-     },
-     "title": {
-      "pl": "Para i miech",
-      "en": "Steam and bellows"
+      "pl": "Użycie przejścia",
+      "en": "Using a passage"
      }
     }
    ],
@@ -2940,14 +2973,14 @@
       },
       "media": {
        "type": "video",
-       "file": "ck-hazards.mp4",
-       "poster": "ck-hazards.webp",
+       "file": "ck-hud.mp4",
+       "poster": "ck-hud.webp",
        "w": 600,
        "h": 336,
        "kind": "clip",
        "caption": {
-        "pl": "Pułapki",
-        "en": "Hazards"
+        "pl": "Kratki, miechy, rury i tłok",
+        "en": "Vents, bellows, pipes and a piston"
        }
       }
      },
@@ -3012,8 +3045,8 @@
       "en": "A needless panel covered the view and the goal was not described."
      },
      "design": {
-      "pl": "Gracz ma patrzeć na lot, a nie na ramki. Przejrzałem każdy element i zostawiłem tylko to, czego potrzeba w danej chwili: cel, licznik, energię i mapę.",
-      "en": "Players should watch the flight, not frames. I went through every element and kept only what is needed at the moment: goal, counter, energy and map."
+      "pl": "Gracz ma patrzeć na lot, a nie na ramki. Przejrzałem każdy element i zostawiłem tylko to, czego potrzeba w danej chwili: cel, licznik, energię, mapę i ekwipunek.",
+      "en": "Players should watch the flight, not frames. I went through every element and kept only what is needed at the moment: goal, counter, energy, map and inventory."
      },
      "decision": {
       "pl": "Panel usunięty, cel dodany na górze, minimapa i zegar poprawione.",
@@ -3071,8 +3104,8 @@
       "en": "Two levers → gate → key → return."
      },
      "result": {
-      "pl": "Licznik 0/2 w HUD mówi, ile zostało.",
-      "en": "The 0/2 counter in the HUD says what is left."
+      "pl": "Licznik w HUD pokazuje postęp: w klipie z 1/2 na 2/2, a potem otwiera się brama.",
+      "en": "The HUD counter shows progress: from 1/2 to 2/2 in the clip, then the gate opens."
      },
      "before": [
       {
@@ -3132,8 +3165,8 @@
       "en": "Since testers lost their way, instructions up front would not help. A hint should appear where the rule can be used at once."
      },
      "decision": {
-      "pl": "Krótkie teksty przy przedmiotach i strzałki kierunku.",
-      "en": "Short texts next to objects and direction arrows."
+      "pl": "Krótkie teksty na górze ekranu, gdy gracz jest przy przedmiocie, i strzałki wskazujące przedmioty.",
+      "en": "Short texts at the top of the screen when the player is near an item, and arrows pointing at items."
      },
      "result": {
       "pl": "Gracz poznaje zasadę tam, gdzie może jej użyć.",
@@ -3197,8 +3230,8 @@
       "en": "A rectangular grid instead of a dial: easier to read and build."
      },
      "result": {
-      "pl": "Gotowa mapa z oznaczonymi dźwigniami, kluczem i stacjami.",
-      "en": "A finished map with marked levers, key and stations."
+      "pl": "Plan siatki z legendą stał się podstawą poziomów zbudowanych w grze.",
+      "en": "The grid plan with a legend became the base of the levels built in the game."
      },
      "before": [
       {
@@ -3224,9 +3257,7 @@
         "pl": "Kolejne wersje",
         "en": "Successive versions"
        }
-      }
-     ],
-     "after": [
+      },
       {
        "type": "image",
        "file": "ck-doc-layout.webp",
@@ -3236,6 +3267,19 @@
        "caption": {
         "pl": "Układ z legendą",
         "en": "Layout with a legend"
+       }
+      }
+     ],
+     "after": [
+      {
+       "type": "image",
+       "file": "cuckoo-student-level-overview.webp",
+       "w": 890,
+       "h": 450,
+       "kind": "screen",
+       "caption": {
+        "pl": "Fragment poziomu w siatce",
+        "en": "Part of the grid level"
        }
       }
      ]
@@ -3260,8 +3304,8 @@
       "en": "The mechanism art shows the effect without words."
      },
      "result": {
-      "pl": "W klipie widać pułapki w działającym poziomie.",
-      "en": "The clip shows the hazards in a working level."
+      "pl": "W klipie widać kratki, miechy, rury i tłok w działającym poziomie.",
+      "en": "The clip shows vents, bellows, pipes and a piston in a working level."
      },
      "before": [
       {
@@ -3293,14 +3337,14 @@
      "after": [
       {
        "type": "video",
-       "file": "ck-hazards.mp4",
-       "poster": "ck-hazards.webp",
+       "file": "ck-hud.mp4",
+       "poster": "ck-hud.webp",
        "w": 600,
        "h": 336,
        "kind": "clip",
        "caption": {
-        "pl": "Pułapki w grze",
-        "en": "Hazards in the game"
+        "pl": "Mechanizmy w działającym poziomie",
+        "en": "Mechanisms in a working level"
        }
       }
      ]
@@ -3309,20 +3353,20 @@
      "id": "minimap",
      "tag": "improved",
      "title": {
-      "pl": "Minimapa: mniej kropek, czytelne ściany",
-      "en": "Minimap: fewer dots, clear walls"
+      "pl": "Minimapa: zamiast kropek czytelne ściany",
+      "en": "Minimap: clear walls instead of dots"
      },
      "was": {
-      "pl": "Ciemna mapa z ośmioma kolorami kropek i legendą.",
-      "en": "A dark map with eight dot colours and a legend."
+      "pl": "Ciemna mapa: legenda z dziewięcioma kolorami, a na mapie same czarne kropki.",
+      "en": "A dark map: a legend with nine colours, but only black dots on the map."
      },
      "design": {
-      "pl": "Legendy nikt nie czyta w locie. Minimapa ma odpowiadać na jedno pytanie: gdzie jestem i dokąd prowadzi korytarz. Resztę przeniosłem na duży podgląd.",
-      "en": "Nobody reads a legend mid-flight. The minimap answers one question: where am I and where does the corridor go. The rest moved to a large view."
+      "pl": "Legendy nikt nie czyta w locie. Minimapa ma mówić tylko, gdzie jestem i dokąd prowadzi korytarz. Duży podgląd pokazuje to samo, tylko większe.",
+      "en": "Nobody reads a legend mid-flight. The minimap should only say where I am and where the corridor goes. The large view shows the same thing, only bigger."
      },
      "decision": {
-      "pl": "Osobna warstwa z samymi ścianami, gracz i przejścia.",
-      "en": "A separate layer with walls only, the player and passages."
+      "pl": "Minimapa pokazuje ściany (na osobnej warstwie), gracza i przejścia.",
+      "en": "The minimap shows walls (on a separate layer), the player and passages."
      },
      "result": {
       "pl": "W rogu widać układ, a duża mapa otwiera się osobno.",
@@ -3380,18 +3424,29 @@
       "en": "A flat brown background similar to the walls."
      },
      "design": {
-      "pl": "W labiryncie najważniejsza jest krawędź, bo o nią można uderzyć. Sprawdziliśmy kilka kolorów płytek i oddzieliliśmy je od ciemniejszego, niebieskoszarego tła.",
-      "en": "In a maze the edge matters most, since you can hit it. We tried several tile colours and set them against a darker blue-grey background."
+      "pl": "W labiryncie najważniejsza jest krawędź, bo o nią można uderzyć. Dlatego ściana musi odcinać się od tła.",
+      "en": "In a maze the edge matters most, since you can hit it. So the wall must stand out from the background."
      },
      "decision": {
-      "pl": "Złote płytki i ciemne tło z kołami zębatymi.",
-      "en": "Golden tiles and a dark background with gears."
+      "pl": "Zamiast zielonych płytek testowych ściany mają złote, a zamiast jednolitego tła jest ciemne tło z kołami zębatymi.",
+      "en": "Walls have golden tiles instead of the green test ones, and a dark background with gears instead of the flat one."
      },
      "result": {
       "pl": "Ścianę widać od razu, a koła budują temat zegara.",
       "en": "Walls read at once and gears build the clock theme."
      },
      "before": [
+      {
+       "type": "image",
+       "file": "ck-design-level-b.webp",
+       "w": 1080,
+       "h": 608,
+       "kind": "archive",
+       "caption": {
+        "pl": "Kwiecień 2026 — zielone płytki testowe",
+        "en": "April 2026 — green test tiles"
+       }
+      },
       {
        "type": "image",
        "file": "ck-old-a.webp",
@@ -3401,19 +3456,6 @@
        "caption": {
         "pl": "17.06.2026",
         "en": "17 Jun 2026"
-       }
-      }
-     ],
-     "plan": [
-      {
-       "type": "image",
-       "file": "ck-design-level-b.webp",
-       "w": 1080,
-       "h": 608,
-       "kind": "design",
-       "caption": {
-        "pl": "Próby kolorów na planszy poziomu",
-        "en": "Colour trials on the level board"
        }
       }
      ],
@@ -3439,34 +3481,21 @@
       "en": "Passages: the state shows from afar"
      },
      "was": {
-      "pl": "Pierwsze przejście wyglądało jak zwykłe drzwi.",
-      "en": "The first passage looked like a plain door."
+      "pl": "Gracz musiał podlecieć, żeby sprawdzić, czy da się przejść.",
+      "en": "Players had to fly up to check whether they could pass."
      },
      "design": {
       "pl": "Gracz musi wiedzieć, czy warto lecieć w tę stronę, zanim zużyje energię. Dlatego każdy stan ma inny kształt, a nie tylko inny kolor.",
       "en": "Players must know whether it is worth flying there before spending energy. So every state has its own shape, not just a colour."
      },
      "decision": {
-      "pl": "Cztery stany: zablokowane, zamknięte, otwarte, aktywne.",
-      "en": "Four states: locked, closed, open, active."
+      "pl": "Przejście ma trzy stany, każdy o innym kształcie: zablokowane, odblokowane i otwarte.",
+      "en": "A passage has three states, each with its own shape: locked, unlocked and open."
      },
      "result": {
       "pl": "Stan przejścia widać po kształcie, zanim się do niego doleci.",
       "en": "The state reads from the shape before you reach it."
      },
-     "before": [
-      {
-       "type": "image",
-       "file": "ck-old-tele.webp",
-       "w": 1039,
-       "h": 948,
-       "kind": "archive",
-       "caption": {
-        "pl": "18.06.2026 — w edytorze",
-        "en": "18 Jun 2026 — in the editor"
-       }
-      }
-     ],
      "plan": [
       {
        "type": "image",
@@ -3482,14 +3511,19 @@
      ],
      "after": [
       {
-       "type": "image",
-       "file": "ck-mechanisms.webp",
-       "w": 1600,
-       "h": 895,
-       "kind": "screen",
+       "type": "video",
+       "file": "ck-hazards.mp4",
+       "poster": "ck-hazards.webp",
+       "w": 600,
+       "h": 336,
+       "kind": "clip",
        "caption": {
-        "pl": "Przejścia i mechanizmy w grze",
-        "en": "Passages and mechanisms in the game"
+        "pl": "Stany przejścia w grze — nagranie z 10.11.2026",
+        "en": "Passage states in the game — recorded 10 Nov 2026"
+       },
+       "title": {
+        "pl": "Użycie przejścia",
+        "en": "Using a passage"
        }
       }
      ]
@@ -3502,20 +3536,20 @@
       "en": "Standing still: waiting is a choice too"
      },
      "was": {
-      "pl": "Naciągu ubywało tak samo, czy się ruszałeś, czy nie.",
-      "en": "Winding drained the same whether you moved or not."
+      "pl": "Ruch ciągle zużywał naciąg i nie było chwili na spojrzenie na mapę.",
+      "en": "Moving kept draining the winding, with no moment to look at the map."
      },
      "design": {
       "pl": "Chciałem dać chwilę na spojrzenie na mapę, ale nie darmową przerwę. Oszczędzanie działa krótko i musi odpocząć, zanim użyjesz go znowu.",
       "en": "I wanted a moment to check the map, but not a free break. Saving works briefly and must rest before you use it again."
      },
      "decision": {
-      "pl": "Po 5 s bezruchu pobór spada na 10 s, potem czeka się 40 s.",
-      "en": "After 5 s still the drain drops for 10 s, then 40 s of cooldown."
+      "pl": "Po 5 s bez ruchu zużycie naciągu spada na 10 s do 10% zwykłego. Potem trzeba czekać 40 s, żeby użyć tego znowu.",
+      "en": "After 5 s without moving, the winding drain drops to 10% of normal for 10 s. Then you wait 40 s to use it again."
      },
      "result": {
-      "pl": "Zegar w rogu pokazuje energię przez cały czas. Wartości z projektu.",
-      "en": "The corner clock shows energy all the time. Values from the design."
+      "pl": "Gra uczy postoju podpowiedzią na początku tutorialu. Wartości z projektu.",
+      "en": "The game teaches standing still with a hint early in the tutorial. Values from the design."
      },
      "plan": [
       {
@@ -3533,14 +3567,14 @@
      "after": [
       {
        "type": "video",
-       "file": "ck-hud.mp4",
-       "poster": "ck-hud.webp",
+       "file": "ck-route.mp4",
+       "poster": "ck-route.webp",
        "w": 600,
        "h": 336,
        "kind": "clip",
        "caption": {
-        "pl": "Energia jako zegar",
-        "en": "Energy as a clock"
+        "pl": "Podpowiedź o postoju w grze",
+        "en": "The standing hint in the game"
        }
       }
      ]
@@ -3561,12 +3595,12 @@
       "en": "I preferred fewer items that make you think. The same crystal can save you now or ease the whole route."
      },
      "decision": {
-      "pl": "Użyj na kukułce, w stacji albo przy przejściu.",
-      "en": "Use it on the cuckoo, at a station or at a passage."
+      "pl": "Kryształu można użyć na trzy sposoby: na kukułce, w stacji nakręcania albo przy przejściu.",
+      "en": "The crystal can be used in three ways: on the cuckoo, at a winding station or at a passage."
      },
      "result": {
-      "pl": "Podpowiedź przy stacji mówi, co zrobi przycisk.",
-      "en": "A hint at the station says what the button will do."
+      "pl": "Podpowiedź na ekranie mówi, że przycisk użyje kryształu.",
+      "en": "An on-screen hint says the button will use the crystal."
      },
      "plan": [
       {
@@ -3594,14 +3628,15 @@
      ],
      "after": [
       {
-       "type": "image",
-       "file": "ck-mechanisms.webp",
-       "w": 1600,
-       "h": 895,
-       "kind": "screen",
+       "type": "video",
+       "file": "ck-hud.mp4",
+       "poster": "ck-hud.webp",
+       "w": 600,
+       "h": 336,
+       "kind": "clip",
        "caption": {
-        "pl": "Znajdźki i stacje",
-        "en": "Pickups and stations"
+        "pl": "Podpowiedź: R / Y – użyj kryształu",
+        "en": "Hint: R / Y – use the crystal"
        }
       }
      ]
@@ -3622,12 +3657,12 @@
       "en": "In fast flight there is no time to read names. Each item got its own silhouette, and weight makes it unwise to take everything."
      },
      "decision": {
-      "pl": "Klucz, kaseta naciągu, zębatka, dźwignie; każdy przedmiot spowalnia o 5%.",
-      "en": "Key, winding cassette, gear, levers; each item slows you by 5%."
+      "pl": "Klucz, kaseta naciągu, olej, zębatka i kryształ mają różne sylwetki; zwykły przedmiot spowalnia o 5%, razem najwyżej o 10%.",
+      "en": "Key, winding cassette, oil can, gear and crystal have different silhouettes; an ordinary item slows you by 5%, 10% at most in total."
      },
      "result": {
-      "pl": "Ikony w ekwipunku są tymi samymi kształtami co w poziomie.",
-      "en": "Inventory icons are the same shapes as in the level."
+      "pl": "Przedmioty w poziomie różnią się kształtem i kolorem.",
+      "en": "Items in the level differ in shape and colour."
      },
      "plan": [
       {
@@ -3667,13 +3702,13 @@
       },
       {
        "type": "image",
-       "file": "ck-parts.webp",
+       "file": "ck-mechanisms.webp",
        "w": 1600,
-       "h": 899,
+       "h": 895,
        "kind": "screen",
        "caption": {
-        "pl": "Warsztat",
-        "en": "Workshop"
+        "pl": "Znajdźki w poziomie",
+        "en": "Pickups in the level"
        }
       }
      ]
@@ -3790,8 +3825,8 @@
       "en": "Colours and icons"
      },
      "lead": {
-      "pl": "Złoto i brąz to zegar, zieleń i fiolet to przedmioty, a czerwona tarcza ostrzega o małej energii. Grafika: zespół.",
-      "en": "Gold and brown are the clock, green and purple are items, and a red dial warns of low energy. Art: the team."
+      "pl": "Złoto i brąz to zegar, zieleń i fiolet to olej i kryształ, a tarcza energii zmienia kolor w trakcie gry. Grafika: zespół.",
+      "en": "Gold and brown are the clock, green and purple are the oil can and crystal, and the energy dial changes colour during play. Art: the team."
      },
      "items": [
       {
@@ -3801,8 +3836,8 @@
        "h": 608,
        "kind": "design",
        "caption": {
-        "pl": "Próby kolorów",
-        "en": "Colour trials"
+        "pl": "Wersje testowe poziomu",
+        "en": "Test versions of the level"
        }
       },
       {
@@ -3823,8 +3858,8 @@
        "h": 694,
        "kind": "screen",
        "caption": {
-        "pl": "Energia: zegar zmienia kolor",
-        "en": "Energy: the dial changes colour"
+        "pl": "Energia: turkusowa tarcza",
+        "en": "Energy: a turquoise dial"
        }
       }
      ]
@@ -3847,8 +3882,8 @@
       "en": "What you do in it"
      },
      "text": {
-      "pl": "Latasz przez labirynt, włączasz dwie dźwignie, zdobywasz klucz i wracasz, zanim skończy się naciąg.",
-      "en": "You fly through a maze, pull two levers, get the key and return before the winding runs out."
+      "pl": "Latasz przez labirynt, włączasz dwie dźwignie, zdobywasz klucz i wracasz do wyjścia, zanim skończy się energia, czyli naciąg.",
+      "en": "You fly through a maze, pull two levers, get the key and return to the exit before the energy, called winding, runs out."
      }
     },
     {
@@ -3899,8 +3934,8 @@
     "en": "As lead designer, I define component roles, damage rules and the build–combat loop. The prototype is developed with AI-assisted tools."
    },
    "sourceSummary": {
-    "pl": "Nagrania z buildów z 24–25.11.2026 (tryb testowy), build c332e6a5, archiwalne prototypy i schematy.",
-    "en": "Recordings of the 24–25 Nov 2026 builds (test mode), build c332e6a5, archived prototypes and diagrams."
+    "pl": "Nagrania z buildów z 24–25.11.2026 (tryb testowy), wcześniejsza wersja (c332e6a5), archiwalne prototypy i schematy.",
+    "en": "Recordings of the 24–25 Nov 2026 builds (test mode), earlier version (c332e6a5), archived prototypes and diagrams."
    },
    "pl": {
     "overview": "Action roguelike, w którym gracz konstruuje bojowy pojazd z modułów, walczy z maszynami i rozwija konstrukcję dzięki zdobytym częściom.",
@@ -3913,7 +3948,7 @@
      "problem": "Jeden ogólny pasek zdrowia nie tłumaczy utraty pojedynczego elementu konstrukcji.",
      "decision": "Części mają odrębne funkcje; zniszczony element może odpaść i wywołać czytelny komunikat.",
      "playerImpact": "Gracz widzi, którą część utracił i jaki system jest zagrożony; wpływ na sterowanie pokazuje nagranie porównawcze, ale bez pomiaru.",
-     "existingEvidence": "Klip z buildu c332e6a5: koło odpada, a HUD podaje komunikat o osłabionym napędzie.",
+     "existingEvidence": "Klip z wcześniejszej wersji (c332e6a5): koło odpada, a HUD podaje komunikat o osłabionym napędzie.",
      "limitation": "Porównanie ośmiu i siedmiu kół w tym samym manewrze to nagranie, a nie pomiar."
     }
    },
@@ -3928,7 +3963,7 @@
      "problem": "A single health bar does not communicate the loss of a specific vehicle component.",
      "decision": "Components have distinct functions; destroyed parts can detach with readable feedback.",
      "playerImpact": "Players can see which part they lost and which system is at risk; a comparison clip shows the effect on handling, without a measurement.",
-     "existingEvidence": "Clip from build c332e6a5: a wheel falls off and the HUD reports weaker drive.",
+     "existingEvidence": "Clip from earlier version (c332e6a5): a wheel falls off and the HUD reports weaker drive.",
      "limitation": "The comparison of eight and seven wheels in the same manoeuvre is footage, not a measurement."
     }
    },
@@ -3951,8 +3986,8 @@
       "en": "RoboRougelike: a block vehicle on an arena with ramps"
      },
      "source": {
-      "pl": "Build z 25.11.2026, tryb testowy",
-      "en": "Build of 25 Nov 2026, test mode"
+      "pl": "Wersja z 25.11.2026, tryb testowy",
+      "en": "Version of 25 Nov 2026, test mode"
      },
      "w": 1366,
      "h": 768
@@ -4313,8 +4348,8 @@
        "h": 882,
        "kind": "screen",
        "caption": {
-        "pl": "Podgląd dozwolonych i zablokowanych pól",
-        "en": "Preview of allowed and blocked cells"
+        "pl": "Czerwony podgląd broni: za mało Złomu",
+        "en": "Red weapon preview: not enough scrap"
        }
       },
       {
@@ -4346,8 +4381,8 @@
       "en": "Choosing a target inside the machine decides which function is lost — instead of one HP pool."
      },
      "proof": {
-      "pl": "Klip z buildu c332e6a5: odpada koło i pojawia się komunikat o osłabieniu napędu. Nie mierzy zmiany prowadzenia ani rozpadu skrzydła.",
-      "en": "Clip from build c332e6a5: a wheel falls off and the game reports weaker drive. It does not measure handling or a wing breaking off."
+      "pl": "Klip z wcześniejszej wersji (c332e6a5): odpada koło i pojawia się komunikat o osłabieniu napędu. Nie mierzy zmiany prowadzenia ani rozpadu skrzydła.",
+      "en": "Clip from earlier version (c332e6a5): a wheel falls off and the game reports weaker drive. It does not measure handling or a wing breaking off."
      },
      "media": [
       {
@@ -4358,8 +4393,8 @@
        "h": 720,
        "kind": "clip",
        "caption": {
-        "pl": "Utrata koła w walce — build c332e6a5",
-        "en": "Losing a wheel in combat — build c332e6a5"
+        "pl": "Utrata koła w walce — wcześniejsza wersja (c332e6a5)",
+        "en": "Losing a wheel in combat — earlier version (c332e6a5)"
        }
       },
       {
@@ -4426,8 +4461,8 @@
        "h": 720,
        "kind": "clip",
        "caption": {
-        "pl": "Demontaż: pancerze 3 → 4 — build c332e6a5",
-        "en": "Dismantling: armour 3 → 4 — build c332e6a5"
+        "pl": "Demontaż: pancerze 3 → 4 — wcześniejsza wersja (c332e6a5)",
+        "en": "Dismantling: armour 3 → 4 — earlier version (c332e6a5)"
        }
       },
       {
@@ -4459,8 +4494,8 @@
     {
      "id": "softlock",
      "title": {
-      "pl": "Zabezpieczenie przed softlockiem",
-      "en": "Protection against softlocks"
+      "pl": "Porażka nie może zablokować gry (softlock)",
+      "en": "Defeat must not block the game (softlock)"
      },
      "lead": {
       "pl": "Porażka może odebrać wyposażenie, ale nie blokuje kolejnej próby.",
@@ -4483,8 +4518,8 @@
        "h": 720,
        "kind": "clip",
        "caption": {
-        "pl": "Porażka i ponowienie — build c332e6a5",
-        "en": "Defeat and retry — build c332e6a5"
+        "pl": "Porażka i ponowienie — wcześniejsza wersja (c332e6a5)",
+        "en": "Defeat and retry — earlier version (c332e6a5)"
        }
       },
       {
@@ -4511,8 +4546,8 @@
      "h": 720,
      "kind": "clip",
      "caption": {
-      "pl": "Wąska droga, platforma i licznik przetrwania. Build z 25.11.2026, tryb testowy.",
-      "en": "A narrow road, a platform and a survival timer. Build of 25 Nov 2026, test mode."
+      "pl": "Wąska droga, platforma i licznik przetrwania. Wersja z 25.11.2026, tryb testowy.",
+      "en": "A narrow road, a platform and a survival timer. Version of 25 Nov 2026, test mode."
      },
      "title": {
       "pl": "Arena: kamieniołom",
@@ -4543,8 +4578,8 @@
      "h": 720,
      "kind": "clip",
      "caption": {
-      "pl": "Trzech wrogów rozjeżdża się wokół pojazdu. Build z 24.11.2026, tryb testowy.",
-      "en": "Three enemies spread around the vehicle. Build of 24 Nov 2026, test mode."
+      "pl": "Trzech wrogów rozjeżdża się wokół pojazdu. Poprzednia wersja (24.11.2026), tryb testowy.",
+      "en": "Three enemies spread around the vehicle. Previous version (24 Nov 2026), test mode."
      },
      "title": {
       "pl": "Arena: otwarty konwój",
@@ -4559,8 +4594,8 @@
      "h": 720,
      "kind": "clip",
      "caption": {
-      "pl": "Po utracie automatu zostaje ciężka armata: rzadkie, mocne strzały. Build z 24.11.2026.",
-      "en": "After losing the rifle the heavy cannon remains: rare, strong shots. Build of 24 Nov 2026."
+      "pl": "Po utracie automatu zostaje ciężka armata: rzadkie, mocne strzały. Poprzednia wersja (24.11.2026).",
+      "en": "After losing the rifle the heavy cannon remains: rare, strong shots. Previous version (24 Nov 2026)."
      },
      "title": {
       "pl": "Ciężka armata",
@@ -4575,8 +4610,8 @@
      "h": 720,
      "kind": "clip",
      "caption": {
-      "pl": "Dwa działa pod LPM i karabin pod PPM: liczniki amunicji spadają osobno. Build z 25.11.2026, tryb testowy.",
-      "en": "Two cannons on LMB and a rifle on RMB: ammo counters fall separately. Build of 25 Nov 2026, test mode."
+      "pl": "Dwa działa pod LPM i karabin pod PPM: liczniki amunicji spadają osobno. Wersja z 25.11.2026, tryb testowy.",
+      "en": "Two cannons on LMB and a rifle on RMB: ammo counters fall separately. Version of 25 Nov 2026, test mode."
      },
      "title": {
       "pl": "Niezależne grupy broni",
@@ -4623,8 +4658,8 @@
      "h": 720,
      "kind": "clip",
      "caption": {
-      "pl": "Sześć etapów Gauntletu; klip pokazuje pierwszy z nich. Build c332e6a5.",
-      "en": "Six Gauntlet stages; the clip shows the first one. Build c332e6a5."
+      "pl": "Sześć etapów Gauntletu; klip pokazuje pierwszy z nich. Wcześniejsza wersja (c332e6a5).",
+      "en": "Six Gauntlet stages; the clip shows the first one. Earlier version (c332e6a5)."
      },
      "title": {
       "pl": "Wybór trasy i wejście do walki",
@@ -4639,8 +4674,8 @@
      "h": 720,
      "kind": "clip",
      "caption": {
-      "pl": "Dwa działa w grupie A; grupa B jest pusta. Build c332e6a5.",
-      "en": "Two cannons in group A; group B is empty. Build c332e6a5."
+      "pl": "Dwa działa w grupie A; grupa B jest pusta. Wcześniejsza wersja (c332e6a5).",
+      "en": "Two cannons in group A; group B is empty. Earlier version (c332e6a5)."
      },
      "title": {
       "pl": "Walka z dwoma działami",
@@ -4656,8 +4691,8 @@
     "h": 720,
     "kind": "clip",
     "caption": {
-     "pl": "Arena z estakadami — build z 25.11.2026, tryb testowy",
-     "en": "Arena with ramps — build of 25 Nov 2026, test mode"
+     "pl": "Arena z estakadami — wersja z 25.11.2026, tryb testowy",
+     "en": "Arena with ramps — version of 25 Nov 2026, test mode"
     }
    },
    "basics": {
@@ -4672,8 +4707,8 @@
        "en": "Pick a starting vehicle"
       },
       "text": {
-       "pl": "Gra losuje trzy konstrukcje z różną bronią, kołami i Złomem.",
-       "en": "The game draws three builds with different weapons, wheels and scrap."
+       "pl": "Gra losuje trzy pojazdy. Różnią się bronią, kołami i ilością Złomu (Z), czyli waluty gry.",
+       "en": "The game draws three vehicles. They differ in weapons, wheels and the amount of scrap (Z), the game's currency."
       },
       "media": {
        "type": "video",
@@ -4694,8 +4729,8 @@
        "en": "Add parts"
       },
       "text": {
-       "pl": "Rdzeń, koła, pancerz i broń stawiasz na siatce. Każda część kosztuje Złom.",
-       "en": "Core, wheels, armour and weapons go on a grid. Each part costs scrap."
+       "pl": "Koła, pancerz, broń i moduły stawiasz na siatce. Nowe części kupujesz za Złom, własne montujesz z magazynu.",
+       "en": "Wheels, armour, weapons and modules go on a grid. New parts cost scrap, your own come from storage."
       },
       "media": {
        "type": "video",
@@ -4738,8 +4773,8 @@
        "en": "Drive, aim, shoot"
       },
       "text": {
-       "pl": "Czerwone okręgi ostrzegają, gdzie spadnie pocisk.",
-       "en": "Red circles warn where a shell will land."
+       "pl": "Wygrywasz, gdy zniszczysz rdzenie wrogów. Kręgi na ziemi zmieniają się z żółtych w czerwone: to niebezpieczne pola areny.",
+       "en": "You win by destroying the enemy cores. Circles on the ground turn from yellow to red: these are dangerous arena zones."
       },
       "media": {
        "type": "video",
@@ -4760,8 +4795,8 @@
        "en": "Parts fall off"
       },
       "text": {
-       "pl": "Utrata koła osłabia napęd, utrata całej broni kończy walkę.",
-       "en": "Losing a wheel weakens the drive, losing every weapon ends the fight."
+       "pl": "Utrata koła osłabia napęd. Jeśli stracisz całą broń, przegrywasz walkę.",
+       "en": "Losing a wheel weakens the drive. If you lose every weapon, you lose the fight."
       },
       "media": {
        "type": "video",
@@ -4801,8 +4836,8 @@
     ]
    },
    "changesLead": {
-    "pl": "Archiwalne buildy, build z 24.11 i build ECON-V6 z 25.11.2026 obok siebie. Nowe nagrania pochodzą z trybu testowego gry.",
-    "en": "Archived builds, the 24 Nov build and the ECON-V6 build of 25 Nov 2026 side by side. New recordings use the game's test mode."
+    "pl": "Archiwalne wersje oraz wersje z 24.11 i 25.11.2026 obok siebie. Nowe nagrania pochodzą z trybu testowego gry.",
+    "en": "Archived versions and the versions of 24 and 25 Nov 2026 side by side. New recordings use the game's test mode."
    },
    "changes": [
     {
@@ -4825,8 +4860,8 @@
       "en": "A separate card per weapon: name, key and ammo."
      },
      "result": {
-      "pl": "Prawa strona jest wolna, a karty są blisko pojazdu.",
-      "en": "The right side is free and the cards sit near the vehicle."
+      "pl": "Po prawej została tylko lista wrogów, a karty są blisko pojazdu.",
+      "en": "Only the enemy list is left on the right, and the cards sit near the vehicle."
      },
      "before": [
       {
@@ -4837,8 +4872,8 @@
        "h": 720,
        "kind": "clip",
        "caption": {
-        "pl": "Build z 24.11.2026",
-        "en": "Build of 24 Nov 2026"
+        "pl": "Poprzednia wersja (24.11.2026)",
+        "en": "Previous version (24 Nov 2026)"
        }
       }
      ],
@@ -4864,8 +4899,8 @@
        "h": 720,
        "kind": "clip",
        "caption": {
-        "pl": "Build ECON-V6 z 25.11.2026",
-        "en": "ECON-V6 build of 25 Nov 2026"
+        "pl": "Nowsza wersja (25.11.2026)",
+        "en": "Newer version (25 Nov 2026)"
        }
       }
      ]
@@ -4878,36 +4913,22 @@
       "en": "Reward: from two lists to one choice"
      },
      "was": {
-      "pl": "Najpierw bonus z trzech, potem zestaw z trzech, dużo tekstu.",
-      "en": "First a bonus of three, then a set of three, a lot of text."
+      "pl": "Gracz wybierał dwa razy: jeden z trzech bonusów, potem jeden z trzech zestawów części. Dużo tekstu.",
+      "en": "Players chose twice: one of three bonuses, then one of three part sets. A lot of text."
      },
      "design": {
-      "pl": "Dwie listy naraz to sześć opisów do porównania tuż po walce. Wolałem mniej decyzji, ale o większym znaczeniu: jeden wrak, jeden zestaw, reszta przepada.",
-      "en": "Two lists at once mean six descriptions to compare right after a fight. I preferred fewer decisions that matter more: one wreck, one set, the rest is lost."
+      "pl": "Dwie listy to sześć opisów do porównania tuż po walce. Wolałem mniej decyzji, ale o większym znaczeniu: jeden wrak, jeden zestaw, reszta przepada.",
+      "en": "Two lists mean six descriptions to compare right after a fight. I preferred fewer decisions that matter more: one wreck, one set, the rest is lost."
      },
      "decision": {
-      "pl": "Jeden zestaw z wraku; wzmocnienie jest jego częścią.",
-      "en": "One set from a wreck; a boost is part of it."
+      "pl": "Jeden zestaw z wraku; jeśli jest wzmocnienie, należy do zestawu. Na nagraniu oba zestawy są bez wzmocnienia.",
+      "en": "One set from a wreck; a boost, if any, belongs to the set. In the recording both sets have no boost."
      },
      "result": {
-      "pl": "Dwie czytelne propozycje zamiast sześciu pozycji. Nagroda za walkę: 80 → 40 Z.",
-      "en": "Two clear offers instead of six entries. Fight reward: 80 → 40 scrap."
+      "pl": "Dwie czytelne propozycje zamiast sześciu pozycji. Osobna zmiana: nagroda za walkę spadła z 80 do 40 Złomu.",
+      "en": "Two clear offers instead of six entries. A separate change: the fight reward fell from 80 to 40 scrap."
      },
      "before": [
-      {
-       "type": "video",
-       "file": "rr4-rew-old.mp4",
-       "poster": "rr4-rew-old.webp",
-       "w": 1280,
-       "h": 720,
-       "kind": "clip",
-       "caption": {
-        "pl": "Build z 24.11.2026",
-        "en": "Build of 24 Nov 2026"
-       }
-      }
-     ],
-     "plan": [
       {
        "type": "image",
        "file": "rr-doc-salvage.webp",
@@ -4917,6 +4938,18 @@
        "caption": {
         "pl": "Wcześniejsza zasada: do dwóch części",
         "en": "Earlier rule: up to two parts"
+       }
+      },
+      {
+       "type": "video",
+       "file": "rr4-rew-old.mp4",
+       "poster": "rr4-rew-old.webp",
+       "w": 1280,
+       "h": 720,
+       "kind": "clip",
+       "caption": {
+        "pl": "Poprzednia wersja (24.11.2026)",
+        "en": "Previous version (24 Nov 2026)"
        }
       }
      ],
@@ -4929,8 +4962,8 @@
        "h": 720,
        "kind": "clip",
        "caption": {
-        "pl": "Build ECON-V6 z 25.11.2026",
-        "en": "ECON-V6 build of 25 Nov 2026"
+        "pl": "Nowsza wersja (25.11.2026)",
+        "en": "Newer version (25 Nov 2026)"
        }
       }
      ]
@@ -4939,8 +4972,8 @@
      "id": "garage",
      "tag": "improved",
      "title": {
-      "pl": "Garaż: mniej paneli, większy pojazd",
-      "en": "Garage: fewer panels, a bigger vehicle"
+      "pl": "Garaż: mniej paneli, większy widok",
+      "en": "Garage: fewer panels, a larger view"
      },
      "was": {
       "pl": "Przyciski po obu stronach zajmowały dużą część ekranu.",
@@ -4970,7 +5003,9 @@
         "pl": "Archiwalny build",
         "en": "Archived build"
        }
-      },
+      }
+     ],
+     "after": [
       {
        "type": "video",
        "file": "rr3-gar-old.mp4",
@@ -4979,12 +5014,10 @@
        "h": 720,
        "kind": "clip",
        "caption": {
-        "pl": "Build z 24.11.2026",
-        "en": "Build of 24 Nov 2026"
+        "pl": "Poprzednia wersja (24.11.2026): nowy układ",
+        "en": "Previous version (24 Nov 2026): the new layout"
        }
-      }
-     ],
-     "after": [
+      },
       {
        "type": "video",
        "file": "rr2-build.mp4",
@@ -4993,8 +5026,8 @@
        "h": 720,
        "kind": "clip",
        "caption": {
-        "pl": "Build ECON-V6 z 25.11.2026",
-        "en": "ECON-V6 build of 25 Nov 2026"
+        "pl": "Nowsza wersja (25.11.2026)",
+        "en": "Newer version (25 Nov 2026)"
        }
       }
      ]
@@ -5057,8 +5090,8 @@
        "h": 720,
        "kind": "clip",
        "caption": {
-        "pl": "Odmowa montażu z powodem",
-        "en": "A refused mount with a reason"
+        "pl": "Odmowa montażu pancerza z powodem",
+        "en": "A refused armour mount with a reason"
        }
       }
      ]
@@ -5067,20 +5100,20 @@
      "id": "start",
      "tag": "improved",
      "title": {
-      "pl": "Start: pojazdy różnią się budżetem",
-      "en": "Start: vehicles differ in budget"
+      "pl": "Start: mniej Złomu na początek",
+      "en": "Start: less scrap at the beginning"
      },
      "was": {
-      "pl": "Wylosowane pojazdy miały na start 75 albo 200 Złomu.",
-      "en": "The drawn vehicles started with 75 or 200 scrap."
+      "pl": "Lekkie pojazdy miały na start 200 Złomu, średnie 75, ciężkie 0.",
+      "en": "Light vehicles started with 200 scrap, medium ones with 75, heavy ones with 0."
      },
      "design": {
-      "pl": "Jeśli wszystkie pojazdy dają podobnie dużo, wybór jest kosmetyczny. Budżet miał wyrównać słabszą konstrukcję: mniej części na start, więcej możliwości w garażu.",
-      "en": "If all vehicles give similar value, the choice is cosmetic. The budget should balance a weaker build: fewer parts at the start, more options in the garage."
+      "pl": "Budżet miał wyrównać słabszą konstrukcję: mniej części na start, więcej możliwości w garażu.",
+      "en": "The budget should balance a weaker build: fewer parts at the start, more options in the garage."
      },
      "decision": {
-      "pl": "Średnie dostają 40, lekki 150 Złomu.",
-      "en": "Medium ones get 40, a light one 150 scrap."
+      "pl": "Obniżyłem Złom na start: lekkie 200 → 150, średnie 75 → 40. Ciężkie nadal mają 0.",
+      "en": "I lowered the starting scrap: light 200 → 150, medium 75 → 40. Heavy still have 0."
      },
      "result": {
       "pl": "Wybór pojazdu to wybór: gotowa konstrukcja albo pieniądze.",
@@ -5095,8 +5128,8 @@
        "h": 720,
        "kind": "clip",
        "caption": {
-        "pl": "Build z 24.11.2026",
-        "en": "Build of 24 Nov 2026"
+        "pl": "Poprzednia wersja (24.11.2026)",
+        "en": "Previous version (24 Nov 2026)"
        }
       }
      ],
@@ -5111,17 +5144,6 @@
         "pl": "Plansza dwunastu pojazdów",
         "en": "Board of the twelve vehicles (labels in Polish)"
        }
-      },
-      {
-       "type": "image",
-       "file": "rr-doc-costs.webp",
-       "w": 1500,
-       "h": 820,
-       "kind": "diagram",
-       "caption": {
-        "pl": "Koszty części",
-        "en": "Part costs"
-       }
       }
      ],
      "after": [
@@ -5132,8 +5154,8 @@
        "h": 768,
        "kind": "screen",
        "caption": {
-        "pl": "Build ECON-V6 z 25.11.2026",
-        "en": "ECON-V6 build of 25 Nov 2026"
+        "pl": "Nowsza wersja (25.11.2026)",
+        "en": "Newer version (25 Nov 2026)"
        }
       }
      ]
@@ -5158,8 +5180,8 @@
       "en": "Ramps, pillars, orange cover and a minimap."
      },
      "result": {
-      "pl": "Można się schować, objechać wroga i zgubić jego tor strzału.",
-      "en": "You can hide, circle an enemy and break its line of fire."
+      "pl": "Arena ma osłony, za którymi można się schować, i przejazdy na kilku poziomach.",
+      "en": "The arena has cover to hide behind and routes on several levels."
      },
      "after": [
       {
@@ -5214,8 +5236,8 @@
       "en": "Defeat should hurt but must not take away play. I looked for the smallest set that lets you drive and shoot again."
      },
      "decision": {
-      "pl": "Nowa wyprawa ma własny pojazd i budżet.",
-      "en": "A new expedition has its own vehicle and budget."
+      "pl": "Każda nowa wyprawa zaczyna się z własnym pojazdem i Złomem na start.",
+      "en": "Every new expedition starts with its own vehicle and starting scrap."
      },
      "result": {
       "pl": "Ekran porażki podaje przyczynę, a menu od razu daje nową próbę.",
@@ -5229,8 +5251,8 @@
        "h": 820,
        "kind": "diagram",
        "caption": {
-        "pl": "Schemat reguł — rekonstrukcja z 10.11.2026",
-        "en": "Rules diagram — reconstructed 10 Nov 2026"
+        "pl": "Wcześniejszy pomysł: awaryjna odbudowa — schemat, rekonstrukcja z 10.11.2026",
+        "en": "Earlier idea: emergency rebuild — diagram, reconstructed 10 Nov 2026"
        },
        "fileEn": "rr-diagram-softlock-en.webp"
       }
@@ -5270,8 +5292,8 @@
       "en": "Route cards: place, threat, enemies, reward and loot type."
      },
      "result": {
-      "pl": "Otwarty konwój za 95 Z albo groźniejsza Zasadzka za 112 Z.",
-      "en": "Open convoy for 95 scrap or a riskier Ambush for 112."
+      "pl": "Otwarty konwój za 93 Z albo groźniejsza Zasadzka za 112 Z.",
+      "en": "Open convoy for 93 scrap or a riskier Ambush for 112."
      },
      "plan": [
       {
@@ -5294,8 +5316,8 @@
        "h": 768,
        "kind": "screen",
        "caption": {
-        "pl": "Drugi etap — build z 24.11.2026",
-        "en": "Second stage — build of 24 Nov 2026"
+        "pl": "Drugi etap — wersja z 24.11.2026",
+        "en": "Second stage — version of 24 Nov 2026"
        }
       },
       {
@@ -5316,8 +5338,8 @@
      "id": "wheels",
      "tag": "improved",
      "title": {
-      "pl": "Koła: utrata jednego to już inna jazda",
-      "en": "Wheels: losing one changes the ride"
+      "pl": "Koła: porównanie jazdy z ośmioma i z siedmioma",
+      "en": "Wheels: driving with eight and with seven compared"
      },
      "was": {
       "pl": "W archiwalnym buildzie komunikat mówił o osłabionym napędzie, ale nie było jak tego porównać.",
@@ -5328,12 +5350,12 @@
       "en": "A part matters only if you feel it missing. I made the same turn from the same spot, once with eight wheels, once with seven."
      },
      "decision": {
-      "pl": "Ten sam gaz i skręt, jedna różnica: jedno koło mniej.",
-      "en": "Same throttle and steering, one difference: one wheel less."
+      "pl": "Nagrałem dwa przejazdy z tym samym gazem i skrętem. W drugim brakuje jednego koła.",
+      "en": "I recorded two runs with the same throttle and steering. The second has one wheel missing."
      },
      "result": {
-      "pl": "Oba przejazdy są obok siebie. To porównanie, nie pomiar.",
-      "en": "Both runs are side by side. A comparison, not a measurement."
+      "pl": "Oba przejazdy są obok siebie: różnica przy braku jednego koła jest niewielka. To porównanie, nie pomiar.",
+      "en": "Both runs are side by side: with one wheel missing the difference is small. A comparison, not a measurement."
      },
      "plan": [
       {
@@ -5374,30 +5396,44 @@
         "en": "Seven wheels"
        }
       }
+     ],
+     "before": [
+      {
+       "type": "video",
+       "file": "rr-damage.mp4",
+       "poster": "rr-damage.webp",
+       "w": 1280,
+       "h": 720,
+       "kind": "clip",
+       "caption": {
+        "pl": "Utrata koła i komunikat — wcześniejsza wersja (c332e6a5)",
+        "en": "Losing a wheel and the message — earlier version (c332e6a5)"
+       }
+      }
      ]
     },
     {
      "id": "repair",
-     "tag": "added",
+     "tag": "improved",
      "title": {
-      "pl": "Naprawa: mały koszt, duży wybór",
-      "en": "Repair: a small cost, a big choice"
+      "pl": "Naprawa: płacisz za brakujące życie części",
+      "en": "Repair: you pay for a part's missing health"
      },
      "was": {
-      "pl": "Uszkodzona część zostawała uszkodzona albo znikała.",
-      "en": "A damaged part stayed damaged or disappeared."
+      "pl": "Naprawa była jednym z wielu przycisków w garażu.",
+      "en": "Repair was one of many buttons in the garage."
      },
      "design": {
       "pl": "Jeżeli naprawa jest droga, nikt nie naprawia; jeśli darmowa, uszkodzenia nie mają sensu. Cena ma zależeć od tego, ile życia brakuje.",
       "en": "If repair is expensive nobody repairs; if free, damage means nothing. The price should depend on the missing health."
      },
      "decision": {
-      "pl": "Naprawa wybranej części w garażu za Złom.",
-      "en": "Repairing a chosen part in the garage for scrap."
+      "pl": "W magazynie gracz wybiera część i naprawia ją za Złom.",
+      "en": "In storage players choose a part and repair it for scrap."
      },
      "result": {
-      "pl": "Pancerz z 70% do 100% za 1 Z: saldo 80 → 79.",
-      "en": "Armour from 70% to 100% for 1 scrap: balance 80 → 79."
+      "pl": "Przykład: pancerz naprawiony z 70% do 100% kosztuje 1 Złom (zostaje 79 z 80).",
+      "en": "Example: repairing armour from 70% to 100% costs 1 scrap (79 of 80 left)."
      },
      "plan": [
       {
@@ -5421,8 +5457,8 @@
        "h": 720,
        "kind": "clip",
        "caption": {
-        "pl": "Naprawa w garażu",
-        "en": "Repair in the garage"
+        "pl": "Naprawa części w magazynie",
+        "en": "Repairing a part in storage"
        }
       }
      ]
@@ -5431,8 +5467,8 @@
      "id": "settings",
      "tag": "added",
      "title": {
-      "pl": "Ustawienia pojazdu: skręcanie każdego koła",
-      "en": "Vehicle settings: steering of each wheel"
+      "pl": "Ustawienia pojazdu: napęd, moduł, zawieszenie",
+      "en": "Vehicle settings: drive, module, suspension"
      },
      "was": {
       "pl": "Pojazd jechał tak, jak go zbudowano.",
@@ -5443,8 +5479,8 @@
       "en": "Two equal vehicles can drive differently. I wanted building not to end at the shape."
      },
      "decision": {
-      "pl": "Osobne zakładki: Napęd, Moduł, Zawieszenie.",
-      "en": "Separate tabs: Drive, Module, Suspension."
+      "pl": "Dodałem w garażu trzy zakładki ustawień: Napęd, Moduł i Zawieszenie.",
+      "en": "I added three settings tabs in the garage: Drive, Module and Suspension."
      },
      "result": {
       "pl": "Ustawienia są w garażu, więc nie zajmują ekranu walki.",
@@ -5485,8 +5521,8 @@
       "en": "Twelve starting vehicles"
      },
      "lead": {
-      "pl": "Trzy klasy: lekkie z dwiema broniami, średnie z trzema i ciężkie z czterema. Każdy pojazd ma własny kształt, koła i miejsce na rdzeń. Pomarańczowe to broń, turkusowe to silniki i baterie, a jasna ramka oznacza rdzeń. Liczby broni w nagranym buildzie mogą się różnić.",
-      "en": "Three classes: light with two weapons, medium with three and heavy with four. Each vehicle has its own shape, wheels and core position. Orange marks weapons, turquoise engines and batteries, a light frame the core. Weapon counts in the recorded build may differ."
+      "pl": "Trzy klasy: lekkie z dwiema broniami, średnie z trzema i ciężkie z czterema. Każdy pojazd ma własny kształt, koła i miejsce na rdzeń. Pomarańczowe to broń, turkusowe to silniki i baterie, a jasna ramka oznacza rdzeń, czyli serce pojazdu. Liczby broni w nagranym buildzie mogą się różnić.",
+      "en": "Three classes: light with two weapons, medium with three and heavy with four. Each vehicle has its own shape, wheels and core position. Orange marks weapons, turquoise engines and batteries, a light frame the core, the heart of the vehicle. Weapon counts in the recorded build may differ."
      },
      "items": [
       {
@@ -5509,8 +5545,8 @@
       "en": "Interface: screen by screen"
      },
      "lead": {
-      "pl": "Od menu przez garaż i wyprawę po koniec. Build z 25.11.2026, tryb testowy.",
-      "en": "From the menu through the garage and expedition to the end. Build of 25 Nov 2026, test mode."
+      "pl": "Od menu przez garaż i wyprawę po koniec. Wersja z 25.11.2026, tryb testowy.",
+      "en": "From the menu through the garage and expedition to the end. Version of 25 Nov 2026, test mode."
      },
      "items": [
       {
@@ -5588,8 +5624,8 @@
       "en": "Colour: it tells what is happening"
      },
      "lead": {
-      "pl": "Turkus to pojazd i dostępne miejsca, zieleń to rdzeń, czerwień ostrzega lub odmawia, żółć i pomarańcz to wrogowie i osłony.",
-      "en": "Turquoise is the vehicle and free sockets, green the core, red warns or refuses, yellow and orange are enemies and cover."
+      "pl": "Turkus to pojazd i dostępne miejsca, zieleń to rdzeń, ciemna czerwień to wrogowie, jasna czerwień ostrzega lub odmawia, a pomarańcz oznacza krawędzie osłon i części z wraków.",
+      "en": "Turquoise is the vehicle and free sockets, green the core, dark red the enemies, bright red warns or refuses, orange marks cover edges and parts from wrecks."
      },
      "items": [
       {
@@ -5708,7 +5744,7 @@
      "Obserwuj kolejność efektów i zaplanuj następną turę."
     ],
     "caseStudy": {
-     "problem": "Predykcja strzału zasłaniała cele i wartości HP w gęstym układzie.",
+     "problem": "Napis EST. STOP (przewidywane miejsce zatrzymania kulki) zasłaniał cele i ich życie, gdy na planszy było ciasno.",
      "decision": "Najpierw przeniosłem napis EST. STOP poza cele, zachowując znacznik końca trajektorii i HP kul. W obecnym buildzie napis został usunięty.",
      "playerImpact": "Gracz może jednocześnie analizować strzał i stan przeciwnika.",
      "existingEvidence": "Ten sam kadr przed i po poprawce (30 i 25 HP), kolejne iteracje areny i kul oraz klipy z nowszego buildu.",
@@ -5723,7 +5759,7 @@
      "Resolve effects and plan the next turn."
     ],
     "caseStudy": {
-     "problem": "Shot prediction labels obscured targets and HP values on dense boards.",
+     "problem": "The EST. STOP label (where the ball should stop) hid targets and their HP on crowded boards.",
      "decision": "First I moved the EST. STOP label away from targets, keeping the trajectory end marker and ball HP. The current build has no such label.",
      "playerImpact": "Players can inspect the planned shot and target state together.",
      "existingEvidence": "The same frame before and after the fix (30 and 25 HP), later arena and ball iterations, and clips from a newer build.",
@@ -5783,7 +5819,7 @@
      "role": "evidence",
      "kind": "prototype",
      "title": {
-      "pl": "Porównanie tego samego układu celowania przed i po poprawce",
+      "pl": "Porównanie tego samego układu celowania przed i po poprawce czytelności",
       "en": "Same aiming setup before and after the readability fix"
      },
      "caption": {
@@ -5810,8 +5846,8 @@
       "en": "Aiming with a path preview"
      },
      "caption": {
-      "pl": "Widok telefonu podczas strzału.",
-      "en": "Phone view during a shot."
+      "pl": "Widok telefonu podczas celowania, przed strzałem.",
+      "en": "Phone view while aiming, before the shot."
      },
      "alt": {
       "pl": "Celowanie z podglądem toru",
@@ -5825,7 +5861,7 @@
      "h": 844
     },
     {
-     "file": "cc-phone-builder.webp",
+     "file": "cc-n-builder.webp",
      "role": "evidence",
      "kind": "current",
      "title": {
@@ -5879,8 +5915,8 @@
       "en": "Iteration: ball readability"
      },
      "caption": {
-      "pl": "Przed i po na pełnej planszy.",
-      "en": "Before and after on a full board."
+      "pl": "Przed i po: 24 kule na planszy i scena ze stanami.",
+      "en": "Before and after: 24 balls on the board and a scene with states."
      },
      "alt": {
       "pl": "Iteracja: czytelność kul",
@@ -5990,16 +6026,16 @@
      "role": "evidence",
      "kind": "current",
      "title": {
-      "pl": "Pola i portale na telefonie",
-      "en": "Zones and portals on a phone"
+      "pl": "Pola i pułapki na telefonie",
+      "en": "Zones and traps on a phone"
      },
      "caption": {
-      "pl": "Ten sam język kształtów przy małym ekranie.",
-      "en": "The same shape language on a small screen."
+      "pl": "Pole miny magnesowej, pułapka prądu, pędy Pnącza oraz wybuchy Wulkanu i Grzyba na małym ekranie.",
+      "en": "The Pull Mine field, a shock trap, Vine shoots and the Volcano and Mushroom bursts on a small screen."
      },
      "alt": {
-      "pl": "Pola i portale na telefonie",
-      "en": "Zones and portals on a phone"
+      "pl": "Pola i pułapki na telefonie",
+      "en": "Zones and traps on a phone"
      },
      "source": {
       "pl": "Build Unity, listopad 2026 — scena testowa",
@@ -6040,8 +6076,8 @@
       "en": "Silhouette prototype"
      },
      "caption": {
-      "pl": "Sprawdzenie rozpoznawalności symboli bez koloru.",
-      "en": "Checking that symbols are recognisable without colour."
+      "pl": "20 białych sylwetek w rozmiarze 32 px. Kolor ma tylko obwódka rodziny; tryb monochromatyczny jest tu wyłączony.",
+      "en": "20 white silhouettes at 32 px. Only the family rim is coloured; monochrome mode is off here."
      },
      "alt": {
       "pl": "Prototyp sylwetek",
@@ -6111,8 +6147,8 @@
       "en": "Simulation Lab: result of 100 matches"
      },
      "caption": {
-      "pl": "Własne narzędzie do sprawdzania balansu: serie meczów na parowanych seedach, wygrane i czas. Wynik dotyczy tylko tych ustawień.",
-      "en": "My own balance tool: match series on paired seeds, wins and duration. The result covers only these settings."
+      "pl": "Własne narzędzie do sprawdzania balansu: serie meczów na parowanych seedach, wygrane, średnia liczba tur i powód końca meczu. Wynik dotyczy tylko tych ustawień.",
+      "en": "My own balance tool: match series on paired seeds, wins, average turns and end reason. The result covers only these settings."
      },
      "alt": {
       "pl": "Simulation Lab: wynik 100 meczów",
@@ -6184,12 +6220,12 @@
       "en": "A similar blast can come from touch, passing turns or stopping."
      },
      "decision": {
-      "pl": "W specyfikacji R9 Mine uzbraja się po zatrzymaniu i wybucha po późniejszym wrogim dotyku, Time Bomb odlicza własne tury, a Bomb wybucha przy zatrzymaniu lub śmierci.",
-      "en": "In spec R9 Mine arms on stop and detonates on a later enemy touch, Time Bomb counts its own turns, and Bomb detonates on stop or death."
+      "pl": "We wcześniejszej wersji zasad (R9) były trzy bomby. Mine uzbraja się, gdy stanie, i wybucha, gdy później dotknie jej wróg. Time Bomb odlicza własne tury. Bomb wybucha, gdy stanie albo zginie.",
+      "en": "An earlier rules version (R9) had three bombs. Mine arms when it stops and blows up on a later enemy touch. Time Bomb counts its own turns. Bomb blows up when it stops or dies."
      },
      "proof": {
-      "pl": "Klip to spowolniona (6×) scena testowa z nowszego buildu Unity: widać wybuch, nie wszystkie trzy reguły. Schematy opisują wersję R9, a karty — późniejszy zestaw kul.",
-      "en": "The clip is a slowed (6×) staged scene from a newer Unity build: it shows a blast, not all three rules. Diagrams describe R9, cards a later ball set."
+      "pl": "Klip to spowolniona (6×) scena testowa z wcześniejszego buildu Unity: widać wybuch, który ranił jeszcze także własne kulki. Schematy pokazują zasady R9, a karty późniejszy zestaw kulek.",
+      "en": "The clip is a slowed (6×) staged scene from an earlier Unity build: it shows a blast that still hurt your own balls too. Diagrams show the R9 rules, cards a later ball set."
      },
      "media": [
       {
@@ -6206,13 +6242,13 @@
       },
       {
        "type": "image",
-       "file": "cc-card-bomb.webp",
-       "w": 390,
-       "h": 844,
+       "file": "cc-card-bomb-now.webp",
+       "w": 468,
+       "h": 1014,
        "kind": "screen",
        "caption": {
-        "pl": "Karta „Bomba”: wybucha, gdy się zatrzyma",
-        "en": "“Bomb” card: explodes when it stops"
+        "pl": "Karta Bomby w obecnym buildzie",
+        "en": "The Bomb card in the current build"
        }
       },
       {
@@ -6259,16 +6295,16 @@
       "en": "Detonation depends on event order"
      },
      "lead": {
-      "pl": "Przed zmianą właściciela trzeba rozstrzygnąć kontakt uzbrojonych pułapek.",
-      "en": "Armed-trap contact is settled before ownership changes."
+      "pl": "Gdy kulka dotyka uzbrojonej pułapki, gra najpierw rozstrzyga ten dotyk, a dopiero potem zmianę właściciela kulki.",
+      "en": "When a ball touches an armed trap, the game settles that touch first and only then changes the ball's owner."
      },
      "decision": {
-      "pl": "System obsługuje oba wyzwalacze kontaktu przed transformacją; zużycie triggera zapobiega podwójnej detonacji.",
-      "en": "Both contact triggers are handled before transformation; consuming a trigger prevents a double blast."
+      "pl": "Oba wyzwalacze dotyku działają przed przemianą kulki. Wyzwalacz się zużywa, więc nie ma podwójnego wybuchu.",
+      "en": "Both touch triggers work before the ball changes. A trigger is used up, so there is no double blast."
      },
      "proof": {
-      "pl": "Kolejność dokumentuje raport testów R9 — to dowód projektowo-testowy. Klip pokazuje kolejne efekty jednej tury w nowszym buildzie, nie tę konkretną regułę.",
-      "en": "The order is documented by the R9 test report. The clip shows successive effects of one turn in a newer build, not this exact rule."
+      "pl": "Kolejność dokumentuje raport testów R9 — to dowód projektowo-testowy. Klip pokazuje kolejne efekty na planszy w nowszym buildzie, nie tę konkretną regułę.",
+      "en": "The order is documented by the R9 test report. The clip shows successive effects on the board in a newer build, not this exact rule."
      },
      "media": [
       {
@@ -6279,8 +6315,8 @@
        "h": 844,
        "kind": "clip",
        "caption": {
-        "pl": "Błyskawica i przyciąganie — zwolnione 5×, scena testowa",
-        "en": "Lightning and pull — slowed 5×, staged scene"
+        "pl": "Piorun, przyciąganie i burza rywala — zwolnione 5×, scena testowa",
+        "en": "Lightning, pull and the rival's storm — slowed 5×, staged scene"
        }
       },
       {
@@ -6330,13 +6366,13 @@
      "media": [
       {
        "type": "image",
-       "file": "cc-now-builder.webp",
+       "file": "cc-w-builder.webp",
        "w": 1366,
        "h": 768,
        "kind": "screen",
        "caption": {
-        "pl": "Budowniczy talii — listopad 2026",
-        "en": "Deck builder — November 2026"
+        "pl": "Budowniczy talii w obecnym buildzie: sześć grup",
+        "en": "Deck builder in the current build: six groups"
        }
       },
       {
@@ -6473,8 +6509,8 @@
    ],
    "basics": {
     "lead": {
-     "pl": "Turowa gra na jednym ekranie: dwie bazy, kulki z mocami i jeden strzał na turę.",
-     "en": "A turn-based game on one screen: two bases, balls with powers and one shot per turn."
+     "pl": "Turowa gra na jednym ekranie: dwie bazy, kulki z mocami i zwykle jeden nowy strzał na turę.",
+     "en": "A turn-based game on one screen: two bases, balls with powers and usually one new shot per turn."
     },
     "items": [
      {
@@ -6505,8 +6541,8 @@
        "en": "Drag and release"
       },
       "text": {
-       "pl": "Jak proca: kierunek i siła. Linia pokazuje tor kulki.",
-       "en": "Like a slingshot: direction and power. A line shows the path."
+       "pl": "Jak proca: kierunek i siła. Strzałka pokazuje, dokąd i jak mocno poleci kulka.",
+       "en": "Like a slingshot: direction and power. The arrow shows where and how hard the ball will go."
       },
       "media": {
        "type": "image",
@@ -6570,18 +6606,18 @@
        "en": "Hold the centre and the enemy zone"
       },
       "text": {
-       "pl": "Kulki, które tam zostaną na koniec tury, zabierają bazie życie.",
-       "en": "Balls left there at the end of a turn take HP from the base."
+       "pl": "Twoje kulki, które tam zostaną na koniec tury, zabierają życie bazie rywala.",
+       "en": "Your balls left there at the end of a turn take HP from the enemy base."
       },
       "media": {
        "type": "image",
-       "file": "cc-nc-dense.webp",
-       "w": 780,
-       "h": 684,
+       "file": "cc-phone-board.webp",
+       "w": 390,
+       "h": 844,
        "kind": "screen",
        "caption": {
-        "pl": "Pełna plansza (scena testowa)",
-        "en": "A full board (staged scene)"
+        "pl": "Obie strefy i bazy",
+        "en": "Both zones and bases"
        }
       }
      },
@@ -6591,14 +6627,14 @@
        "en": "Build a deck of 9 balls"
       },
       "text": {
-       "pl": "30 kulek w sześciu grupach: lód, ogień, trucizna, magnetyzm, elektryczność, rośliny.",
-       "en": "30 balls in six groups: ice, fire, poison, magnetism, electricity, plants."
+       "pl": "Wybierasz 9 z 30 specjalnych kulek. Jest sześć grup po pięć: lód, ogień, trucizna, magnetyzm, elektryczność, rośliny. Kulka Zwykła jest zawsze dostępna.",
+       "en": "You pick 9 of 30 special balls. There are six groups of five: ice, fire, poison, magnetism, electricity, plants. The Standard ball is always available."
       },
       "media": {
        "type": "image",
-       "file": "cc-n-builder.webp",
-       "w": 390,
-       "h": 844,
+       "file": "cc-w-builder.webp",
+       "w": 1366,
+       "h": 768,
        "kind": "screen",
        "caption": {
         "pl": "Budowanie talii",
@@ -6753,8 +6789,8 @@
          "en": "When it stops"
         },
         "text": {
-         "pl": "Okopuje się z tarczą 10. Kto w niego uderzy, dostaje mróz.",
-         "en": "Digs in with a shield of 10. Whoever hits it gets chilled."
+         "pl": "Okopuje się z tarczą 10. Wróg, który w niego uderzy, dostaje mróz.",
+         "en": "Digs in with a shield of 10. An enemy that hits it gets chilled."
         },
         "icon": "cc-ball-frostguard.webp",
         "media": {
@@ -6949,7 +6985,7 @@
          "en": "On touch"
         },
         "text": {
-         "pl": "Zatruwa dotkniętego wroga. Zatruty traci od razu 5 HP.",
+         "pl": "Zatruwa dotkniętego wroga. Już zatruty wróg od razu traci 5 HP.",
          "en": "Poisons on touch. An already poisoned enemy loses 5 HP at once."
         },
         "icon": "cc-ball-venom.webp",
@@ -7061,8 +7097,8 @@
          "en": "On touch"
         },
         "text": {
-         "pl": "Przyczepia się do wroga i leczy, dopóki jest zatruty.",
-         "en": "Ties itself to an enemy and heals while it stays poisoned."
+         "pl": "Zatruwa wroga, do którego się przyczepi, i leczy się, dopóki jest on zatruty.",
+         "en": "Poisons the enemy it ties itself to and heals while that enemy stays poisoned."
         },
         "icon": "cc-ball-plagueleech.webp",
         "media": {
@@ -7313,8 +7349,8 @@
          "en": "When it stops"
         },
         "text": {
-         "pl": "Zbiera ładunki i oddaje je wrogom obok.",
-         "en": "Gathers charges and releases them on enemies nearby."
+         "pl": "Zbiera ładunki i razi nimi wszystkich wrogów obok.",
+         "en": "Gathers charges and shocks every enemy nearby with them."
         },
         "icon": "cc-ball-capacitor.webp",
         "media": {
@@ -7439,8 +7475,8 @@
          "en": "On touch"
         },
         "text": {
-         "pl": "Kto go dotknie, traci 5 HP.",
-         "en": "Whoever touches it loses 5 HP."
+         "pl": "Wróg, który go dotknie, traci 5 HP.",
+         "en": "An enemy that touches it loses 5 HP."
         },
         "icon": "cc-ball-thornback.webp",
         "media": {
@@ -7523,8 +7559,8 @@
          "en": "When it dies"
         },
         "text": {
-         "pl": "Odrasta: 30, potem 10, potem 5 HP.",
-         "en": "Grows back: 30, then 10, then 5 HP."
+         "pl": "Odrasta dwa razy: z 10 HP, a potem z 5 HP.",
+         "en": "Grows back twice: with 10 HP, then with 5 HP."
         },
         "icon": "cc-ball-cascade.webp",
         "media": {
@@ -7594,8 +7630,8 @@
       "en": "Maps: the board changes how you play"
      },
      "lead": {
-      "pl": "Siedem plansz. Przeszkody są niezniszczalne i odbijają kulki jak ściany, ale nigdy nie wchodzą w bazę. Rdzeń blokuje środek, za to powiększa obszar do zajęcia.",
-      "en": "Seven boards. Obstacles cannot be destroyed, bounce balls like walls and never enter a base. Core blocks the middle but makes the area to hold larger."
+      "pl": "Siedem plansz. Przeszkody są niezniszczalne i odbijają kulki jak ściany, ale nigdy nie wchodzą w bazę. Na mapie „Rdzeń” środek jest zablokowany, ale obszar do zajęcia jest większy.",
+      "en": "Seven boards. Obstacles cannot be destroyed, bounce balls like walls and never enter a base. On the map “Core” the middle is blocked, but the area to hold is larger."
      },
      "items": [
       {
@@ -7872,6 +7908,17 @@
      "items": [
       {
        "type": "image",
+       "file": "cc-phone-board.webp",
+       "w": 390,
+       "h": 844,
+       "kind": "screen",
+       "caption": {
+        "pl": "Mecz na telefonie",
+        "en": "Match on a phone"
+       }
+      },
+      {
+       "type": "image",
        "file": "cc-w-home.webp",
        "w": 1366,
        "h": 768,
@@ -7931,8 +7978,8 @@
       "en": "A bright cartoon arena; information as pictures, not text."
      },
      "result": {
-      "pl": "Plansza jest główną częścią ekranu, a panel ją wspiera.",
-      "en": "The board is the main part of the screen and the panel supports it."
+      "pl": "Na telefonie plansza zajmuje prawie cały ekran, a pod nią są tylko kulki talii. Na komputerze obok został panel.",
+      "en": "On a phone the board fills almost the whole screen with only the deck balls below. On a computer a panel stays beside it."
      },
      "before": [
       {
@@ -7963,6 +8010,17 @@
      "after": [
       {
        "type": "image",
+       "file": "cc-phone-board.webp",
+       "w": 390,
+       "h": 844,
+       "kind": "screen",
+       "caption": {
+        "pl": "Obecny wygląd na telefonie",
+        "en": "The current look on a phone"
+       }
+      },
+      {
+       "type": "image",
        "file": "cc-w-match.webp",
        "w": 1366,
        "h": 768,
@@ -7982,8 +8040,8 @@
       "en": "Ball look: five attempts at a readable ball"
      },
      "was": {
-      "pl": "Płaski żeton: obręcz, liczba życia i napis pod spodem.",
-      "en": "A flat token: a rim, an HP number and a label underneath."
+      "pl": "Mała cieniowana kulka z małą ikoną, przerywaną obręczą i liczbą życia pod spodem.",
+      "en": "A small shaded ball with a small icon, a broken rim and an HP number underneath."
      },
      "design": {
       "pl": "Kulka musi odpowiedzieć na dwa pytania: co robi i czyja jest. Próbowałem żetonów, płaskich kół i kul 3D, aż rozdzieliłem te informacje: ciało mówi o grupie, pasek o właścicielu.",
@@ -8045,16 +8103,16 @@
       "en": "Ball HP: from a number to a ring"
      },
      "was": {
-      "pl": "Liczba pod kulką: dużo drobnych cyfr na planszy.",
-      "en": "A number under each ball: many tiny digits on the board."
+      "pl": "Liczba pod kulką i cienka obręcz dookoła: dużo drobnych cyfr na planszy.",
+      "en": "A number under each ball plus a thin rim around it: many tiny digits on the board."
      },
      "design": {
-      "pl": "Przy trzydziestu kulkach trzydzieści liczb to szum. Ważniejsze od dokładnej wartości jest to, która kulka zaraz zginie, a to pasek pokazuje od razu.",
-      "en": "With thirty balls, thirty numbers are noise. More important than the exact value is which ball is about to die, and a ring shows it at once."
+      "pl": "Gdy na planszy leży trzydzieści kulek, trzydzieści liczb to szum. Ważniejsze od dokładnej wartości jest to, która kulka zaraz zginie, a to pasek pokazuje od razu.",
+      "en": "With thirty balls on the board, thirty numbers are noise. More important than the exact value is which ball is about to die, and a ring shows it at once."
      },
      "decision": {
-      "pl": "Kulka może być większa, bo pasek nie zajmuje miejsca obok.",
-      "en": "The ball can be larger because the ring needs no extra room."
+      "pl": "Zamieniłem liczbę na pasek życia wokół kulki. Kulka może być większa, bo pasek nie zajmuje miejsca obok.",
+      "en": "I replaced the number with an HP ring round the ball. The ball can be larger because the ring needs no extra room."
      },
      "result": {
       "pl": "Liczby zostały jako opcja, domyślnie wyłączone.",
@@ -8081,8 +8139,8 @@
        "h": 752,
        "kind": "design",
        "caption": {
-        "pl": "Porównanie robocze",
-        "en": "Working comparison"
+        "pl": "Porównanie robocze: jasna i ciemna pusta część paska",
+        "en": "Working comparison: light and dark empty part of the ring"
        }
       }
      ],
@@ -8116,8 +8174,8 @@
       "en": "A badge must be learned, but everyone understands a burning ball. So the ball itself should look like what is happening to it."
      },
      "decision": {
-      "pl": "Stan zmienia wygląd kulki; osobne znaczki usunięte.",
-      "en": "A state changes the ball look; separate badges removed."
+      "pl": "Stan zmienia wygląd kulki; z osobnych znaczków zostały tylko tarcza i wyłączona moc.",
+      "en": "A state changes the ball look; only the shield and switched-off badges remain."
      },
      "result": {
       "pl": "Stan widać bez czytania legendy.",
@@ -8208,8 +8266,8 @@
       "en": "Ball set: icon first, then the power"
      },
      "was": {
-      "pl": "Abstrakcyjne znaki i nazwy, które trzeba było zapamiętać.",
-      "en": "Abstract signs and names you had to memorise."
+      "pl": "Część znaków była abstrakcyjna (krata, strzałki, kółka), a kolory nie tworzyły grup.",
+      "en": "Some signs were abstract (a grid, arrows, circles) and colours formed no groups."
      },
      "design": {
       "pl": "Odwróciłem kolejność: zamiast wymyślać moc i szukać do niej znaku, zacząłem od ikon, które każdy zna, i zapytałem, co taka rzecz powinna robić. Lodowa kulka ma robić lodowe rzeczy.",
@@ -8252,13 +8310,13 @@
      "after": [
       {
        "type": "image",
-       "file": "cc-n-builder.webp",
-       "w": 390,
-       "h": 844,
+       "file": "cc-w-builder.webp",
+       "w": 1366,
+       "h": 768,
        "kind": "screen",
        "caption": {
-        "pl": "Grupy w grze",
-        "en": "Groups in the game"
+        "pl": "Sześć grup w grze",
+        "en": "Six groups in the game"
        }
       }
      ]
@@ -8391,8 +8449,8 @@
       "en": "The label covered what I aim at. A full forecast, in turn, helped too much and took away the joy of a hit. Instead of choosing for the player I gave five levels."
      },
      "decision": {
-      "pl": "Pełna prognoza za bardzo pomagała, więc gracz wybiera poziom 0–4.",
-      "en": "Full forecast helped too much, so players pick level 0–4."
+      "pl": "Gracz sam wybiera jeden z pięciu poziomów pomocy: od 0 (tylko kierunek) do 4 (pełna prognoza).",
+      "en": "Players choose one of five help levels: from 0 (direction only) to 4 (full forecast)."
      },
      "result": {
       "pl": "Początkujący widzi więcej, doświadczony może wyłączyć pomoc.",
@@ -8401,13 +8459,13 @@
      "before": [
       {
        "type": "image",
-       "file": "cc-v0c-aim.webp",
-       "w": 548,
-       "h": 490,
+       "file": "core-before-after.webp",
+       "w": 1175,
+       "h": 1000,
        "kind": "archive",
        "caption": {
-        "pl": "Napis na planszy",
-        "en": "Label on the board"
+        "pl": "Po lewej napis zasłania kulki, po prawej odsunięty",
+        "en": "Left: the label covers the balls; right: moved away"
        }
       }
      ],
@@ -8452,8 +8510,8 @@
       "en": "When two fields overlap, nobody knows which works. Equal fields should join and different ones must not take the same place."
      },
      "decision": {
-      "pl": "Zasada i rysunek korzystają z tego samego sprawdzenia.",
-      "en": "The rule and the drawing use the same check."
+      "pl": "Gra jednym sprawdzeniem ustala, które pole działa i które narysować, więc widać to, co naprawdę działa.",
+      "en": "One check decides which field works and which is drawn, so you see what really works."
      },
      "result": {
       "pl": "Zawsze wiadomo, który efekt działa w danym miejscu.",
@@ -8467,21 +8525,34 @@
        "h": 490,
        "kind": "archive",
        "caption": {
-        "pl": "Pole w starej wersji",
-        "en": "A field in the old version"
+        "pl": "Pole trucizny w starej wersji (na kadrze jedno)",
+        "en": "A poison field in the old version (one in this frame)"
        }
       }
      ],
      "after": [
       {
        "type": "image",
+       "file": "cc-aim0.webp",
+       "w": 390,
+       "h": 844,
+       "kind": "screen",
+       "caption": {
+        "pl": "Dwa pola lodu łączą się w jedno",
+        "en": "Two ice fields join into one"
+       }
+      }
+     ],
+     "plan": [
+      {
+       "type": "image",
        "file": "cc-nc-fields.webp",
        "w": 517,
        "h": 510,
-       "kind": "screen",
+       "kind": "design",
        "caption": {
-        "pl": "Połączone pola",
-        "en": "Joined fields"
+        "pl": "Wersja robocza: różne pola stykają się, ale nie nakładają",
+        "en": "Work-in-progress version: different fields meet but do not overlap"
        }
       }
      ]
@@ -8634,6 +8705,20 @@
         "en": "Bomb: the card show"
        }
       }
+     ],
+     "before": [
+      {
+       "type": "video",
+       "file": "cc-explosion.mp4",
+       "poster": "cc-explosion.webp",
+       "w": 390,
+       "h": 844,
+       "kind": "clip",
+       "caption": {
+        "pl": "Wcześniej: niebieska Bomba rani też niebieskie kulki (zwolnione 6×)",
+        "en": "Earlier: the blue Bomb also hurts blue balls (slowed 6×)"
+       }
+      }
      ]
     },
     {
@@ -8680,8 +8765,8 @@
        "h": 950,
        "kind": "archive",
        "caption": {
-        "pl": "Laboratorium symulacji (prototyp webowy)",
-        "en": "Simulation lab (web prototype)"
+        "pl": "Laboratorium w prototypie webowym: test dwóch strategii strzału, nie poziomów komputera",
+        "en": "Lab in the web prototype: a test of two shot strategies, not of computer levels"
        }
       }
      ],
@@ -8704,8 +8789,8 @@
      "id": "balance",
      "tag": "improved",
      "title": {
-      "pl": "Balans talii: rozrzut 22 → 6,5 punktu",
-      "en": "Deck balance: spread 22 → 6.5 points"
+      "pl": "Balans talii: różnica między najlepszą a najgorszą 22 → 6,5 punktu procentowego",
+      "en": "Deck balance: gap between best and worst 22 → 6.5 percentage points"
      },
      "was": {
       "pl": "Najsilniejsza gotowa talia wygrywała 63% meczów, najsłabsza 41%.",
@@ -8716,12 +8801,12 @@
       "en": "Decks may counter each other, but none should always win and starting must not be an advantage. I changed numbers, not rules, and measured each change."
      },
      "decision": {
-      "pl": "Słabszy ogień i trucizna, mniejsza bomba, inna premia otwarcia.",
-      "en": "Weaker fire and poison, a smaller bomb, a different opening bonus."
+      "pl": "Słabszy ogień i trucizna, słabsza bomba, mniejsza dodatkowa kulka dla gracza, który zaczyna jako drugi.",
+      "en": "Weaker fire and poison, a weaker bomb, a weaker extra ball for the player who goes second."
      },
      "result": {
-      "pl": "Talie: 46,5–53%. Zaczynający wygrywa 50,2%. To mecze komputera z komputerem.",
-      "en": "Decks: 46.5–53%. The first player wins 50.2%. These are computer matches."
+      "pl": "Najsłabsza talia wygrywa teraz 46,5% meczów, najsilniejsza 53%. Gracz, który zaczyna, wygrywa 50,2%. Wyniki pochodzą z meczów komputera z komputerem.",
+      "en": "The weakest deck now wins 46.5% of matches, the strongest 53%. The player who starts wins 50.2%. These results come from computer-vs-computer matches."
      },
      "before": [
       {
@@ -9288,14 +9373,37 @@
       "en": "Testing new UX does not mean taking away the proven form."
      },
      "decision": {
-      "pl": "Punkt wejścia oddziela wersję stabilną od eksperymentalnej, więc kreator można rozwijać bez wymuszonej migracji.",
-      "en": "The entry point separates stable and experimental versions, so the wizard can evolve without forced migration."
+      "pl": "Na wejściu wybierasz: sprawdzony formularz (wersja stabilna) albo nowy kreator (wersja eksperymentalna). Kreator można rozwijać, a nikt nie musi się na niego przenosić.",
+      "en": "At the entry you pick: the proven form (stable version) or the new wizard (experimental version). The wizard can keep changing and nobody is forced to switch."
      },
      "proof": {
-      "pl": "Archiwalny zrzut pokazuje wybór; klip — działający panel prowadzącego z V6.0 na danych przykładowych.",
-      "en": "The archived capture shows the choice; the clip shows the working V6.0 host panel on sample data."
+      "pl": "Archiwalny zrzut pokazuje wybór wersji. Klip pokazuje działający panel organizatora w wersji V6.0 na danych przykładowych.",
+      "en": "The archived capture shows the choice of version. The clip shows the working host panel in version V6.0 on sample data."
      },
      "media": [
+      {
+       "type": "image",
+       "file": "tm-old-choice.webp",
+       "w": 1440,
+       "h": 900,
+       "kind": "archive",
+       "caption": {
+        "pl": "Wybór wersji (archiwalny)",
+        "en": "Version choice (archived)"
+       }
+      },
+      {
+       "type": "image",
+       "file": "tm-diagram-choice.webp",
+       "w": 1500,
+       "h": 844,
+       "kind": "diagram",
+       "caption": {
+        "pl": "Schemat reguł — rekonstrukcja z 10.11.2026",
+        "en": "Rules diagram — reconstructed 10 Nov 2026"
+       },
+       "fileEn": "tm-diagram-choice-en.webp"
+      },
       {
        "type": "video",
        "file": "tm-result.mp4",
@@ -9310,17 +9418,6 @@
       },
       {
        "type": "image",
-       "file": "tm-old-choice.webp",
-       "w": 1440,
-       "h": 900,
-       "kind": "archive",
-       "caption": {
-        "pl": "Wybór wersji (archiwalny)",
-        "en": "Version choice (archived)"
-       }
-      },
-      {
-       "type": "image",
        "file": "tm-now-host.webp",
        "w": 1600,
        "h": 900,
@@ -9329,18 +9426,6 @@
         "pl": "Panel prowadzącego — V6.0",
         "en": "Host panel — V6.0"
        }
-      },
-      {
-       "type": "image",
-       "file": "tm-diagram-choice.webp",
-       "w": 1500,
-       "h": 844,
-       "kind": "diagram",
-       "caption": {
-        "pl": "Schemat reguł — rekonstrukcja z 10.11.2026",
-        "en": "Rules diagram — reconstructed 10 Nov 2026"
-       },
-       "fileEn": "tm-diagram-choice-en.webp"
       }
      ]
     },
@@ -9443,24 +9528,13 @@
       },
       {
        "type": "image",
-       "file": "tournament-hero.webp",
-       "w": 1332,
-       "h": 610,
-       "kind": "archive",
-       "caption": {
-        "pl": "Wcześniejszy kreator z podsumowaniem (V5.8)",
-        "en": "Earlier wizard with a summary (V5.8)"
-       }
-      },
-      {
-       "type": "image",
        "file": "tm-diagram-wizard.webp",
        "w": 1500,
        "h": 844,
        "kind": "diagram",
        "caption": {
-        "pl": "Schemat reguł — rekonstrukcja z 10.11.2026",
-        "en": "Rules diagram — reconstructed 10 Nov 2026"
+        "pl": "Dwa układy tej samej konfiguracji — schemat z 10.11.2026",
+        "en": "Two layouts of the same setup — diagram, 10 Nov 2026"
        },
        "fileEn": "tm-diagram-wizard-en.webp"
       }
@@ -9528,6 +9602,17 @@
        "caption": {
         "pl": "Wcześniejszy kreator",
         "en": "Earlier wizard"
+       }
+      },
+      {
+       "type": "image",
+       "file": "tournament-hero.webp",
+       "w": 1332,
+       "h": 610,
+       "kind": "archive",
+       "caption": {
+        "pl": "Wcześniejszy kreator z podsumowaniem (V5.8)",
+        "en": "Earlier wizard with a summary (V5.8)"
        }
       }
      ]
@@ -9606,8 +9691,8 @@
      "h": 720,
      "kind": "clip",
      "caption": {
-      "pl": "Podwójna eliminacja, potem wyniki bez logowania.",
-      "en": "Double elimination, then results without logging in."
+      "pl": "Gotowa drabinka podwójnej eliminacji, a potem widok widza.",
+      "en": "A finished double-elimination bracket, then the viewer page."
      },
      "title": {
       "pl": "Drabinka i widok kibica",
@@ -9622,12 +9707,12 @@
      "h": 720,
      "kind": "clip",
      "caption": {
-      "pl": "Zatwierdzenie zgłoszenia albo ręczne dodanie gracza.",
-      "en": "Approving a request or adding a player by hand."
+      "pl": "Kolejka zgłoszeń z przyciskami Zatwierdź i Odrzuć, potem ręczne dodanie gracza.",
+      "en": "The request queue with Approve and Reject, then adding a player by hand."
      },
      "title": {
-      "pl": "Zapisy przez link",
-      "en": "Sign-ups by link"
+      "pl": "Zgłoszenia i ręczne dodawanie",
+      "en": "Requests and manual adding"
      }
     }
    ],
@@ -9655,8 +9740,8 @@
        "en": "Answer a few questions"
       },
       "text": {
-       "pl": "Kreator proponuje format zamiast długiego formularza.",
-       "en": "The wizard suggests a format instead of a long form."
+       "pl": "Zamiast długiego formularza kreator zadaje kilka pytań i proponuje format, np. grupy albo drabinkę.",
+       "en": "Instead of a long form the wizard asks a few questions and suggests a format, e.g. groups or a bracket."
       },
       "media": {
        "type": "video",
@@ -9677,8 +9762,8 @@
        "en": "Gather participants"
       },
       "text": {
-       "pl": "Publiczny link do zapisów i ręczne dodawanie.",
-       "en": "A public sign-up link and manual adding."
+       "pl": "Kolejka zgłoszeń do decyzji i ręczne dodawanie.",
+       "en": "A request queue to decide on, and manual adding."
       },
       "media": {
        "type": "video",
@@ -9717,12 +9802,12 @@
      },
      {
       "title": {
-       "pl": "Drabinka liczy się sama",
-       "en": "The bracket updates itself"
+       "pl": "Cała drabinka na jednym ekranie",
+       "en": "The whole bracket on one screen"
       },
       "text": {
-       "pl": "Wygrany przechodzi dalej od razu.",
-       "en": "The winner moves on at once."
+       "pl": "Wygrani, przegrani i wielki finał razem.",
+       "en": "Winners, losers and the grand final together."
       },
       "media": {
        "type": "video",
@@ -9743,8 +9828,8 @@
        "en": "Viewers get their own view"
       },
       "text": {
-       "pl": "Telefon kibica: mecz, wyniki i tabela bez konta.",
-       "en": "On a fan's phone: match, results and table without an account."
+       "pl": "Telefon: widz śledzi mecz i tabelę, organizator wpisuje wynik.",
+       "en": "Phone: a viewer follows the match and table, the organizer enters the score."
       },
       "media": {
        "type": "video",
@@ -9765,8 +9850,8 @@
        "en": "The score reaches the stream"
       },
       "text": {
-       "pl": "Nakładka w OBS zmienia się razem z panelem.",
-       "en": "The OBS overlay changes together with the panel."
+       "pl": "Po zapisaniu wyniku nakładka w OBS (programie do transmisji) zmienia się sama.",
+       "en": "Once the score is saved, the overlay in OBS (a streaming program) changes by itself."
       },
       "media": {
        "type": "video",
@@ -9800,8 +9885,8 @@
       "en": "One long form with every field at once."
      },
      "design": {
-      "pl": "Organizator zna odpowiedzi na proste pytania (ile osób, ile czasu), a nie nazwy formatów. Wolałem więc zapytać i zaproponować format, niż kazać wybierać z listy.",
-      "en": "An organizer knows plain answers (how many people, how much time), not format names. I preferred to ask and suggest a format than to make them pick from a list."
+      "pl": "Organizator zna odpowiedzi na proste pytania (ile osób, czy grupy, na czym zależy), a nie nazwy formatów. Wolałem więc zapytać i zaproponować format, niż kazać wybierać z listy.",
+      "en": "An organizer knows plain answers (how many people, groups or not, what matters most), not format names. I preferred to ask and suggest a format than to make them pick from a list."
      },
      "decision": {
       "pl": "Kilka pytań, a potem propozycja formatu z podglądem.",
@@ -9827,15 +9912,14 @@
      "plan": [
       {
        "type": "image",
-       "file": "tm-diagram-wizard.webp",
-       "w": 1500,
-       "h": 844,
-       "kind": "diagram",
+       "file": "tm-old-wizard.webp",
+       "w": 1440,
+       "h": 900,
+       "kind": "archive",
        "caption": {
-        "pl": "Schemat reguł — rekonstrukcja z 10.11.2026",
-        "en": "Rules diagram — reconstructed 10 Nov 2026"
-       },
-       "fileEn": "tm-diagram-wizard-en.webp"
+        "pl": "Wcześniejszy kreator z propozycją struktury",
+        "en": "Earlier wizard with a suggested structure"
+       }
       }
      ],
      "after": [
@@ -9861,8 +9945,8 @@
       "en": "Host panel: what needs doing now comes first"
      },
      "was": {
-      "pl": "Organizator musiał sam pamiętać, co jest następne.",
-      "en": "The organizer had to remember what comes next."
+      "pl": "Organizator ma wiele zadań naraz: mecze, zgłoszenia, plan i drabinkę.",
+      "en": "The organizer has many jobs at once: matches, requests, the plan and the bracket."
      },
      "design": {
       "pl": "W trakcie turnieju liczy się następna czynność. Wszystko, co nie jest potrzebne teraz, może poczekać w osobnej zakładce.",
@@ -9894,38 +9978,25 @@
      "id": "mobile",
      "tag": "improved",
      "title": {
-      "pl": "Telefon: widok kibica zamiast zmniejszonej strony",
-      "en": "Phone: a fan view instead of a shrunken page"
+      "pl": "Telefon: widok kibica",
+      "en": "Phone: a fan view"
      },
      "was": {
-      "pl": "Na telefonie był ten sam wybór wersji co na komputerze.",
-      "en": "The phone showed the same version choice as a computer."
+      "pl": "Ten sam turniej trzeba pokazać na wąskim ekranie.",
+      "en": "The same tournament has to fit a narrow screen."
      },
      "design": {
       "pl": "Kibic na telefonie nie zarządza, tylko sprawdza. Dlatego nie zmniejszałem panelu, a ułożyłem informacje od najpilniejszej.",
       "en": "A fan on a phone checks, not manages. So I did not shrink the panel; I ordered information from the most urgent."
      },
      "decision": {
-      "pl": "Jedna kolumna i duże liczby.",
-      "en": "One column and large numbers."
+      "pl": "Mecz, wyniki i klasyfikacja w jednej kolumnie; drabinkę przesuwa się palcem.",
+      "en": "Match, results and standings in one column; the bracket is panned by finger."
      },
      "result": {
-      "pl": "Kibic sprawdza wynik jedną ręką.",
-      "en": "A fan checks the score one-handed."
+      "pl": "Bieżący mecz i ostatnie wyniki są widoczne na pierwszym ekranie.",
+      "en": "The current match and recent results are visible on the first screen."
      },
-     "before": [
-      {
-       "type": "image",
-       "file": "tm-old-choice-phone.webp",
-       "w": 390,
-       "h": 844,
-       "kind": "archive",
-       "caption": {
-        "pl": "Telefon — starsza wersja",
-        "en": "Phone — older version"
-       }
-      }
-     ],
      "after": [
       {
        "type": "video",
@@ -9954,26 +10025,26 @@
     },
     {
      "id": "fix",
-     "tag": "added",
+     "tag": "improved",
      "title": {
       "pl": "Pomyłkę można cofnąć",
       "en": "A mistake can be undone"
      },
      "was": {
-      "pl": "Wpisany wynik przesuwał zawodnika dalej.",
-      "en": "An entered score moved a player on."
+      "pl": "Pod zapisanym meczem jest przycisk „Popraw wynik”. Zły wynik psuje też tabelę i dalsze mecze.",
+      "en": "Under a saved match there is a “Correct result” button. A wrong score also breaks the table and later matches."
      },
      "design": {
-      "pl": "Pomyłka przy wyniku zdarza się zawsze, a najgorsze jest to, że psuje dalszą drabinkę. Zanim coś cofnę, użytkownik ma zobaczyć, co się zmieni.",
-      "en": "Score mistakes always happen and the worst part is that they break the bracket. Before anything is undone, the user should see what changes."
+      "pl": "Pomyłka przy wyniku zdarza się zawsze, a najgorsze jest to, że psuje tabelę i dalsze mecze. Zanim coś cofnę, użytkownik ma zobaczyć, co się zmieni.",
+      "en": "Score mistakes always happen and the worst part is that they break the table and later matches. Before anything is undone, the user should see what changes."
      },
      "decision": {
       "pl": "Okno potwierdzenia przed cofnięciem wyniku.",
       "en": "A confirmation window before undoing a score."
      },
      "result": {
-      "pl": "Awans wraca do poprzedniego stanu.",
-      "en": "The advancement returns to its previous state."
+      "pl": "W klipie 2:1 zmienia się na 1:2, a wynik i tabela u widza się przeliczają.",
+      "en": "In the clip 2:1 becomes 1:2, and the viewer's result and table are recalculated."
      },
      "after": [
       {
@@ -9986,6 +10057,19 @@
        "caption": {
         "pl": "Cofnięcie wyniku — V6.3.1, demo",
         "en": "Undoing a score — V6.3.1, demo"
+       }
+      }
+     ],
+     "before": [
+      {
+       "type": "image",
+       "file": "tournament-result.webp",
+       "w": 473,
+       "h": 146,
+       "kind": "archive",
+       "caption": {
+        "pl": "V5.8: „Popraw wynik”",
+        "en": "V5.8: “Correct result”"
        }
       }
      ]
@@ -10006,14 +10090,25 @@
       "en": "A streamer should not do two things at once. If the score is already in the panel, the overlay can take it."
      },
      "decision": {
-      "pl": "Jeden link w OBS, dane z turnieju.",
-      "en": "One link in OBS, data from the tournament."
+      "pl": "Streamer dodaje w OBS jeden link, a nakładka sama bierze wynik z turnieju.",
+      "en": "The streamer adds one link in OBS and the overlay takes the score from the tournament by itself."
      },
      "result": {
-      "pl": "Zmiana wyniku w panelu od razu zmienia nakładkę.",
-      "en": "Changing the score in the panel changes the overlay."
+      "pl": "Po zapisaniu wyniku nakładka pokazuje 2:3 i ogłasza zwycięzcę.",
+      "en": "After saving, the overlay shows 2:3 and announces the winner."
      },
      "after": [
+      {
+       "type": "image",
+       "file": "tm-now-overlays.webp",
+       "w": 1600,
+       "h": 900,
+       "kind": "screen",
+       "caption": {
+        "pl": "Wybór nakładki w panelu",
+        "en": "Choosing an overlay in the panel"
+       }
+      },
       {
        "type": "video",
        "file": "tm-overlay.mp4",
@@ -10026,19 +10121,6 @@
         "en": "Panel and overlay together"
        }
       }
-     ],
-     "plan": [
-      {
-       "type": "image",
-       "file": "tm-now-overlays.webp",
-       "w": 1600,
-       "h": 900,
-       "kind": "screen",
-       "caption": {
-        "pl": "Wybór nakładki w panelu",
-        "en": "Choosing an overlay in the panel"
-       }
-      }
      ]
     },
     {
@@ -10049,22 +10131,22 @@
       "en": "Sign-ups: the list waits for a decision"
      },
      "was": {
-      "pl": "Uczestników dopisywał organizator.",
-      "en": "The organizer added participants."
+      "pl": "Dopisywanie każdego gracza ręcznie zajmuje czas, a otwarty link wpuszcza każdego.",
+      "en": "Adding each player by hand takes time, and an open link lets anyone in."
      },
      "design": {
       "pl": "Zapisy przez link są wygodne, ale ktoś może wpisać bzdury. Zgłoszenie nie powinno więc wchodzić do drabinki samo.",
       "en": "Link sign-ups are handy, but someone may type nonsense. A request should not enter the bracket by itself."
      },
      "decision": {
-      "pl": "Publiczny formularz i kolejka z przyciskami Zatwierdź i Odrzuć.",
-      "en": "A public form and a queue with Approve and Reject."
+      "pl": "Publiczny formularz i kolejka z Zatwierdź i Odrzuć; akceptacja ręczna (zalecana) albo automatyczna.",
+      "en": "A public form and a queue with Approve and Reject; manual (recommended) or automatic acceptance."
      },
      "result": {
       "pl": "Organizator widzi, kto czeka, i decyduje jednym kliknięciem.",
       "en": "The organizer sees who waits and decides with one click."
      },
-     "plan": [
+     "after": [
       {
        "type": "image",
        "file": "tm-scr-signup.webp",
@@ -10075,9 +10157,7 @@
         "pl": "Formularz",
         "en": "Form"
        }
-      }
-     ],
-     "after": [
+      },
       {
        "type": "image",
        "file": "tm-scr-requests.webp",
@@ -10111,8 +10191,8 @@
       "en": "Groups: advancement shown before confirming"
      },
      "was": {
-      "pl": "Tabele grup z podświetlonym awansem.",
-      "en": "Group tables with a highlighted promotion."
+      "pl": "W starszej wersji (V5.8) w półfinale spotkali się gracze z tej samej grupy. Tabele podświetlały miejsca awansu i robią to do dziś.",
+      "en": "In the older version (V5.8) players from the same group met in the semi-finals. Tables highlighted qualifying places, and still do."
      },
      "design": {
       "pl": "Pod presją przejście z grup do drabinki wydaje się nieodwracalne. Wolałem pokazać listę awansów i poprosić o potwierdzenie.",
@@ -10123,8 +10203,8 @@
       "en": "An “End the stage?” window with players and their places."
      },
      "result": {
-      "pl": "W klipie awans z grup do półfinałów.",
-      "en": "The clip shows groups moving to semi-finals."
+      "pl": "W klipie czterech graczy przechodzi do półfinałów, a pary łączą różne grupy.",
+      "en": "In the clip four players reach the semi-finals and the pairs mix the groups."
      },
      "before": [
       {
@@ -10136,6 +10216,17 @@
        "caption": {
         "pl": "V5.8",
         "en": "V5.8"
+       }
+      },
+      {
+       "type": "image",
+       "file": "tournament-bracket.webp",
+       "w": 508,
+       "h": 295,
+       "kind": "archive",
+       "caption": {
+        "pl": "V5.8: półfinały",
+        "en": "V5.8: semi-finals"
        }
       }
      ],
@@ -10174,8 +10265,8 @@
       "en": "A sentence under the table: set difference or head-to-head."
      },
      "result": {
-      "pl": "Organizator nie musi tłumaczyć zasad na czacie.",
-      "en": "The organizer need not explain rules in chat."
+      "pl": "Pod tabelą widać powód, np. „Bartek przed Celina: różnica setów”.",
+      "en": "The reason is visible under the table, e.g. “Bartek before Celina: set difference”."
      },
      "after": [
       {
@@ -10190,14 +10281,19 @@
        }
       },
       {
-       "type": "image",
-       "file": "tm-now-league.webp",
-       "w": 1600,
-       "h": 900,
-       "kind": "screen",
+       "type": "video",
+       "file": "tm-fix.mp4",
+       "poster": "tm-fix.webp",
+       "w": 1280,
+       "h": 720,
+       "kind": "clip",
        "caption": {
-        "pl": "Liga w V6.0",
-        "en": "League in V6.0"
+        "pl": "V6.3.1: powód pod tabelą (koniec klipu)",
+        "en": "V6.3.1: the reason under the table (end of clip)"
+       },
+       "title": {
+        "pl": "Korekta błędnego wyniku",
+        "en": "Correcting a wrong result"
        }
       }
      ]
@@ -10206,24 +10302,24 @@
      "id": "bracket",
      "tag": "improved",
      "title": {
-      "pl": "Drabinka: od ramek do mapy turnieju",
-      "en": "Bracket: from boxes to a tournament map"
+      "pl": "Drabinka: podwójna eliminacja na jednym ekranie",
+      "en": "Bracket: double elimination on one screen"
      },
      "was": {
-      "pl": "Cztery ramki i finał bez wpisanych graczy.",
-      "en": "Four boxes and a final with no players filled in."
+      "pl": "Starsza wersja (V5.8) na zrzucie: pojedyncza eliminacja, czyli kto przegra, odpada. Dwa półfinały i pusty finał.",
+      "en": "The older version (V5.8) in the capture: single elimination, so one loss and you are out. Two semi-finals and an empty final."
      },
      "design": {
       "pl": "Przy większym turnieju gracz szuka tylko siebie. Drabinka ma się więc dać przeczytać z daleka i podążać za wybraną osobą.",
       "en": "In a bigger tournament a player looks only for themselves. The bracket must read from afar and follow a chosen person."
      },
      "decision": {
-      "pl": "Obie drabinki na jednym ekranie, wybór zawodnika, wersja na telefon i do OBS.",
-      "en": "Both brackets on one screen, player choice, phone and OBS versions."
+      "pl": "Podwójna eliminacja (odpadasz po drugiej porażce): drabinka wygranych i przegranych na jednym ekranie oraz wersja do OBS.",
+      "en": "Double elimination (you are out after a second loss): winners and losers brackets on one screen, plus an OBS version."
      },
      "result": {
-      "pl": "Po wpisaniu wyniku drabinka zmienia się od razu.",
-      "en": "After a score the bracket changes at once."
+      "pl": "Widać drogę każdego gracza: zwycięstwa, spadek do drabinki przegranych i wielki finał.",
+      "en": "Each player's route is visible: wins, the drop to the losers bracket and the grand final."
      },
      "before": [
       {
@@ -10268,12 +10364,12 @@
      "id": "roles",
      "tag": "added",
      "title": {
-      "pl": "Pomocnik: uprawnienia zamiast hasła",
-      "en": "Helper: permissions instead of a password"
+      "pl": "Pomocnik: własny kod i wybrane uprawnienia",
+      "en": "Helper: a personal code and chosen permissions"
      },
      "was": {
-      "pl": "Pomoc wymagała oddania pełnego dostępu.",
-      "en": "Help meant giving full access."
+      "pl": "Pomocnicy mieli rolę „Pomoc” i jedno wspólne hasło.",
+      "en": "Helpers had a “Help” role and one shared password."
      },
      "design": {
       "pl": "Ktoś, kto wpisuje wyniki, nie powinien móc usunąć turnieju. Uprawnienia podzieliłem według tego, co ta osoba ma zrobić.",
@@ -10284,8 +10380,8 @@
       "en": "A list of permissions to tick for each person."
      },
      "result": {
-      "pl": "Pomocnik widzi tylko swoją część panelu.",
-      "en": "A helper sees only their part of the panel."
+      "pl": "Każda osoba ma własny kod i tylko zaznaczone uprawnienia. Dawne wspólne hasło nadal działa.",
+      "en": "Each person has their own code and only the ticked permissions. The earlier shared password still works."
      },
      "after": [
       {
@@ -10306,8 +10402,8 @@
     {
      "id": "people",
      "title": {
-      "pl": "Trzy osoby, trzy ekrany",
-      "en": "Three people, three screens"
+      "pl": "Trzy role: organizator, pomocnik, widz",
+      "en": "Three roles: organizer, helper, viewer"
      },
      "lead": {
       "pl": "Organizator prowadzi, pomocnik dostaje wybrane uprawnienia, widz tylko ogląda.",
@@ -10356,8 +10452,8 @@
       "en": "Options: format, sign-ups, broadcast, Discord"
      },
      "lead": {
-      "pl": "Każda opcja ma własne miejsce, więc panel główny zostaje prosty.",
-      "en": "Each option has its own place, so the main panel stays simple."
+      "pl": "Format wybierasz w kreatorze, resztę w osobnych zakładkach panelu.",
+      "en": "You pick the format in the wizard and the rest in separate panel tabs."
      },
      "items": [
       {
@@ -10373,13 +10469,13 @@
       },
       {
        "type": "image",
-       "file": "tm-scr-signup.webp",
+       "file": "tm-scr-requests.webp",
        "w": 1600,
        "h": 900,
        "kind": "screen",
        "caption": {
-        "pl": "Zapisy",
-        "en": "Sign-ups"
+        "pl": "Ustawienia zapisów",
+        "en": "Sign-up settings"
        }
       },
       {
@@ -10470,8 +10566,8 @@
       "en": "What you do in it"
      },
      "text": {
-      "pl": "Organizator tworzy turniej, zbiera zgłoszenia i wpisuje wyniki. Widz śledzi mecze bez konta, a streamer dostaje nakładkę.",
-      "en": "The organizer creates a tournament, takes sign-ups and enters scores. Viewers follow without an account and a streamer gets an overlay."
+      "pl": "Organizator tworzy turniej, zbiera zgłoszenia i wpisuje wyniki. Widz śledzi mecze bez konta, a streamer dostaje nakładkę, czyli wynik pokazany na transmisji.",
+      "en": "The organizer creates a tournament, takes sign-ups and enters scores. Viewers follow without an account and a streamer gets an overlay: the score shown on the stream."
      }
     },
     {
@@ -10566,8 +10662,8 @@
       "en": "Portal home page"
      },
      "caption": {
-      "pl": "Dziewięć kafelków z opisami i akcją.",
-      "en": "Nine tiles with descriptions and an action."
+      "pl": "Osiem kafelków z opisem i przyciskiem Otwórz oraz kafelek SF z zaszyfrowanym tekstem.",
+      "en": "Eight tiles with a description and an Open button, plus the SF tile with scrambled text."
      },
      "alt": {
       "pl": "Strona główna portalu",
@@ -10583,10 +10679,10 @@
     {
      "file": "portal-hero.webp",
      "role": "evidence",
-     "kind": "prototype",
+     "kind": "current",
      "title": {
-      "pl": "Katalog z kategoriami Turnieje i OBS / Stream",
-      "en": "Directory with Tournaments and OBS / Stream categories"
+      "pl": "Katalog: dziewięć kategorii",
+      "en": "Directory: nine categories"
      },
      "caption": {
       "pl": "Kadr z chwili nagrania; nowsza wersja może wyglądać inaczej.",
@@ -10606,10 +10702,10 @@
     {
      "file": "portal-cards.webp",
      "role": "evidence",
-     "kind": "prototype",
+     "kind": "current",
      "title": {
-      "pl": "Karty katalogu o spójnym układzie",
-      "en": "Directory cards with a consistent layout"
+      "pl": "Detal: Losowania, OBS / Stream, Ludologia",
+      "en": "Detail: Draws, OBS / Stream, Ludology"
      },
      "caption": {
       "pl": "Kadr z chwili nagrania; nowsza wersja może wyglądać inaczej.",
@@ -10635,8 +10731,8 @@
       "en": "Category: Minigames"
      },
      "caption": {
-      "pl": "Karty prototypów ze statusem.",
-      "en": "Prototype cards with a status."
+      "pl": "Karty prototypów, jedna ze statusem, i wolne pola.",
+      "en": "Prototype cards, one with a status, and free slots."
      },
      "alt": {
       "pl": "Kategoria: Minigry",
@@ -10746,16 +10842,16 @@
     {
      "id": "catalog",
      "title": {
-      "pl": "Katalog zamiast listy repozytoriów",
-      "en": "A catalogue instead of a repository list"
+      "pl": "Katalog według celu, nie nazw technicznych",
+      "en": "A catalogue by goal, not by technical names"
      },
      "lead": {
       "pl": "Użytkownik wybiera cel działania, a nie techniczną nazwę modułu.",
       "en": "Users choose what they want to do, not a technical module name."
      },
      "decision": {
-      "pl": "Strona główna grupuje projekty w domeny, takie jak Turnieje, Portfolio, Minigry czy Ludologia.",
-      "en": "The home page groups projects into domains such as Tournaments, Portfolio, Minigames or Ludology."
+      "pl": "Strona główna dzieli projekty na obszary, takie jak Turnieje, Portfolio, Minigry czy Ludologia (nauka o grach).",
+      "en": "The home page splits projects into areas such as Tournaments, Portfolio, Minigames or Ludology (the study of games)."
      },
      "proof": {
       "pl": "Zrzut pokazuje katalog. Nie dowodzi działania wszystkich usług za kafelkami.",
@@ -10809,8 +10905,8 @@
       "en": "First “where to?”, then “what to do?”."
      },
      "decision": {
-      "pl": "Katalog prowadzi do przestrzeni produktu, która ma własne wybory i nawigację.",
-      "en": "The catalogue leads to a product space with its own choices and navigation."
+      "pl": "Katalog prowadzi na osobną stronę produktu, z własnymi wyborami i nawigacją.",
+      "en": "The catalogue leads to a separate product page with its own choices and navigation."
      },
      "proof": {
       "pl": "Klip pokazuje jedno ciągłe przejście: kategoria → karta ze statusem → narzędzie → powrót. Dotyczy jednej ścieżki, nie wszystkich kafelków.",
@@ -10876,8 +10972,8 @@
       "en": "A constant card layout shortens recognising where a tile leads."
      },
      "decision": {
-      "pl": "Kafelek łączy nazwę, krótkie objaśnienie i jedną akcję; akcenty kolorów rozróżniają obszary także w układzie telefonu.",
-      "en": "A tile combines name, short description and one action; accent colours separate areas on phones too."
+      "pl": "Kafelek łączy nazwę, krótkie objaśnienie i jedną akcję; akcenty kolorów pomagają odróżnić obszary także na telefonie.",
+      "en": "A tile combines name, short description and one action; accent colours help tell areas apart on phones too."
      },
      "proof": {
       "pl": "Zrzut w wymiarach telefonu pokazuje układ, nie gesty ani test użyteczności.",
@@ -10934,8 +11030,8 @@
      "h": 720,
      "kind": "clip",
      "caption": {
-      "pl": "Z katalogu do narzędzia i z powrotem.",
-      "en": "From the catalogue to a tool and back."
+      "pl": "Z katalogu do narzędzia i z powrotem do obszaru.",
+      "en": "From the catalogue to a tool and back to the area."
      },
      "title": {
       "pl": "Przejście przez portal",
@@ -10967,8 +11063,8 @@
        "en": "Pick an area"
       },
       "text": {
-       "pl": "Dziewięć kart nazwanych zadaniem, nie nazwą programu.",
-       "en": "Nine cards named after a task, not a program."
+       "pl": "Dziewięć kart z obszarami, np. Turnieje, Minigry, Losowania.",
+       "en": "Nine cards with areas, e.g. Tournaments, Minigames, Draws."
       },
       "media": {
        "type": "image",
@@ -10988,18 +11084,18 @@
        "en": "See what is inside"
       },
       "text": {
-       "pl": "Każde narzędzie ma opis i status, np. aktywne, eksperymentalne albo prototyp.",
-       "en": "Each tool has a description and a status, e.g. active, experimental or prototype."
+       "pl": "Narzędzia mają opis, a karta może mieć status, np. aktywne albo eksperymenty.",
+       "en": "Tools have a description and a card may carry a status, e.g. active or experiments."
       },
       "media": {
        "type": "image",
-       "file": "sp-scr-minigames.webp",
+       "file": "sp-scr-draws.webp",
        "w": 1280,
        "h": 720,
        "kind": "screen",
        "caption": {
-        "pl": "Minigry",
-        "en": "Minigames"
+        "pl": "Losowania",
+        "en": "Draws"
        }
       }
      },
@@ -11009,8 +11105,8 @@
        "en": "Open and come back"
       },
       "text": {
-       "pl": "Przejście do narzędzia i powrót do katalogu jednym kliknięciem.",
-       "en": "One click to a tool and one back to the catalogue."
+       "pl": "Dwa kliknięcia do narzędzia, a link na górze cofa o jeden poziom.",
+       "en": "Two clicks to a tool, and the link on top goes back one level."
       },
       "media": {
        "type": "video",
@@ -11031,8 +11127,8 @@
        "en": "Pick your role"
       },
       "text": {
-       "pl": "Organizator, pomoc i widz mają osobne wejścia.",
-       "en": "Organizer, helper and viewer have separate entries."
+       "pl": "W narzędziu do turniejów organizator, pomoc i widz mają osobne wejścia.",
+       "en": "In the tournament tool the organizer, helper and viewer have separate entries."
       },
       "media": {
        "type": "image",
@@ -11073,8 +11169,8 @@
        "en": "In Polish and English"
       },
       "text": {
-       "pl": "Język przełącza się w rogu każdej strony.",
-       "en": "The language switch sits in the corner of every page."
+       "pl": "Język przełącza się w rogu stron portalu.",
+       "en": "The language switch sits in the corner of the portal pages."
       },
       "media": {
        "type": "image",
@@ -11099,24 +11195,24 @@
      "id": "catalog",
      "tag": "improved",
      "title": {
-      "pl": "Katalog: te same karty, lepszy opis",
-      "en": "Catalogue: the same cards, better descriptions"
+      "pl": "Katalog: te same karty, czytelniejszy układ",
+      "en": "Catalogue: the same cards, a clearer layout"
      },
      "was": {
-      "pl": "Wąskie karty na środku ekranu, wyśrodkowany tekst.",
-      "en": "Narrow cards in the middle of the screen, centred text."
+      "pl": "Ikona, nazwa i opis wyśrodkowane na karcie, bez przełącznika języka.",
+      "en": "Icon, name and text centred on the card, no language switch."
      },
      "design": {
-      "pl": "Ktoś nowy nie zna nazw moich narzędzi, zna tylko swoją potrzebę. Dlatego karta ma mówić, co tu można zrobić.",
-      "en": "A newcomer does not know my tool names, only their own need. So a card should say what can be done here."
+      "pl": "Ktoś nowy nie zna nazw moich narzędzi, zna tylko swoją potrzebę. Dlatego karta ma mówić, co tu można zrobić, a karty mają się łatwo przeglądać.",
+      "en": "A newcomer does not know my tool names, only their own need. So a card should say what can be done here, and the cards should be easy to scan."
      },
      "decision": {
-      "pl": "Nazwa obszaru, jedno zdanie i przycisk Otwórz.",
-      "en": "Area name, one sentence and an Open button."
+      "pl": "Tekst wyrównany do lewej, spokojniejsze tło kart, przełącznik PL / EN w rogu.",
+      "en": "Left-aligned text, calmer card backgrounds, a PL / EN switch in the corner."
      },
      "result": {
-      "pl": "Układ wypełnia ekran i jest czytelniejszy.",
-      "en": "The layout fills the screen and reads better."
+      "pl": "Nazwy w kolumnie zaczynają się w jednej linii, więc łatwiej je przejrzeć.",
+      "en": "Names in a column start on one line, so they are easier to scan."
      },
      "before": [
       {
@@ -11139,8 +11235,8 @@
        "h": 844,
        "kind": "diagram",
        "caption": {
-        "pl": "Schemat reguł — rekonstrukcja z 10.11.2026",
-        "en": "Rules diagram — reconstructed 10 Nov 2026"
+        "pl": "Schemat (4 z 9 obszarów) — rekonstrukcja z 10.11.2026",
+        "en": "Diagram (4 of 9 areas) — reconstructed 10 Nov 2026"
        },
        "fileEn": "sp-diagram-catalog-en.webp"
       }
@@ -11163,24 +11259,24 @@
      "id": "levels",
      "tag": "improved",
      "title": {
-      "pl": "Dwie warstwy zamiast jednej listy",
-      "en": "Two layers instead of one list"
+      "pl": "Turnieje: karta mówi, którą wersję wybrać",
+      "en": "Tournaments: the card says which version to pick"
      },
      "was": {
-      "pl": "Karty wersji nie mówiły, którą wybrać.",
-      "en": "The version cards did not say which one to choose."
+      "pl": "Narzędzie do turniejów ma dwie wersje. Karty miały status, ale opis nie mówił, którą wybrać.",
+      "en": "The tournament tool has two versions. The cards had a status, but the text did not say which one to choose."
      },
      "design": {
-      "pl": "Wszystkie narzędzia na jednej stronie to za dużo wyborów naraz. Dwa proste kroki są szybsze niż jeden trudny.",
-      "en": "All tools on one page is too many choices at once. Two easy steps beat one hard step."
+      "pl": "Dwie wersje tego samego narzędzia to trudny wybór dla kogoś, kto widzi je pierwszy raz. Karta powinna doradzić, a nie tylko nazwać.",
+      "en": "Two versions of one tool are a hard choice for a newcomer. The card should advise, not only name."
      },
      "decision": {
-      "pl": "Karty obszaru mają status i własny opis.",
-      "en": "Area cards have a status and their own description."
+      "pl": "Opis wprost: nowy interfejs zalecany na start, stabilny jako wersja awaryjna.",
+      "en": "Plain text: the new interface is recommended to start, the stable one is the fallback."
      },
      "result": {
-      "pl": "Wiadomo, czy otwierasz gotowe narzędzie, czy prototyp.",
-      "en": "You know whether you open a finished tool or a prototype."
+      "pl": "Wiadomo, od której wersji zacząć i kiedy wrócić do drugiej.",
+      "en": "You know which version to start with and when to go back to the other."
      },
      "before": [
       {
@@ -11225,22 +11321,22 @@
     },
     {
      "id": "roles",
-     "tag": "added",
+     "tag": "improved",
      "title": {
-      "pl": "Wejście według roli",
-      "en": "Entry by role"
+      "pl": "Turnieje: wejście według roli",
+      "en": "Tournaments: entry by role"
      },
      "was": {
-      "pl": "Po wejściu do turniejów był tylko wybór wersji interfejsu.",
-      "en": "Entering tournaments offered only an interface version choice."
+      "pl": "Wybór roli był tylko wspomniany w opisie stabilnej wersji. Karta nowego interfejsu nic o rolach nie mówiła.",
+      "en": "The role choice was only mentioned in the stable version's text. The new interface card said nothing about roles."
      },
      "design": {
-      "pl": "Sam wybór wersji interfejsu to za mało. Użytkownik wie, kim jest, więc pytam też o rolę.",
-      "en": "An interface version choice alone is not enough. Users know who they are, so I ask for the role too."
+      "pl": "Wzmianka w opisie to za mało. Użytkownik wie, kim jest, więc pytam o rolę wprost.",
+      "en": "A mention in a description is not enough. Users know who they are, so I ask for the role directly."
      },
      "decision": {
-      "pl": "Trzy karty: organizator, pomoc, widz.",
-      "en": "Three cards: organizer, helper, viewer."
+      "pl": "W nowym interfejsie osobny ekran „Kim jesteś?” i trzy karty: organizator, pomoc, widz.",
+      "en": "In the new interface a separate “Who are you?” screen with three cards: organizer, helper, viewer."
      },
      "result": {
       "pl": "Widz nie trafia do panelu zarządzania.",
@@ -11275,40 +11371,27 @@
     },
     {
      "id": "empty",
-     "tag": "improved",
+     "tag": "added",
      "title": {
       "pl": "Miejsce na kolejne narzędzia",
       "en": "Room for future tools"
      },
      "was": {
-      "pl": "Dziewięć pól zajętych, bez miejsca na kolejne pozycje.",
-      "en": "Nine filled slots with no room for more."
+      "pl": "Wszystkie dziewięć pól katalogu jest zajętych, więc nowe narzędzia dochodzą wewnątrz obszarów.",
+      "en": "All nine catalogue slots are taken, so new tools are added inside the areas."
      },
      "design": {
       "pl": "Portal będzie rósł. Wolałem od razu pokazać wolne miejsce, niż przebudowywać stronę przy każdym narzędziu.",
       "en": "The portal will grow. I preferred to show free space now than rebuild the page for every tool."
      },
      "decision": {
-      "pl": "Puste pole mówi wprost: miejsce na kolejne narzędzie.",
-      "en": "An empty slot says it: room for the next tool."
+      "pl": "Puste pole wewnątrz obszaru mówi wprost: miejsce na kolejne narzędzie.",
+      "en": "An empty slot inside an area says it: room for the next tool."
      },
      "result": {
-      "pl": "W obszarze OBS / Stream wolne pole czeka na następne narzędzie.",
-      "en": "In the OBS / Stream area a free slot waits for the next tool."
+      "pl": "Wolne pola czekają w obszarach OBS / Stream (narzędzia do transmisji) i Minigry.",
+      "en": "Free slots wait in OBS / Stream (streaming tools) and Minigames."
      },
-     "before": [
-      {
-       "type": "image",
-       "file": "sp-old-catalog.webp",
-       "w": 1440,
-       "h": 900,
-       "kind": "archive",
-       "caption": {
-        "pl": "Starszy katalog",
-        "en": "Older catalogue"
-       }
-      }
-     ],
      "after": [
       {
        "type": "image",
@@ -11317,8 +11400,19 @@
        "h": 720,
        "kind": "screen",
        "caption": {
-        "pl": "OBS / Stream",
-        "en": "OBS / Stream"
+        "pl": "OBS / Stream: wolne pole",
+        "en": "OBS / Stream: a free slot"
+       }
+      },
+      {
+       "type": "image",
+       "file": "sp-scr-minigames.webp",
+       "w": 1280,
+       "h": 720,
+       "kind": "screen",
+       "caption": {
+        "pl": "Minigry: dwa wolne pola",
+        "en": "Minigames: two free slots"
        }
       }
      ]
@@ -11327,8 +11421,8 @@
      "id": "lang",
      "tag": "added",
      "title": {
-      "pl": "Dwa języki na każdej stronie",
-      "en": "Two languages on every page"
+      "pl": "Dwa języki w portalu",
+      "en": "Two languages in the portal"
      },
      "was": {
       "pl": "Strona była tylko po polsku.",
@@ -11339,8 +11433,8 @@
       "en": "People who do not know Polish also look at my tools. The switch should work in place, not send you back to the start."
      },
      "decision": {
-      "pl": "PL / EN w rogu każdej strony.",
-      "en": "PL / EN in the corner of every page."
+      "pl": "PL / EN w rogu stron portalu.",
+      "en": "PL / EN in the corner of the portal pages."
      },
      "result": {
       "pl": "W klipie język zmienia się w katalogu i w obszarze Turnieje.",
@@ -11386,18 +11480,29 @@
       "en": "On desktop: a three-column grid."
      },
      "design": {
-      "pl": "Na telefonie wybiera się kciukiem. Karta musi być szeroka, opis krótki, a powrót zawsze na górze.",
-      "en": "On a phone you choose with a thumb. A card must be wide, its text short and the way back always on top."
+      "pl": "Na telefonie wybiera się kciukiem. Karta musi być szeroka, opis krótki, a powrót na początku strony.",
+      "en": "On a phone you choose with a thumb. A card must be wide, its text short and the way back at the top of the page."
      },
      "decision": {
       "pl": "Jedna kolumna, całe pole karty otwiera obszar.",
       "en": "One column, the whole card opens the area."
      },
      "result": {
-      "pl": "Przejście z katalogu do Minigier w klipie.",
-      "en": "The clip moves from the catalogue to Minigames."
+      "pl": "Katalog i obszary czyta się jedną kolumną, bez powiększania.",
+      "en": "The catalogue and areas read in one column, with no zooming."
      },
      "after": [
+      {
+       "type": "image",
+       "file": "sp-now-catalog.webp",
+       "w": 1366,
+       "h": 768,
+       "kind": "screen",
+       "caption": {
+        "pl": "Komputer",
+        "en": "Desktop"
+       }
+      },
       {
        "type": "video",
        "file": "sp-phone.mp4",
@@ -11416,39 +11521,37 @@
      "id": "draws",
      "tag": "added",
      "title": {
-      "pl": "Losowania: koło, pinball, karty",
-      "en": "Draws: wheel, pinball, cards"
+      "pl": "Narzędzie w portalu. Losowania: koło, pinball, karty",
+      "en": "A tool in the portal. Draws: wheel, pinball, cards"
      },
      "was": {
-      "pl": "Losowanie drabinki to zwykle jeden przycisk i wynik.",
-      "en": "Drawing a bracket is usually one button and a result."
+      "pl": "Losowanie drabinki (kto z kim gra w turnieju) to zwykle jeden przycisk i wynik.",
+      "en": "Drawing a bracket (who plays whom in a tournament) is usually one button and a result."
      },
      "design": {
       "pl": "Na transmisji samo losowanie jest częścią zabawy. Zrobiłem kilka wersji tego samego zadania, żeby porównać, którą najlepiej się ogląda.",
       "en": "On a stream the draw itself is part of the fun. I made several versions of one task to compare which is best to watch."
      },
      "decision": {
-      "pl": "Osobne prototypy z tym samym wynikiem i ustawieniami.",
-      "en": "Separate prototypes with the same result and settings."
+      "pl": "Trzy osobne prototypy tego samego zadania: koło, pinball i talia kart.",
+      "en": "Three separate prototypes of one task: wheel, pinball and card deck."
      },
      "result": {
-      "pl": "Wszystkie trzy są w obszarze Losowania z oznaczeniem HTML.",
-      "en": "All three are in the Draws area marked HTML."
+      "pl": "Wszystkie trzy są w Laboratorium, na liście prototypów. Działają w przeglądarce. W klipach widać koło i pinball.",
+      "en": "All three are in the Laboratory, on a list of prototypes. They run in a browser. The clips show the wheel and the pinball."
      },
-     "plan": [
+     "after": [
       {
        "type": "image",
-       "file": "sp-scr-draws.webp",
-       "w": 1280,
-       "h": 720,
+       "file": "sp-scr-lab.webp",
+       "w": 1366,
+       "h": 768,
        "kind": "screen",
        "caption": {
-        "pl": "Obszar Losowania",
-        "en": "The Draws area"
+        "pl": "Trzy prototypy na liście Laboratorium",
+        "en": "Three prototypes on the Laboratory list"
        }
-      }
-     ],
-     "after": [
+      },
       {
        "type": "video",
        "file": "sp-wheel.mp4",
@@ -11479,39 +11582,37 @@
      "id": "lab",
      "tag": "added",
      "title": {
-      "pl": "Laboratorium: dwa pomysły obok siebie",
-      "en": "Laboratory: two ideas side by side"
+      "pl": "Narzędzie w portalu. Laboratorium: dwa pomysły obok siebie",
+      "en": "A tool in the portal. Laboratory: two ideas side by side"
      },
      "was": {
-      "pl": "Prototypy otwierało się po kolei.",
-      "en": "Prototypes were opened one by one."
+      "pl": "Osobne prototypy trudno porównać, bo każdy losuje po swojemu.",
+      "en": "Separate prototypes are hard to compare because each draws in its own way."
      },
      "design": {
       "pl": "Nie da się uczciwie porównać czegoś, co widziało się minutę temu. Ten sam wynik ma się odsłaniać w dwóch wersjach jednocześnie.",
       "en": "You cannot fairly compare something seen a minute ago. The same result should be revealed in two versions at once."
      },
      "decision": {
-      "pl": "Wariant A i B, jeden przycisk „Ujawnij kolejny”.",
-      "en": "Variant A and B, one “Reveal next” button."
+      "pl": "Dwie wersje losowania stoją obok siebie (A i B), a jeden przycisk „Ujawnij kolejny” steruje obiema.",
+      "en": "Two versions of the draw stand side by side (A and B) and one “Reveal next” button runs both."
      },
      "result": {
-      "pl": "Widać, która prezentacja jest czytelniejsza.",
-      "en": "You can see which presentation reads better."
+      "pl": "Koło i karty pokazują tę samą wylosowaną pozycję w tym samym momencie.",
+      "en": "The wheel and the cards show the same drawn position at the same moment."
      },
-     "plan": [
+     "after": [
       {
        "type": "image",
-       "file": "sp-scr-cards.webp",
+       "file": "sp-scr-lab.webp",
        "w": 1366,
        "h": 768,
        "kind": "screen",
        "caption": {
-        "pl": "Losowanie kart w aplikacji",
-        "en": "Card draw in the app"
+        "pl": "Przed pierwszym odsłonięciem",
+        "en": "Before the first reveal"
        }
-      }
-     ],
-     "after": [
+      },
       {
        "type": "video",
        "file": "sp-lab.mp4",
@@ -11530,12 +11631,12 @@
      "id": "effects",
      "tag": "added",
      "title": {
-      "pl": "Efekty do streamu: podgląd przed eksportem",
-      "en": "Stream effects: preview before export"
+      "pl": "Narzędzie w portalu. Efekty do streamu: podgląd przy wyborze",
+      "en": "A tool in the portal. Stream effects: a preview while you choose"
      },
      "was": {
-      "pl": "Efekt trzeba było sprawdzać dopiero w OBS.",
-      "en": "An effect could only be checked in OBS."
+      "pl": "Narzędzie ma bibliotekę 104 efektów do transmisji. Sama nazwa nie mówi, jak efekt wygląda.",
+      "en": "The tool has a library of 104 stream effects. A name alone does not show how an effect looks."
      },
      "design": {
       "pl": "Najwięcej czasu zabiera przełączanie się między programami. Podgląd powinien być tam, gdzie wybierasz efekt.",
@@ -11572,35 +11673,22 @@
       "en": "Status: you know what is ready"
      },
      "was": {
-      "pl": "Karty katalogu nie mówiły, co jest gotowe.",
-      "en": "Catalogue cards did not say what is ready."
+      "pl": "Katalog pokazuje tylko obszary, więc z niego nie widać, co jest gotowe.",
+      "en": "The catalogue shows only areas, so it does not tell what is ready."
      },
      "design": {
       "pl": "Prototyp, który wygląda jak gotowy produkt, rozczarowuje. Lepiej uprzedzić przed kliknięciem.",
       "en": "A prototype that looks finished disappoints. Better to say so before the click."
      },
      "decision": {
-      "pl": "Etykieta w rogu karty: aktywne, eksperymentalne, prototyp, plan.",
-      "en": "A corner label: active, experimental, prototype, plan."
+      "pl": "Etykieta w rogu karty narzędzia, np. aktywne, eksperymenty, work in progress, prototype.",
+      "en": "A corner label on the tool card, e.g. active, experiments, work in progress, prototype."
      },
      "result": {
-      "pl": "Puste moduły są pokazane jako plan, a nie ukryte.",
-      "en": "Empty modules are shown as a plan, not hidden."
+      "pl": "W obszarach i Laboratorium widać, co jest aktywne, a co jest próbą.",
+      "en": "In the areas and the Laboratory you see what is active and what is a trial."
      },
-     "before": [
-      {
-       "type": "image",
-       "file": "sp-old-catalog.webp",
-       "w": 1440,
-       "h": 900,
-       "kind": "archive",
-       "caption": {
-        "pl": "Starszy katalog",
-        "en": "Older catalogue"
-       }
-      }
-     ],
-     "plan": [
+     "after": [
       {
        "type": "image",
        "file": "sp-scr-lab.webp",
@@ -11611,18 +11699,16 @@
         "pl": "Etykiety w Laboratorium",
         "en": "Labels in the Laboratory"
        }
-      }
-     ],
-     "after": [
+      },
       {
        "type": "image",
-       "file": "sp-scr-minigames.webp",
+       "file": "sp-scr-draws.webp",
        "w": 1280,
        "h": 720,
        "kind": "screen",
        "caption": {
-        "pl": "Statusy w Minigrach",
-        "en": "Statuses in Minigames"
+        "pl": "Statusy w Losowaniach",
+        "en": "Statuses in Draws"
        }
       }
      ]
@@ -11631,8 +11717,8 @@
      "id": "chat",
      "tag": "added",
      "title": {
-      "pl": "Czat dla streamerów: od zwykłego tekstu do własnego stylu",
-      "en": "Chat for streamers: from plain text to your own style"
+      "pl": "Narzędzie w portalu. Czat dla streamerów: od zwykłego tekstu do własnego stylu",
+      "en": "A tool in the portal. Chat for streamers: from plain text to your own style"
      },
      "was": {
       "pl": "Czat na transmisji to zwykle pasek tekstu wklejony obok kamery.",
@@ -11650,7 +11736,7 @@
       "pl": "W filmie widać zmianę motywu, układu, czcionki, kolorów i wydarzeń bez wychodzenia ze strony. Wiadomości i nicki są przykładowe.",
       "en": "The film shows changing the theme, layout, font, colours and events without leaving the page. Messages and nicknames are samples."
      },
-     "plan": [
+     "after": [
       {
        "type": "image",
        "file": "sp-scr-stream.webp",
@@ -11661,9 +11747,7 @@
         "pl": "Obszar OBS / Stream",
         "en": "The OBS / Stream area"
        }
-      }
-     ],
-     "after": [
+      },
       {
        "type": "video",
        "file": "sp-chat-film.mp4",
@@ -11718,8 +11802,8 @@
     {
      "id": "areas",
      "title": {
-      "pl": "Kolorystyka: każdy obszar ma swój kolor",
-      "en": "Colour: each area has its own colour"
+      "pl": "Kolorystyka: kolor prowadzi od katalogu do obszaru",
+      "en": "Colour: one colour leads from the catalogue into the area"
      },
      "lead": {
       "pl": "Kolor paska i tła mówi, gdzie jesteś: zielony to minigry, niebieski losowania, fioletowy stream.",

@@ -44,15 +44,17 @@
       caveat: 'Przy każdym materiale podana jest wersja lub źródło. Kadr i klip potwierdzają tylko to, co na nich widać.',
       kinds: { current: 'Nowsze wersje', prototype: 'Prototyp', academic: 'Projekt uczelniany', gdd: 'GDD', design: 'Design', diagram: 'Schemat', iteration: 'Iteracje', internship: 'Praktyki' },
       mediaKinds: { clip: 'Klip', screen: 'Kadr', design: 'Design', diagram: 'Schemat', archive: 'Archiwum' },
+      eyebrowCase: 'W SKRÓCIE: PROBLEM I ROZWIĄZANIE', eyebrowCases: 'OD ZASADY DO GRY', eyebrowSources: 'ŹRÓDŁA', readGuide: 'Każdy projekt otwiera się tak samo: najpierw czym jest i jak działa, potem co zmieniłem i dlaczego, z filmami i kadrami.',
+      glossaryTitle: 'Słowniczek: co znaczą użyte słowa', glossary: [['Build', 'wersja gry, którą da się uruchomić'], ['Prototyp', 'wczesna wersja do sprawdzania pomysłów'], ['GDD', 'dokument z zasadami gry'], ['HUD', 'informacje na ekranie w trakcie gry'], ['HP', 'punkty życia'], ['Balans', 'wyrównanie szans i siły elementów'], ['Roguelike', 'gra podzielona na próby: po porażce zaczynasz od nowa'], ['Softlock', 'sytuacja, w której nie da się grać dalej'], ['Klip / Kadr', 'nagranie / zrzut z projektu'], ['Schemat', 'rysunek zasad odtworzony z dokumentów'], ['Archiwum', 'starsza wersja']],
       introTitle: 'Wprowadzenie', workTitle: 'Co zaprojektowałem i zmieniłem', workLead: 'Najpierw mój wkład, potem zmiany krok po kroku i dowody: kadry, filmy, dokumenty.', contactTitle: 'Kontakt', contactLead: 'Szukasz projektanta gier albo chcesz o coś zapytać? Napisz.', contactMail: 'E-mail', contactCv: 'CV (PDF)', contactSite: 'Strona z moimi grami i narzędziami',
       basics: 'Podstawy w minutę', atlas: 'Kulki i ich moce', changes: 'Mój tok rozumowania: jak było i jak wyszło', changesEyebrow: 'OD POMYSŁU DO GRY',
-      changeTags: { added: 'Dodane', improved: 'Ulepszone', removed: 'Usunięte' }, changeWas: 'Jak było', changePlan: 'Co pomyślałem', changeDecision: 'Co zrobiłem', changeResult: 'Jak wyszło', changesNav: 'Tok rozumowania', before: 'Było', plan: 'Projekt', after: 'Jest', showcaseNav: 'Ekrany i opcje',
+      changeTags: { added: 'Dodane', improved: 'Ulepszone', removed: 'Usunięte' }, changeWas: 'Jak było', changeStart: 'Punkt wyjścia', changePlan: 'Co pomyślałem', changeDecision: 'Co zrobiłem', changeResult: 'Jak wyszło', changesNav: 'Tok rozumowania', before: 'Było', plan: 'Projekt', after: 'Jest', showcaseNav: 'Ekrany i opcje',
       tagCount: { added: (n) => `${n} ${n === 1 ? 'nowa rzecz' : n < 5 ? 'nowe rzeczy' : 'nowych rzeczy'}`, improved: (n) => `${n} ${n === 1 ? 'ulepszenie' : n < 5 ? 'ulepszenia' : 'ulepszeń'}`, removed: (n) => `${n} ${n === 1 ? 'rzecz usunięta' : n < 5 ? 'rzeczy usunięte' : 'rzeczy usuniętych'}` },
       materials: { clip: 'Filmy', frame: 'Kadry z projektu', design: 'Plansze i dokumenty', diagram: 'Schematy', text: 'Opisane decyzje i zmiany' },
       themeToDark: 'Ciemny', themeToLight: 'Jasny', themeAria: 'Zmień motyw strony',
       linkTo: 'Odnośnik do decyzji', showAll: (n) => `Pokaż wszystkie materiały (${n})`, sections: 'Sekcje projektu', navCase: 'Studium', prev: 'Poprzedni obraz', nextImage: 'Następny obraz',
       cases: 'Decyzje projektowe', casesLead: 'Każda decyzja: klip lub kadr, materiał projektowy i granica dowodu.', caseDecision: 'Jak to zaprojektowałem', caseProof: 'Jak wyszło i co pokazuje materiał', openCase: 'Decyzja',
-      clips: 'Więcej mechanik w ruchu', badge: (n, m) => (m ? `${m} ${m === 1 ? 'klip' : m < 5 ? 'klipy' : 'klipów'} · ` : '') + `${n} ${n < 5 ? 'decyzje' : 'decyzji'}`,
+      clips: 'Więcej mechanik w ruchu', badge: (n, m) => (m ? `${m} ${m === 1 ? 'klip' : m < 5 ? 'klipy' : 'klipów'} · ` : '') + `${n} ${n < 5 ? 'decyzje i zmiany' : 'decyzji i zmian'}`,
       filterAll: 'Wszystkie', filters: 'Rodzaj materiału', count: (n) => `${n} ${n === 1 ? 'materiał' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'materiały' : 'materiałów'}`,
       close: 'Zamknij', brandAria: 'Portfolio — strona główna',
       nav: 'Główna nawigacja', contact: 'Kontakt', review: 'Bez zgody na publikację', authorBanner: 'Podgląd autora (tylko lokalnie): widać kadry, które nie mają jeszcze zgody na publikację. Publiczna wersja pokazuje wyłącznie materiały z listy zatwierdzonych.',
@@ -73,15 +75,17 @@
       caveat: 'Each item names its version or source. A frame or clip proves only what it shows.',
       kinds: { current: 'Newer versions', prototype: 'Prototype', academic: 'University project', gdd: 'GDD', design: 'Design', diagram: 'Diagram', iteration: 'Iterations', internship: 'Internship' },
       mediaKinds: { clip: 'Clip', screen: 'Frame', design: 'Design', diagram: 'Diagram', archive: 'Archive' },
+      eyebrowCase: 'IN SHORT: PROBLEM AND SOLUTION', eyebrowCases: 'FROM RULE TO GAME', eyebrowSources: 'SOURCES', readGuide: 'Every project opens the same way: first what it is and how it works, then what I changed and why, with clips and frames.',
+      glossaryTitle: 'Glossary: what the words mean', glossary: [['Build', 'a version of the game that can be run'], ['Prototype', 'an early version for testing ideas'], ['GDD', 'the document with the game rules'], ['HUD', 'on-screen information during play'], ['HP', 'hit points'], ['Balance', 'making chances and strengths even'], ['Roguelike', 'a game split into attempts: after defeat you start over'], ['Softlock', 'a state where you cannot play on'], ['Clip / Frame', 'a recording / a capture of the project'], ['Diagram', 'a drawing of the rules rebuilt from documents'], ['Archive', 'an older version']],
       introTitle: 'Introduction', workTitle: 'What I designed and changed', workLead: 'My contribution first, then the changes step by step and the evidence: frames, clips, documents.', contactTitle: 'Contact', contactLead: 'Looking for a game designer or want to ask something? Write to me.', contactMail: 'E-mail', contactCv: 'CV (PDF, Polish)', contactSite: 'The site with my games and tools',
       basics: 'The basics in a minute', atlas: 'Balls and their powers', changes: 'My line of thought: before and after', changesEyebrow: 'FROM IDEA TO GAME',
-      changeTags: { added: 'Added', improved: 'Improved', removed: 'Removed' }, changeWas: 'How it was', changePlan: 'What I thought', changeDecision: 'What I did', changeResult: 'How it turned out', changesNav: 'Line of thought', before: 'Before', plan: 'Design', after: 'Now', showcaseNav: 'Screens and options',
+      changeTags: { added: 'Added', improved: 'Improved', removed: 'Removed' }, changeWas: 'How it was', changeStart: 'Starting point', changePlan: 'What I thought', changeDecision: 'What I did', changeResult: 'How it turned out', changesNav: 'Line of thought', before: 'Before', plan: 'Design', after: 'Now', showcaseNav: 'Screens and options',
       tagCount: { added: (n) => `${n} added`, improved: (n) => `${n} improved`, removed: (n) => `${n} removed` },
       materials: { clip: 'Clips', frame: 'Project frames', design: 'Boards and documents', diagram: 'Diagrams', text: 'Described decisions and changes' },
       themeToDark: 'Dark', themeToLight: 'Light', themeAria: 'Change the page theme',
       linkTo: 'Link to this decision', showAll: (n) => `Show all material (${n})`, sections: 'Project sections', navCase: 'Case study', prev: 'Previous image', nextImage: 'Next image',
       cases: 'Design decisions', casesLead: 'Each decision: a clip or frame, design material and the limits of the evidence.', caseDecision: 'How I designed it', caseProof: 'How it turned out and what the material shows', openCase: 'Decision',
-      clips: 'More mechanics in motion', badge: (n, m) => (m ? `${m} ${m === 1 ? 'clip' : 'clips'} · ` : '') + `${n} decisions`,
+      clips: 'More mechanics in motion', badge: (n, m) => (m ? `${m} ${m === 1 ? 'clip' : 'clips'} · ` : '') + `${n} decisions and changes`,
       filterAll: 'All', filters: 'Material type', count: (n) => `${n} ${n === 1 ? 'item' : 'items'}`,
       close: 'Close', brandAria: 'Portfolio — home',
       nav: 'Main navigation', contact: 'Contact', review: 'Not cleared for publication', authorBanner: 'Author preview (local only): shows frames that are not yet cleared for publication. The public version shows approved material only.',
@@ -159,7 +163,7 @@
       const src = imageUrl(p.featuredImage);
       const hero = p.images.find((im) => im.file === p.featuredImage) || p.images[0];
       return `<a class="project-card${src ? '' : ' no-media'}" style="--project-accent:${escape(p.accent)}" href="${url(lang, p.slug)}">
-        ${src ? `<span class="card-visual">${picture(src, hero.alt[lang], 'card-media', i < 3 ? 'eager' : 'lazy')}<span class="card-badge">${escape(d.badge(p.cases.length, clipCount(p)))}</span></span>` : ''}
+        ${src ? `<span class="card-visual">${picture(src, hero.alt[lang], 'card-media', i < 3 ? 'eager' : 'lazy')}<span class="card-badge">${escape(d.badge(p.cases.length + (p.changes || []).length, clipCount(p)))}</span></span>` : ''}
         <div class="card-body">
           <span class="card-overline">${escape(p.category[lang])}</span>
           <h3>${escape(p.label)}</h3>
@@ -183,7 +187,8 @@
     root.innerHTML = `
       <section class="hero" id="about"><div class="shell hero-inner">
         <div>
-          <p class="eyebrow">${escape(intro.eyebrow)}</p>
+          <p class="eyebrow">PORTFOLIO</p>
+          <p class="hero-name">${escape(about ? about.title : 'Jakub Powierski')}</p>
           <h1>${escape(intro.title)}</h1>
           <p class="hero-description">${escape(about ? about.lead : intro.description)}</p>
           <div class="about-actions"><a class="link-pill" href="#projects">${escape(intro.explore)} <span aria-hidden="true">↘</span></a><a class="link-ghost" href="#contact" data-contact>${escape(d.contactTitle)}</a></div>
@@ -191,7 +196,7 @@
         ${about ? `<dl class="about-facts">${about.facts.map(([k, v]) => `<div><dt>${escape(k)}</dt><dd>${escape(v)}</dd></div>`).join('')}</dl>` : ''}
       </div></section>
       <section class="projects-section" id="projects" aria-labelledby="projects-title"><div class="shell">
-        <div class="section-head"><div><p class="eyebrow">PORTFOLIO / 01—${pad(data.projects.length)}</p><h2 id="projects-title">${escape(intro.projects)}</h2></div>
+        <div class="section-head"><div><p class="eyebrow">PORTFOLIO / 01—${pad(data.projects.length)}</p><h2 id="projects-title">${escape(intro.projects)}</h2><p class="read-guide">${escape(d.readGuide)}</p></div>
           <div class="search-box"><label for="search-projects">${escape(d.filter)}</label><input id="search-projects" type="search" autocomplete="off" placeholder="${escape(d.filterPlaceholder)}"></div>
         </div>
         <div id="project-results" aria-live="polite">${renderCards(lang)}</div>
@@ -244,7 +249,7 @@
   function renderCases(lang, p) {
     const d = labels[lang];
     if (!p.cases.length) return '';
-    return `<section class="decisions-section" aria-labelledby="cases-title"><div class="shell"><p class="eyebrow">PROJECT → BUILD</p><h2 id="cases-title">${escape(d.cases)}</h2><p class="section-lead">${escape(d.casesLead)}</p>
+    return `<section class="decisions-section" aria-labelledby="cases-title"><div class="shell"><p class="eyebrow">${escape(d.eyebrowCases)}</p><h2 id="cases-title">${escape(d.cases)}</h2><p class="section-lead">${escape(d.casesLead)}</p>
       ${p.cases.map((x, n) => {
         const figures = x.media.map((m, k) => mediaFigure(m, lang, p, k ? 'case-thumb' : 'case-main')).filter(Boolean);
         return `<article class="decision" id="case-${escape(x.id)}"><header><span class="decision-no">${escape(d.openCase)} ${pad(n + 1)}</span><h3>${escape(x.title[lang])} <a class="decision-link" href="${url(lang, p.slug)}/${escape(x.id)}" aria-label="${escape(`${d.linkTo}: ${x.title[lang]}`)}">#</a></h3><p class="decision-lead">${escape(x.lead[lang])}</p></header>
@@ -292,7 +297,7 @@
     return `<section class="changes-section" aria-labelledby="changes-title"><div class="shell"><p class="eyebrow">${escape(d.changesEyebrow)}</p><h2 id="changes-title">${escape(d.changes)}</h2><p class="section-lead">${escape(p.changesLead[lang])} <span class="change-counts">${['added', 'improved', 'removed'].filter(count).map((t) => `<b class="tag tag-${t}">${escape(d.tagCount[t](count(t)))}</b>`).join(' ')}</span></p>
       ${p.changes.map((x) => `<article class="change" id="change-${escape(x.id)}"><header><b class="tag tag-${x.tag}">${escape(d.changeTags[x.tag])}</b><h3>${escape(x.title[lang])}</h3></header>
         <div class="change-shots">${panel(d.before, x.before, 'is-before')}${(x.plan || []).map((m) => (m.kind === 'screen' ? panel(d.after, [m], 'is-after') : panel(d.plan, [m], 'is-plan'))).join('')}${panel(d.after, x.after, 'is-after')}</div>
-        <dl class="change-steps">${[[d.changeWas, x.was], [d.changePlan, x.design], [d.changeDecision, x.decision], [d.changeResult, x.result]].map(([k, t]) => `<div><dt>${escape(k)}</dt><dd>${escape(t[lang])}</dd></div>`).join('')}</dl>
+        <dl class="change-steps">${[[x.before && x.before.length ? d.changeWas : d.changeStart, x.was], [d.changePlan, x.design], [d.changeDecision, x.decision], [d.changeResult, x.result]].map(([k, t]) => `<div><dt>${escape(k)}</dt><dd>${escape(t[lang])}</dd></div>`).join('')}</dl>
       </article>`).join('')}
     </div></section>`;
   }
@@ -361,6 +366,7 @@
       </div>
       <section class="story-section" aria-labelledby="loop-title"><div class="shell"><p class="eyebrow">01</p><h2 id="loop-title">${escape(d.introTitle)}: ${escape(p.label)}</h2>
         ${p.intro ? `<dl class="intro-grid">${p.intro.map((x) => `<div><dt>${escape(x.label[lang])}</dt><dd>${escape(x.text[lang])}</dd></div>`).join('')}</dl>` : ''}
+        <details class="glossary"><summary>${escape(d.glossaryTitle)}</summary><dl>${d.glossary.map(([k, v]) => `<div><dt>${escape(k)}</dt><dd>${escape(v)}</dd></div>`).join('')}</dl></details>
         <h3 class="basics-title">${escape(d.loop)}</h3>
         <ol class="loop-grid">${r.playerLoop.map((s, i) => `<li class="loop-step"><div class="loop-number">${escape(d.step)} ${pad(i + 1)}</div><p>${escape(s)}</p></li>`).join('')}</ol>
         ${renderBasics(lang, p)}
@@ -368,7 +374,7 @@
       ${renderAtlas(lang, p)}
       ${renderShowcase(lang, p)}
       <section class="part-section" aria-labelledby="work-title"><div class="shell"><p class="eyebrow">02</p><h2 id="work-title">${escape(d.workTitle)}</h2><p class="section-lead">${escape(d.workLead)}</p>${materialCounts(lang, p)}</div></section>
-      <section class="case-section" aria-labelledby="case-title"><div class="shell"><div class="case-heading"><div><p class="eyebrow">DESIGN CASE STUDY</p><h2 id="case-title">${escape(p.caseTitle[lang])}</h2></div><div class="case-index">${pad(index + 1)} / ${pad(data.projects.length)}</div></div>
+      <section class="case-section" aria-labelledby="case-title"><div class="shell"><div class="case-heading"><div><p class="eyebrow">${escape(d.eyebrowCase)}</p><h2 id="case-title">${escape(p.caseTitle[lang])}</h2></div><div class="case-index">${pad(index + 1)} / ${pad(data.projects.length)}</div></div>
         <div class="case-grid"><div>${block(d.problem, cs.problem)}${block(d.decision, cs.decision, 'featured')}
           <div class="contribution"><div class="label">${escape(d.contribution)}</div><p>${escape(p.contribution[lang])}</p></div>
         </div><div class="case-proof">${block(d.impact, cs.playerImpact)}${block(d.evidence, cs.existingEvidence)}
@@ -378,7 +384,7 @@
       ${renderChanges(lang, p)}
       ${renderCases(lang, p)}
       ${renderClips(lang, p)}
-      <section class="evidence-section" aria-labelledby="gallery-title"><div class="shell"><div class="section-head"><div><p class="eyebrow">SOURCE MATERIAL</p><h2 id="gallery-title">${escape(d.gallery)}</h2></div></div>
+      <section class="evidence-section" aria-labelledby="gallery-title"><div class="shell"><div class="section-head"><div><p class="eyebrow">${escape(d.eyebrowSources)}</p><h2 id="gallery-title">${escape(d.gallery)}</h2></div></div>
         <p class="section-lead">${escape(anyEvidenceImage ? d.galleryLead : d.galleryLeadText)} ${escape(p.sourceSummary[lang])}</p>
         <div class="gallery-tools">${filterButtons ? `<div class="evidence-filter-label" id="filter-label">${escape(d.filters)}</div><div class="evidence-filters" role="group" aria-labelledby="filter-label">${filterButtons}</div>` : ''}<span id="gallery-count" aria-live="polite">${escape(d.count(evidence.length))}</span></div>
         <div class="evidence-grid">${evidence.map((im) => evidenceCard(im, lang, p)).join('')}</div>
