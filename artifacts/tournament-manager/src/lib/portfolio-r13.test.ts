@@ -9,14 +9,18 @@ const read = (file: string) => readFileSync(path.join(portfolio, file), "utf8");
 const json = <T>(file: string) => JSON.parse(read(file)) as T;
 
 type Localized = { pl: string; en: string };
-type Image = { file: string; role: string; kind: string; title: Localized; caption: Localized; alt: Localized; source: Localized; page: number };
+type Image = { file: string; fileEn?: string; role: string; kind: string; title: Localized; caption: Localized; alt: Localized; source: Localized; page: number };
+type Media = { type: "video" | "image"; file: string; fileEn?: string; poster?: string; w: number; h: number; kind: string; caption: Localized };
+type Case = { id: string; title: Localized; lead: Localized; decision: Localized; proof: Localized; media: Media[] };
 type Project = {
-  slug: string; label: string; featuredImage: string; images: Image[];
+  slug: string; label: string; featuredImage: string; images: Image[]; cases: Case[]; clips: Array<Media & { title: Localized }>; heroClip?: Media;
+  basics?: { items: Array<{ media: Media }> }; showcase?: Array<{ items: Media[] }>; changes?: Array<{ before?: Media[]; plan?: Media[]; after?: Media[] }>;
+  atlas?: { groups: Array<{ balls: Array<{ icon: string; media?: Media }> }> };
   pl: { overview: string; playerLoop: string[]; caseStudy: Record<string, string> };
   en: { overview: string; playerLoop: string[]; caseStudy: Record<string, string> };
 };
 const content = json<{ intro: Record<"pl" | "en", { title: string }>; projects: Project[] }>("data/portfolio-content.json");
-const release = json<{ approvedImages: string[]; publishedVideos: Array<{ file: string; project: string }> }>("data/media-release.json");
+const release = json<{ approvedImages: string[]; approvedMedia: string[] }>("data/media-release.json");
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -36,6 +40,12 @@ test("R13 has exactly the six documented projects, each complete in PL and EN", 
         assert.ok(p[lang].caseStudy[key], `${p.slug} ${lang} ${key}`);
       }
     }
+    assert.ok(p.cases.length >= 3, `${p.slug} cases`);
+    for (const c of p.cases) {
+      for (const field of [c.title, c.lead, c.decision, c.proof]) assert.ok(field.pl && field.en, `${p.slug} ${c.id}`);
+      assert.ok(c.media.length >= 2, `${p.slug} ${c.id} media`);
+      for (const m of c.media) assert.ok(m.caption.pl && m.caption.en && m.w > 0 && m.h > 0, `${p.slug} ${m.file}`);
+    }
     assert.ok(p.images.some((i) => i.role === "hero") && p.images.some((i) => i.role === "evidence"), p.slug);
     for (const i of p.images) {
       for (const field of [i.alt, i.title, i.caption, i.source]) assert.ok(field.pl && field.en, `${p.slug} ${i.file}`);
@@ -47,7 +57,12 @@ test("R13 has exactly the six documented projects, each complete in PL and EN", 
 
 test("only allowlisted frames are published; nothing private or embedded ships", () => {
   const files = walk(portfolio);
-  const referenced = new Set(content.projects.flatMap((p) => p.images.map((i) => i.file)));
+  const media = content.projects.flatMap((p) => [...p.cases.flatMap((c) => c.media), ...p.clips, ...(p.heroClip ? [p.heroClip] : []),
+    ...(p.basics ? p.basics.items.map((x) => x.media) : []), ...(p.showcase ?? []).flatMap((s) => s.items), ...(p.changes ?? []).flatMap((x) => [...(x.before ?? []), ...(x.plan ?? []), ...(x.after ?? [])]),
+    ...(p.atlas ? p.atlas.groups.flatMap((g) => g.balls.flatMap((b) => (b.media ? [b.media] : []))) : [])]);
+  const icons = content.projects.flatMap((p) => (p.atlas ? p.atlas.groups.flatMap((g) => g.balls.map((b) => b.icon)) : []));
+  const referenced = new Set([...icons, ...content.projects.flatMap((p) => [p.featuredImage, ...p.images.flatMap((i) => [i.file, ...(i.fileEn ? [i.fileEn] : [])])]),
+    ...media.filter((m) => m.type === "image").flatMap((m) => [m.file, ...(m.fileEn ? [m.fileEn] : [])])]);
   const publicAssets = files.filter((f) => f.startsWith("assets/") && !["assets/cv-jakub-powierski.pdf", "assets/favicon.svg"].includes(f));
   for (const asset of publicAssets) {
     assert.ok(release.approvedImages.includes(asset.slice("assets/".length)), `${asset} is public but not in media-release.json`);
@@ -56,7 +71,11 @@ test("only allowlisted frames are published; nothing private or embedded ships",
     assert.ok(referenced.has(approved), `${approved} is approved but unused`);
     assert.ok(existsSync(path.join(portfolio, "assets", approved)), `${approved} is approved but missing`);
   }
-  for (const video of release.publishedVideos) assert.ok(existsSync(path.join(portfolio, "media", video.file)), video.file);
+  const clips = new Set(media.filter((m) => m.type === "video").flatMap((m) => [m.file, m.poster ?? ""]));
+  assert.deepEqual([...release.approvedMedia].sort(), [...clips].sort());
+  assert.deepEqual(files.filter((f) => f.startsWith("media/")).map((f) => f.slice("media/".length)).sort(), [...clips].sort());
+  // Internship frames belong to a third party and stay out until it agrees.
+  assert.ok(![...release.approvedImages, ...files].some((f) => f.includes("internship")));
   assert.deepEqual(files.filter((f) => f.endsWith(".pdf")), ["assets/cv-jakub-powierski.pdf"]);
   assert.ok(!files.some((f) => /^(sources|docs|incoming|tools)\//.test(f) || /Podglad|Jeden_Plik|__author/i.test(f)), files.join(", "));
   for (const file of ["app.js", "styles.css", "index.html", "data/portfolio-content.json"]) {

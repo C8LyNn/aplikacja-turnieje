@@ -3,12 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#091421">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6eee2">
   <meta name="description" content="Jakub Powierski — Game Designer / Systems Designer. Studia przypadków sześciu projektów: mechaniki, ekonomia i systemy rozgrywki.">
   <meta property="og:title" content="Jakub Powierski — Game Designer / Systems Designer">
   <meta property="og:description" content="Portfolio: sześć projektów, decyzje projektowe, prototypy i materiały źródłowe.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://C8LyNn.replit.app/portfolio/">
+  <meta property="og:image" content="https://C8LyNn.replit.app/portfolio/assets/cc-now-hero.webp">
+  <meta name="twitter:card" content="summary_large_image">
   <title>Portfolio — Jakub Powierski</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -23,6 +26,7 @@
         <a id="nav-projects" href="#/pl/">Projekty</a>
         <a id="nav-site" href="/">Strona główna</a>
       </nav>
+      <button type="button" class="theme-toggle" id="theme-toggle">Ciemny</button>
       <div class="locale" role="group" aria-label="Language / Język">
         <button type="button" id="lang-pl" data-lang="pl" aria-pressed="true">PL</button>
         <button type="button" id="lang-en" data-lang="en" aria-pressed="false">EN</button>
@@ -40,7 +44,7 @@
     </div>
   </footer>
   <dialog id="lightbox" class="lightbox" aria-labelledby="lightbox-title">
-    <div class="lightbox-toolbar"><span id="lightbox-title"></span><button class="close-lightbox" type="button" id="lightbox-close" aria-label="Zamknij">✕</button></div>
+    <div class="lightbox-toolbar"><span id="lightbox-title"></span><div class="lightbox-buttons"><span id="lightbox-count"></span><button class="close-lightbox" type="button" id="lightbox-prev" aria-label="Poprzedni obraz">←</button><button class="close-lightbox" type="button" id="lightbox-next" aria-label="Następny obraz">→</button><button class="close-lightbox" type="button" id="lightbox-close" aria-label="Zamknij">✕</button></div></div>
     <img id="lightbox-image" alt="">
     <p id="lightbox-caption"></p>
   </dialog>
