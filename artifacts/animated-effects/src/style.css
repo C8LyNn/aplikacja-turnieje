@@ -9638,3 +9638,41 @@ body {
 .ae-caption-row.ae-caption-row-2 > [hidden] {
   display: none;
 }
+
+/* Desktop wallpaper dialog */
+.ae-wallpaper-dialog { width: min(1180px, 94vw); max-height: 92vh; overflow: auto; }
+.ae-wallpaper-dialog .export-header span { display: block; color: var(--ae-muted, #92a0b5); font-size: 13px; margin-top: 2px; }
+.ae-wallpaper-dialog [data-wp-close] { min-width: 40px; min-height: 40px; font-size: 22px; border-radius: 10px; border: 1px solid var(--ae-line-strong, rgba(255,255,255,.14)); background: transparent; color: inherit; cursor: pointer; }
+.ae-wp-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 18px; padding: 16px; }
+.ae-wp-preview { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 1px solid var(--ae-line-strong, rgba(255,255,255,.14)); background: #000; }
+.ae-wp-preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+.ae-wp-info { margin: 10px 2px 0; color: var(--ae-muted, #92a0b5); font-size: 13px; line-height: 1.45; }
+.ae-wp-settings { display: flex; flex-direction: column; gap: 14px; }
+.ae-wp-field { display: flex; flex-direction: column; gap: 8px; font-size: 13px; font-weight: 700; }
+.ae-wp-field > span { font-weight: 700; }
+.ae-wp-field input[type="text"], .ae-wp-field select { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--ae-line-strong, rgba(255,255,255,.14)); background: var(--ae-panel-soft, #101722); color: inherit; font: inherit; font-weight: 500; }
+.ae-wp-field small { color: var(--ae-muted, #92a0b5); font-weight: 500; line-height: 1.4; }
+.ae-wp-row { display: flex; gap: 8px; align-items: center; }
+.ae-wp-row select { flex: 1; }
+.ae-wp-row input[type="color"] { width: 44px; height: 40px; padding: 3px; border-radius: 10px; border: 1px solid var(--ae-line-strong, rgba(255,255,255,.14)); background: transparent; cursor: pointer; }
+.ae-wp-row input[type="color"]:disabled { opacity: .35; cursor: not-allowed; }
+.ae-wp-swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.ae-wp-swatch { position: relative; min-height: 44px; border-radius: 10px; border: 1px solid var(--ae-line-strong, rgba(255,255,255,.14)); cursor: pointer; display: flex; align-items: flex-end; padding: 4px 6px; }
+.ae-wp-swatch span { font-size: 11px; font-weight: 700; color: #e8edf8; text-shadow: 0 1px 2px #000; }
+.ae-wp-swatch:hover, .ae-wp-swatch:focus-visible { outline: 2px solid var(--ae-accent-line, rgba(124,92,255,.5)); outline-offset: 1px; }
+.ae-wp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ae-wp-chip { min-height: 38px; min-width: 52px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--ae-line-strong, rgba(255,255,255,.14)); background: var(--ae-panel-soft, #101722); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.ae-wp-chip[aria-pressed="true"] { background: var(--ae-accent-soft, rgba(124,92,255,.13)); border-color: var(--ae-accent, #7c5cff); color: #fff; box-shadow: inset 0 0 0 1px var(--ae-accent, #7c5cff); }
+.ae-wp-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ae-wp-check input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--ae-accent, #7c5cff); }
+.ae-wp-check small { display: block; color: var(--ae-muted, #92a0b5); font-weight: 500; margin-top: 3px; line-height: 1.4; }
+.ae-wp-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.ae-wp-actions .ae-button { min-height: 44px; justify-content: center; }
+.ae-wp-actions .ae-button:disabled { opacity: .45; cursor: not-allowed; }
+.ae-wp-guide { margin: 0 16px 16px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--ae-line, rgba(255,255,255,.08)); background: var(--ae-panel-soft, #101722); font-size: 13px; line-height: 1.5; }
+.ae-wp-guide ol { margin: 8px 0 6px 20px; padding: 0; }
+.ae-wp-guide li { margin: 3px 0; }
+.ae-wp-guide summary { cursor: pointer; font-weight: 700; margin-top: 6px; }
+.ae-wp-guide p { margin: 6px 0; color: #c9d3e6; }
+.ae-wp-guide code { padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.08); }
+@media (max-width: 860px) { .ae-wp-layout { grid-template-columns: 1fr; } .ae-wp-swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

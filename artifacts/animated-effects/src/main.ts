@@ -54,6 +54,7 @@ import {
   openExportPanel,
   setupExportPanel,
 } from "./editor/exportPanel";
+import { setupWallpaperPanel } from "./editor/wallpaperPanel";
 
 import {
   addEffect,
@@ -129,6 +130,15 @@ app.innerHTML = `
           title="Efekt, napis i wyzwalacz StreamElements w jednym kliknięciu"
         >
           ＋ Gotowy alert
+        </button>
+
+        <button
+          id="open-wallpaper"
+          class="ae-button ae-button-secondary ae-wallpaper-open"
+          type="button"
+          title="Ta scena jako animowana tapeta pulpitu (Lively Wallpaper, Wallpaper Engine)"
+        >
+          Tapeta pulpitu
         </button>
 
         <button
@@ -1689,6 +1699,10 @@ document
       );
     },
   );
+
+setupWallpaperPanel(
+  document.querySelector<HTMLButtonElement>("#open-wallpaper"),
+);
 
 // --- Ready-made alerts ---------------------------------------------------------------------------------------------
 
