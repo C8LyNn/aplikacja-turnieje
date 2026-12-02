@@ -624,7 +624,7 @@ body {
 
 /*
   Przy duzej bibliotece efektow przyciski nie powiekszaja topbara.
-  Lista efektow przewija sie poziomo, a akcje WyczyĹ›Ä‡/Eksport zostaja widoczne.
+  Lista efektow przewija sie poziomo, a akcje Wyczyść/Eksport zostaja widoczne.
 */
 .topbar {
   min-width: 0;

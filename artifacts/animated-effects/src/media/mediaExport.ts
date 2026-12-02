@@ -176,7 +176,7 @@ html,body{width:${width}px!important;height:${height}px!important;${
     iframe.remove();
 
     throw new Error(
-      "Nie udało się utworzyÄ‡ renderera eksportu.",
+      "Nie udało się utworzyć renderera eksportu.",
     );
   }
 
@@ -206,7 +206,7 @@ html,body{width:${width}px!important;height:${height}px!important;${
     iframe.remove();
 
     throw new Error(
-      "Renderer eksportu nie utworzyĹ‚ sceny.",
+      "Renderer eksportu nie utworzył sceny.",
     );
   }
 
@@ -663,7 +663,7 @@ async function exportPng(
                   )
                 : reject(
                     new Error(
-                      "Nie udało się zakodowaÄ‡ PNG.",
+                      "Nie udało się zakodować PNG.",
                     ),
                   ),
             "image/png",
@@ -1284,7 +1284,7 @@ function createDialog():
     <div class="ae-media-grid">
       <label>Szerokość<input type="number" min="240" max="1920" value="1280" data-media-width></label>
       <label>Wysokość<input type="number" min="240" max="1080" value="720" data-media-height></label>
-      <label>Tło<select data-media-background><option value="black">Czarne</option><option value="custom">WĹ‚asny kolor</option><option value="transparent">Przezroczyste</option></select></label>
+      <label>Tło<select data-media-background><option value="black">Czarne</option><option value="custom">Własny kolor</option><option value="transparent">Przezroczyste</option></select></label>
       <label>Kolor<input type="color" value="#080b12" data-media-color></label>
     </div>
 
@@ -1297,9 +1297,9 @@ function createDialog():
     <section class="ae-media-section">
       <h3>GIF</h3>
       <div class="ae-media-grid">
-        <label>DĹ‚ugoĹ›Ä‡ (s)<input type="number" min=".5" max="30" step=".5" value="5" data-gif-seconds></label>
+        <label>Długość (s)<input type="number" min=".5" max="30" step=".5" value="5" data-gif-seconds></label>
         <label>FPS<input type="number" min="5" max="30" value="15" data-gif-fps></label>
-        <label>JakoĹ›Ä‡<select data-gif-quality><option value="low">Niska</option><option value="medium" selected>Ĺšrednia</option><option value="high">Wysoka</option></select></label>
+        <label>Jakość<select data-gif-quality><option value="low">Niska</option><option value="medium" selected>Średnia</option><option value="high">Wysoka</option></select></label>
       </div>
       <div class="ae-media-actions">
         <button class="ae-button ae-button-primary" type="button" data-generate-gif>Generuj GIF</button>
@@ -1308,22 +1308,22 @@ function createDialog():
       </div>
       <progress max="100" value="0" data-media-progress></progress>
       <div data-media-status>Gotowe do generowania.</div>
-      <img class="ae-gif-preview" data-gif-preview alt="PodglÄ…d GIF" hidden>
+      <img class="ae-gif-preview" data-gif-preview alt="Podgląd GIF" hidden>
     </section>
 
     <section class="ae-media-section ae-batch-export">
       <h3>Batch GIF · wszystkie efekty</h3>
       <p class="ae-batch-note">
-        KaĹĽdy efekt jest renderowany osobno na czystej scenie ze staĹ‚ym seedem i trafia do jednego ZIP-a.
-        DomyĹ›lnie 10 s · 640×360 · 12 FPS. Przy caĹ‚ej bibliotece operacja moĹĽe potrwaÄ‡ dĹ‚ugo.
+        Każdy efekt jest renderowany osobno na czystej scenie ze stałym seedem i trafia do jednego ZIP-a.
+        Domyślnie 10 s · 640×360 · 12 FPS. Przy całej bibliotece operacja może potrwać długo.
       </p>
 
       <div class="ae-media-grid">
         <label>Szerokość<input type="number" min="320" max="1920" value="640" data-batch-width></label>
         <label>Wysokość<input type="number" min="180" max="1080" value="360" data-batch-height></label>
-        <label>DĹ‚ugoĹ›Ä‡ GIF (s)<input type="number" min="1" max="30" step="1" value="10" data-batch-seconds></label>
+        <label>Długość GIF (s)<input type="number" min="1" max="30" step="1" value="10" data-batch-seconds></label>
         <label>FPS<input type="number" min="5" max="30" value="12" data-batch-fps></label>
-        <label>JakoĹ›Ä‡<select data-batch-quality><option value="low">Niska / szybciej</option><option value="medium" selected>Ĺšrednia</option><option value="high">Wysoka / wolniej</option></select></label>
+        <label>Jakość<select data-batch-quality><option value="low">Niska / szybciej</option><option value="medium" selected>Średnia</option><option value="high">Wysoka / wolniej</option></select></label>
         <label>Zakres<select data-batch-category><option value="all">Wszystkie efekty</option>${categories.map((category) => `<option value="${category}">${category}</option>`).join("")}</select></label>
       </div>
 
@@ -1333,7 +1333,7 @@ function createDialog():
       </div>
 
       <progress max="100" value="0" data-batch-progress></progress>
-      <div data-batch-status>Gotowe · ${definitions.length} efektów dostÄ™pnych.</div>
+      <div data-batch-status>Gotowe · ${definitions.length} efektów dostępnych.</div>
     </section>
   </div>`;
 
