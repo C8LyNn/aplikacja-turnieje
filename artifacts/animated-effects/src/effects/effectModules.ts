@@ -2098,13 +2098,20 @@ const clouds: EffectModule = {
       cloud.className = "ae-cloud";
       const width = 220 + random() * 340;
       const height = 90 + random() * 130;
-      cloud.style.left = `${-35 - random() * 35}%`;
+      // The drift itself starts off screen (-35vw) and ends off screen (105vw); an extra negative left kept clouds
+      // out of view for the first minute and made them vanish mid-screen. The random value is still drawn so the
+      // other values per seed stay the same.
+      random();
+      cloud.style.left = "0%";
       cloud.style.top = `${random() * 85}%`;
       cloud.style.width = `${width}px`;
       cloud.style.height = `${height}px`;
       cloud.style.opacity = String(0.35 + random() * 0.5);
-      cloud.style.animationDelay = `${-random() * 24}s`;
-      cloud.style.animationDuration = `${(22 + random() * 28) / speed}s`;
+      // Start each cloud somewhere along its whole path, so the sky is filled from the first second.
+      const phase = random();
+      const duration = (22 + random() * 28) / speed;
+      cloud.style.animationDelay = `${-phase * duration}s`;
+      cloud.style.animationDuration = `${duration}s`;
       cloud.style.setProperty("--ae-cloud-lift", `${-6 + random() * 12}vh`);
       layer.appendChild(cloud);
     }
@@ -2122,13 +2129,16 @@ function aeRenderClouds(effect, root) {
     cloud.className = "ae-cloud";
     const width = 220 + random() * 340;
     const height = 90 + random() * 130;
-    cloud.style.left = (-35 - random() * 35) + "%";
+    random();
+    cloud.style.left = "0%";
     cloud.style.top = random() * 85 + "%";
     cloud.style.width = width + "px";
     cloud.style.height = height + "px";
     cloud.style.opacity = String(0.35 + random() * 0.5);
-    cloud.style.animationDelay = -random() * 24 + "s";
-    cloud.style.animationDuration = ((22 + random() * 28) / speed) + "s";
+    const phase = random();
+    const duration = (22 + random() * 28) / speed;
+    cloud.style.animationDelay = (-phase * duration) + "s";
+    cloud.style.animationDuration = duration + "s";
     cloud.style.setProperty("--ae-cloud-lift", (-6 + random() * 12) + "vh");
     layer.appendChild(cloud);
   }
