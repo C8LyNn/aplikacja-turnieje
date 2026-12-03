@@ -19,7 +19,7 @@ namespace CoreClash.Testing
     public sealed class W24MotionProbe : MonoBehaviour
     {
         CoreClashApp app; string path; readonly StringBuilder log = new StringBuilder("frame,dtMs,steps,repaints,id,x,y,vx,vy,lead,drawX,drawY,gc\n");
-        int lastSimFrame, repaints; bool uncapped, noStopMark;
+        int lastSimFrame, repaints, followed = -1; bool uncapped, noStopMark, wasMoving;
         // Frames of Player 1's own aiming turns (the probe's drags, with the shot forecast at work):
         // how many, how many ran long, and the longest. The computer's turns are left out - its
         // thinking takes its own share of a frame.
@@ -96,10 +96,14 @@ namespace CoreClash.Testing
                 float period = 1000f / Mathf.Max(30, Application.targetFrameRate > 0 ? Application.targetFrameRate : 60);
                 if (ms > period * 1.5f) { aimLate++; if (aimLong.Length < 600) aimLong.Append(' ').Append(ms.ToString("0.0", CultureInfo.InvariantCulture)).Append("@t").Append(sim.State.turnNumber).Append("f").Append(Time.frameCount); }
             }
-            if (sim.State.phase != MatchPhase.Moving) return;
-            var ball = sim.State.balls.Where(b => !b.dead && b.moving).OrderByDescending(b => b.vx * b.vx + b.vy * b.vy).FirstOrDefault();
+            if (sim.State.phase != MatchPhase.Moving) { if (wasMoving) { wasMoving = false; Save(); } return; }
+            wasMoving = true;
+            // The same ball for as long as it rolls: a log that hops between balls cannot be read for smoothness.
+            var ball = sim.State.balls.FirstOrDefault(b => b.id == followed && !b.dead && b.vx * b.vx + b.vy * b.vy > 400);
+            if (ball == null) ball = sim.State.balls.Where(b => !b.dead && b.moving).OrderByDescending(b => b.vx * b.vx + b.vy * b.vy).FirstOrDefault();
             if (ball == null) return;
-            float lead = BoardView.StepBlend / 120f; var drawn = BoardView.DrawnAt(ball);
+            followed = ball.id;
+            float lead = BoardView.StepBlend / 120f; if (!BoardView.TryShown(ball.id, out var drawn)) drawn = BoardView.DrawnAt(ball);
             var c = CultureInfo.InvariantCulture;
             log.Append(Time.frameCount).Append(',').Append((Time.unscaledDeltaTime * 1000).ToString("0.00", c)).Append(',').Append(steps).Append(',').Append(painted).Append(',')
                .Append(ball.id).Append(',').Append(ball.x.ToString("0.00", c)).Append(',').Append(ball.y.ToString("0.00", c)).Append(',')
@@ -107,7 +111,8 @@ namespace CoreClash.Testing
                .Append(drawn.x.ToString("0.00", c)).Append(',').Append(drawn.y.ToString("0.00", c)).Append(',').Append(GC.CollectionCount(0)).Append('\n');
         }
 
-        void OnApplicationQuit()
+        void OnApplicationQuit() { Save(); }
+        void Save()
         {
             var display = Screen.mainWindowDisplayInfo;
             string head = "# display=" + display.name + " refresh=" + display.refreshRate.value.ToString("0.0", CultureInfo.InvariantCulture) + " vsync=" + QualitySettings.vSyncCount + " target=" + Application.targetFrameRate + " api=" + SystemInfo.graphicsDeviceType + " gpu=" + SystemInfo.graphicsDeviceName

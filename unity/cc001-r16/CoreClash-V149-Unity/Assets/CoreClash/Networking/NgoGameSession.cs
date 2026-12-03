@@ -21,7 +21,14 @@ namespace CoreClash.Networking
         NgoSnapshotAssembler assembler=new NgoSnapshotAssembler();
         readonly LanSeat seat=new LanSeat();
         bool hostRole,pendingIntent,failed,intentionalDisconnect=true,recoveryPending,internetMode;
-        float nextSnapshot,connectDeadline,lastHostTraceAt=-1f,lastClientTraceAt=-1f;
+        float connectDeadline,lastHostTraceAt=-1f,lastClientTraceAt=-1f;
+        // What the host sends and when: frames of motion while balls roll, the whole state when it changed.
+        readonly NetworkSendPlan plan=new NetworkSendPlan();
+        readonly MotionFrame motionIn=new MotionFrame();
+        int motionSerial;
+        long sentFull,sentFullBytes,sentMotion,sentMotionBytes;
+        float sentSince=-1f,lastSentTrace,lastFullAt;
+        public int ReceivedMotionFrames {get;private set;}
         int pendingSequence;
         long skippedSnapshotRevisions;
         string status="Choose Create Game or Join Game",lastError="";
@@ -58,7 +65,8 @@ namespace CoreClash.Networking
             utp.UseWebSockets=true;utp.MaxPayloadSize=4096;utp.MaxSendQueueSize=1024*1024;utp.SetConnectionData("127.0.0.1",7777,"0.0.0.0");
             // 150: W24, a session starts in a room (MatchLobby). A game of an older build expects the match
             // at once, so the two refuse each other at the door instead of waiting for one another.
-            nm.NetworkConfig.NetworkTransport=utp;nm.NetworkConfig.ProtocolVersion=150;nm.NetworkConfig.TickRate=20;
+            // 151: frames of motion between whole states, and the state's text packed without a wrapper.
+            nm.NetworkConfig.NetworkTransport=utp;nm.NetworkConfig.ProtocolVersion=151;nm.NetworkConfig.TickRate=20;
             nm.NetworkConfig.ConnectionApproval=true;nm.NetworkConfig.EnableSceneManagement=true;nm.NetworkConfig.PlayerPrefab=null;
             if(appObject.GetComponent<NetworkObject>()==null)appObject.AddComponent<NetworkObject>();
             if(appObject.GetComponent<NgoRpcBridge>()==null)appObject.AddComponent<NgoRpcBridge>();
@@ -70,7 +78,23 @@ namespace CoreClash.Networking
             if(appObject.GetComponent<CoreClash.Testing.NgoSmokeDriver>()==null)appObject.AddComponent<CoreClash.Testing.NgoSmokeDriver>();
 #endif
         }
-        void Awake(){app=GetComponent<CoreClashApp>();}
+        // Test only ("--cc-network-lag mean,jitter", milliseconds, on the guest): what the host sends is
+        // handed on late and unevenly but in order - as over a slow Internet link.
+        float lagMean,lagJitter,lagRelease;bool lagRunning;
+        readonly System.Collections.Generic.Queue<(float at,Action run)> lagged=new System.Collections.Generic.Queue<(float,Action)>();
+        readonly System.Random lagRandom=new System.Random(7);
+        bool Late(Action run)
+        {
+            if(lagMean<=0||lagRunning)return false;
+            float at=Mathf.Max(lagRelease,Time.unscaledTime+Mathf.Max(0,lagMean+(float)(lagRandom.NextDouble()*2-1)*lagJitter)/1000f);
+            lagRelease=at;lagged.Enqueue((at,run));return true;
+        }
+        void Awake()
+        {
+            app=GetComponent<CoreClashApp>();
+            string[] args=Environment.GetCommandLineArgs();int lag=Array.IndexOf(args,"--cc-network-lag");
+            if(lag>=0&&lag+1<args.Length){var parts=args[lag+1].Split(',');float.TryParse(parts[0],System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out lagMean);if(parts.Length>1)float.TryParse(parts[1],System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out lagJitter);Debug.Log("CC_NET_TEST_LAG mean="+lagMean+" jitter="+lagJitter);}
+        }
         void Start(){BindCallbacks();}
         void BindCallbacks()
         {
@@ -103,7 +127,8 @@ namespace CoreClash.Networking
         {
             hostRole=hosting;internetMode=false;seat.Reset();wishKnown=false;lobby=null;lobbyShown=null;lobbyKnown=false;choiceJson=null;pendingIntent=failed=recoveryPending=intentionalDisconnect=false;pendingSequence=0;authority=null;bridge=null;connectDeadline=0;
             adapter=new NetworkGameStateAdapter();assembler=new NgoSnapshotAssembler();ReceivedSnapshots=AcceptedRemoteIntents=RejectedRemoteIntents=AcceptedLocalIntents=RejectedLocalIntents=LastAppliedRevision=LastReceivedEvents=0;
-            nextSnapshot=0;lastHostTraceAt=lastClientTraceAt=-1f;skippedSnapshotRevisions=0;lastError="";
+            plan.Reset();motionSerial=0;sentFull=sentFullBytes=sentMotion=sentMotionBytes=0;sentSince=-1f;lastSentTrace=lastFullAt=0;ReceivedMotionFrames=0;
+            lastHostTraceAt=lastClientTraceAt=-1f;skippedSnapshotRevisions=0;lastError="";
         }
         internal void InternetPending(bool hosting)
         {
@@ -144,7 +169,7 @@ namespace CoreClash.Networking
         {
             if(manager.IsServer&&id!=Unity.Netcode.NetworkManager.ServerClientId){
                 if(!seat.Commit(id,Time.unscaledTime)){manager.DisconnectClient(id);return;}
-                authority?.ForgetConnection(1);SetStatus("HOST P1 · P2 connected · authoritative");nextSnapshot=0;Debug.Log("CC_NET_PEER_CONNECTED id="+id+" owner=1");
+                authority?.ForgetConnection(1);SetStatus("HOST P1 · P2 connected · authoritative");plan.Force();Debug.Log("CC_NET_PEER_CONNECTED id="+id+" owner=1");
                 lobby?.GuestJoined();SettleColors();
                 // What the guest said before its seat was confirmed.
                 if(choiceJson!=null&&choiceFrom==id){string kept=choiceJson;choiceJson=null;ReceiveLobbyChoice(id,kept);}
@@ -164,7 +189,7 @@ namespace CoreClash.Networking
         }
         public void BridgeSpawned(NgoRpcBridge rpcBridge)
         {
-            bridge=rpcBridge;nextSnapshot=0;Debug.Log("CC_NET_BRIDGE_SPAWNED server="+manager.IsServer);
+            bridge=rpcBridge;plan.Force();Debug.Log("CC_NET_BRIDGE_SPAWNED server="+manager.IsServer);
             // The guest tells the host at once what it brings.
             if(!manager.IsServer)SendChoice();
         }
@@ -257,7 +282,7 @@ namespace CoreClash.Networking
             Theme.SetPlayerColors(lobby.State.host.color,lobby.State.guest.color);
             app.BeginNetworkMatch(this,lobby.Deck(0),lobby.Deck(1));authority=new NetworkGameSession(app.Simulation);pendingIntent=false;
             // The room first, the match's state after it: the guest gets ready for a new match on the room's word.
-            SendLobby();nextSnapshot=0;
+            SendLobby();plan.Force();
             Debug.Log("CC_NET_LOBBY_START round="+lobby.State.round+" map="+app.Simulation.State.mapId);
         }
         void SendLobby()
@@ -322,7 +347,7 @@ namespace CoreClash.Networking
         {
             if(!IsAuthority)return;
             wishFrom=sender;wishColor=chosenColor;wishKnown=true;
-            if(seat.Owns(sender)){nextSnapshot=0;SettleColors();}
+            if(seat.Owns(sender)){plan.Force();SettleColors();}
         }
         void SettleColors()
         {
@@ -343,7 +368,7 @@ namespace CoreClash.Networking
             reason="Network is not ready.";
             if(!IsConnected||command==null)return false;
             if(command.owner!=LocalOwner){reason="This connection cannot control the other player.";return false;}
-            if(IsAuthority){bool accepted=authority.Submit(0,command,out reason);if(accepted){AcceptedLocalIntents++;nextSnapshot=0;Debug.Log("CC_NET_INTENT_ACCEPT owner=0 seq="+command.sequence);}return accepted;}
+            if(IsAuthority){bool accepted=authority.Submit(0,command,out reason);if(accepted){AcceptedLocalIntents++;plan.Force();Debug.Log("CC_NET_INTENT_ACCEPT owner=0 seq="+command.sequence);}return accepted;}
             if(pendingIntent){reason="Waiting for host acknowledgement.";return false;}
             pendingIntent=true;pendingSequence=command.sequence;bridge.IntentRpc(JsonUtility.ToJson(command));reason="Intent sent to host.";return true;
         }
@@ -354,7 +379,7 @@ namespace CoreClash.Networking
             if(!seat.Owns(sender)){RejectedRemoteIntents++;Debug.LogWarning("CC_NET_INTENT_REJECT sender="+sender+" reason=Unassigned connection.");return;}
             if(json!=null&&json.Length<=1024){try{command=JsonUtility.FromJson<PlayerCommand>(json);}catch(ArgumentException){}}
             if(command!=null)accepted=authority.Submit(1,command,out reason);
-            if(accepted){AcceptedRemoteIntents++;nextSnapshot=0;Debug.Log("CC_NET_INTENT_ACCEPT owner=1 seq="+command.sequence+" action="+app.Simulation.State.actionSerial);}
+            if(accepted){AcceptedRemoteIntents++;plan.Force();Debug.Log("CC_NET_INTENT_ACCEPT owner=1 seq="+command.sequence+" action="+app.Simulation.State.actionSerial);}
             else{RejectedRemoteIntents++;Debug.LogWarning("CC_NET_INTENT_REJECT sender="+sender+" reason="+reason);}
             bridge.IntentResultRpc(command?.sequence??0,accepted,reason??"");
         }
@@ -371,12 +396,14 @@ namespace CoreClash.Networking
         public void ReceiveChunk(int revision,int index,int count,byte[] payload)
         {
             if(IsAuthority||failed)return;
+            if(Late(()=>ReceiveChunk(revision,index,count,payload)))return;
             // The state of a match counts only while the room says a match is on.
             if(!lobbyKnown||!lobbyShown.inMatch)return;
             try{
                 if(!assembler.Add(revision,index,count,payload,out var json))return;
-                var packet=JsonUtility.FromJson<SessionSnapshot>(json);
-                if(packet==null||packet.revision!=revision||!adapter.Apply(packet,JsonUtility.FromJson<GameState>,out var reason)){SetStatus("Host state rejected by adapter.");return;}
+                // The wire carries the state's own text (protocol 151); the revision travels beside it.
+                var packet=new SessionSnapshot{revision=revision,stateJson=json};
+                if(!adapter.Apply(packet,JsonUtility.FromJson<GameState>,out var reason)){SetStatus("Host state rejected by adapter.");return;}
                 if(LastAppliedRevision>0&&revision>LastAppliedRevision+1)
                     skippedSnapshotRevisions+=(long)revision-LastAppliedRevision-1;
                 ReceivedSnapshots++;LastAppliedRevision=revision;LastReceivedEvents=adapter.State.events?.Count??0;app.ReceiveNetworkState(adapter.State,revision);
@@ -396,8 +423,18 @@ namespace CoreClash.Networking
                 if(ReceivedSnapshots==1){SetStatus("P2 · authoritative state received");Debug.Log("CC_NET_STATE_APPLIED revision="+revision+" owner=1");}
             }catch(Exception e){FailConnection("The host sent unusable game state. Try joining again.");Debug.LogError("CC_NET_SNAPSHOT_ERROR "+e.Message);}
         }
+        // A frame of motion from the host. It moves nothing in the match: the guest only draws by it.
+        public void ReceiveMotion(byte[] payload)
+        {
+            if(IsAuthority||failed)return;
+            if(Late(()=>ReceiveMotion(payload)))return;
+            if(!lobbyKnown||!lobbyShown.inMatch||ReceivedSnapshots==0)return;
+            if(!MotionWire.TryDecode(payload,motionIn))return;
+            ReceivedMotionFrames++;app.ReceiveNetworkMotion(motionIn);
+        }
         void LateUpdate()
         {
+            while(lagged.Count>0&&lagged.Peek().at<=Time.unscaledTime){lagRunning=true;try{lagged.Dequeue().run();}finally{lagRunning=false;}}
             if(recoveryPending){if(manager!=null&&manager.IsListening&&!manager.ShutdownInProgress)manager.Shutdown();return;}
             if(!hostRole&&!failed&&connectDeadline>0){if(IsConnected)connectDeadline=0;else if(Time.unscaledTime>=connectDeadline){FailConnection("The game did not respond. Check the invitation and try again.");return;}}
             if(IsAuthority)ExpirePendingSeat();
@@ -407,31 +444,44 @@ namespace CoreClash.Networking
                 if(!lobby.State.inMatch)PublishRules();
                 if(seat.Connected.HasValue&&(lobby.State.revision!=sentLobbyRevision||Time.unscaledTime>=nextLobbySend))SendLobby();
             }
-            if(!IsAuthority||authority==null||lobby==null||!lobby.State.inMatch||!IsConnected||Time.unscaledTime<nextSnapshot)return;
+            if(!IsAuthority||authority==null||lobby==null||!lobby.State.inMatch||!IsConnected)return;
+            float now=Time.unscaledTime;var live=app.Simulation.State;
             try{
-                var packet=authority.Capture(JsonUtility.ToJson);
-                var packed=NgoWireProtocol.Encode(JsonUtility.ToJson(packet));
-                var chunks=NgoWireProtocol.Split(packed);
-                for(int i=0;i<chunks.Length;i++)bridge.SnapshotChunkRpc(packet.revision,i,chunks.Length,chunks[i]);
-                // Same serialized state and revision that were sent to the client.
-                // No raw JSON, session identifier, IP address or room code in logs.
-                if(NetworkStateDigest.ShouldSample(packet.revision)){
-                    var sentState=app.Simulation.State;
-                    Debug.Log("CC_W11_STATE_TX revision="+packet.revision+
-                        " sha256="+NetworkStateDigest.Compute(packet.stateJson)+
-                        " action="+sentState.actionSerial+" turn="+sentState.turn);
+                if(plan.FullDue(live,now))
+                {
+                    var packet=authority.Capture(JsonUtility.ToJson);
+                    // The state's own text, packed - not wrapped in text a second time (protocol 151).
+                    var packed=NgoWireProtocol.Encode(packet.stateJson);
+                    var chunks=NgoWireProtocol.Split(packed);
+                    for(int i=0;i<chunks.Length;i++)bridge.SnapshotChunkRpc(packet.revision,i,chunks.Length,chunks[i]);
+                    int sinceMs=(int)Mathf.Min(99999,(now-lastFullAt)*1000);lastFullAt=now;
+                    plan.FullSent(live,now,packed.Length);sentFull++;sentFullBytes+=packed.Length;if(sentSince<0)sentSince=now;
+                    // Same serialized state and revision that were sent to the client.
+                    // No raw JSON, session identifier, IP address or room code in logs.
+                    if(NetworkStateDigest.ShouldSample(packet.revision)){
+                        Debug.Log("CC_W11_STATE_TX revision="+packet.revision+
+                            " sha256="+NetworkStateDigest.Compute(packet.stateJson)+
+                            " action="+live.actionSerial+" turn="+live.turn);
+                    }
+                    if(NetworkSnapshotTrace.Due(now,lastHostTraceAt)){
+                        lastHostTraceAt=now;
+                        Debug.Log("CC_W10_NET_HOST revision="+packet.revision+" action="+live.actionSerial+
+                            " turn="+live.turn+" phase="+live.phase+" balls="+live.balls.Count+
+                            " packedBytes="+packed.Length+" chunks="+chunks.Length+
+                            " periodMs="+sinceMs);
+                    }
                 }
-                // 20/12/8/4 Hz when moving, chosen by the ACTUAL compressed size;
-                // at rest 4 Hz. Host state is the sole gameplay source of truth.
-                float interval=NetworkSnapshotRate.Interval(app.Simulation.State.phase,packed.Length);
-                nextSnapshot=Time.unscaledTime+interval;
-                if(NetworkSnapshotTrace.Due(Time.unscaledTime,lastHostTraceAt)){
-                    lastHostTraceAt=Time.unscaledTime;
-                    var s=app.Simulation.State;
-                    Debug.Log("CC_W10_NET_HOST revision="+packet.revision+" action="+s.actionSerial+
-                        " turn="+s.turn+" phase="+s.phase+" balls="+s.balls.Count+
-                        " packedBytes="+packed.Length+" chunks="+chunks.Length+
-                        " periodMs="+(int)(interval*1000));
+                else if(plan.MotionDue(live,now))
+                {
+                    var frame=MotionWire.Encode(live,++motionSerial);
+                    bridge.MotionRpc(frame);plan.MotionSent(now);sentMotion++;sentMotionBytes+=frame.Length;
+                }
+                // What has gone out so far, every five seconds: counts and sizes only.
+                if(sentSince>=0&&now-lastSentTrace>=5f){
+                    lastSentTrace=now;
+                    Debug.Log("CC_NET_SENT seconds="+(int)(now-sentSince)+" full="+sentFull+" fullBytes="+sentFullBytes+
+                        " motion="+sentMotion+" motionBytes="+sentMotionBytes+
+                        " bytesPerSecond="+(int)((sentFullBytes+sentMotionBytes)/Mathf.Max(1f,now-sentSince)));
                 }
             }catch(Exception e){FailConnection("The game could not send its state. Create a new game and try again.");Debug.LogError("CC_NET_SNAPSHOT_ERROR "+e.Message);}
         }

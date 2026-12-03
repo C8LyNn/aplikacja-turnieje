@@ -28,7 +28,7 @@ namespace CoreClash.Presentation
 
         public void BeginNetworkLobby(IUnityNetworkLink link)
         {
-            deckGuide=null;hintShown=false;aiMatch=false;exitGuard.Reset();remoteBallSmoother.Reset();
+            deckGuide=null;hintShown=false;aiMatch=false;exitGuard.Reset();ResetRemote();
             NetworkLink=link;networkNotice=link.Status;lobbyPreview=null;lobbyDeckSent=chosen[0];
             inLobby=true;remoteMatchPending=false;setup=true;builder=library=boardInspection=false;phoneMenu=false;CancelPointer();CloseBallDetails();
             MatchSetup.UseColorsFor(link.LocalOwner);
@@ -38,7 +38,7 @@ namespace CoreClash.Presentation
         public void ShowNetworkLobby()
         {
             if(NetworkLink==null||(setup&&inLobby&&!remoteMatchPending))return;
-            deckGuide=null;hintShown=false;exitGuard.Reset();remoteBallSmoother.Reset();
+            deckGuide=null;hintShown=false;exitGuard.Reset();ResetRemote();
             inLobby=true;remoteMatchPending=false;setup=true;builder=library=boardInspection=false;phoneMenu=false;CancelPointer();CloseBallDetails();DeveloperOverlay=false;
             Debug.Log("CORE_CLASH_LOBBY_SHOWN owner="+NetworkLink.LocalOwner);
         }

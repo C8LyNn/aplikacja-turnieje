@@ -51,7 +51,28 @@ namespace CoreClash.Presentation
         bool AiTurn=>aiMatch&&NetworkLink==null&&Simulation.State.turn==1;
         int? LocalSeat=>NetworkLink!=null?NetworkLink.LocalOwner:aiMatch?0:(int?)null;
         FeedbackTimeline feedback=new FeedbackTimeline();
-        readonly RemoteBallSmoother remoteBallSmoother=new RemoteBallSmoother();
+        // A guest shows the host's match a short, steady moment late (RemoteMotion). Whole states wait
+        // in line for their moment, so what happens to a ball is seen when the ball is drawn there.
+        readonly RemoteMotion remoteMotion=new RemoteMotion();
+        readonly Queue<GameState> remoteStates=new Queue<GameState>();
+        float remoteTraceAt;
+        void ResetRemote(){remoteMotion.Reset();remoteStates.Clear();}
+        void ApplyRemote(GameState state)
+        {
+            Simulation.State=state;setup=false;inLobby=remoteMatchPending=false;
+            if(!receivedRemoteState){feedback=new FeedbackTimeline();feedback.Observe(state,Time.unscaledTime);receivedRemoteState=true;}
+        }
+        void ShowRemote()
+        {
+            float moment=remoteMotion.Advance(Time.unscaledTime);
+            while(remoteStates.Count>0&&(remoteStates.Peek().time<=moment||remoteStates.Count>16))ApplyRemote(remoteStates.Dequeue());
+            if(Time.unscaledTime-remoteTraceAt>=5f){remoteTraceAt=Time.unscaledTime;Debug.Log("CC_NET_SHOWN delayMs="+(int)(remoteMotion.Delay*1000)+" samples="+remoteMotion.Samples+" aheadFrames="+remoteMotion.AheadFrames+" waiting="+remoteStates.Count);}
+        }
+        public void ReceiveNetworkMotion(CoreClash.Networking.MotionFrame frame)
+        {
+            if(NetworkLink==null||NetworkLink.IsAuthority||setup||inLobby)return;
+            remoteMotion.Observe(frame,Time.unscaledTime);
+        }
         bool receivedRemoteState;
         readonly LaunchGesture gesture=new LaunchGesture();
         readonly MatchExitGuard exitGuard=new MatchExitGuard();
@@ -157,6 +178,7 @@ namespace CoreClash.Presentation
             BoardView.StepBlend=1;
             if(MatchExitGuard.PausesSimulation(exitGuard.Open,NetworkLink!=null))accumulator=0;
             else if(NetworkLink==null||NetworkLink.IsAuthority){accumulator=Math.Min(accumulator+frameClock.Next(Time.unscaledDeltaTime,lockedPeriod),.1f);while(accumulator>=1f/120){BoardView.RememberStep(Simulation.State);Simulation.Step(1f/120);accumulator-=1f/120;}BoardView.StepBlend=accumulator*120;}
+            else ShowRemote();
             feedback.Observe(Simulation.State,Time.unscaledTime);
             BoardView.ComputerThinking=AiTurn&&Simulation.State.phase==MatchPhase.Aiming;
             if(AiTurn&&Simulation.State.phase==MatchPhase.Aiming&&!exitGuard.Open&&ai.Think(Simulation,chosen[0],chosen[1],aiLevel,Time.unscaledTime,AiOpponent.FrameBudget(aiLevel,Application.targetFrameRate),out var aiCommand))
@@ -211,7 +233,7 @@ namespace CoreClash.Presentation
             // W24: the computer's colour is drawn for every match; two players keep the colours they chose.
             if(VersusAi)MatchSetup.DrawComputerColor();else MatchSetup.UseChosenColors();
         }
-        void StartMatchState(){deckGuide=null;hintShown=false;aiMatch=false;ai.Reset();remoteBallSmoother.Reset();remoteLastEventId=remoteLastRevision=0;NetworkLink=null;Simulation=new GameSimulation(Catalog,chosen[0],chosen[1]);
+        void StartMatchState(){deckGuide=null;hintShown=false;aiMatch=false;ai.Reset();ResetRemote();remoteLastEventId=remoteLastRevision=0;NetworkLink=null;Simulation=new GameSimulation(Catalog,chosen[0],chosen[1]);
             // W24: the rules the player set for the match (ball size, double turn, map).
             MatchSetup.Apply(Simulation);
             // W22: a match between two active decks keeps random type picks inside the active roster.
@@ -243,7 +265,7 @@ namespace CoreClash.Presentation
         }
         public void ConfirmLeaveMatch(){if(exitGuard.Confirm()){Debug.Log("CORE_CLASH_LEAVE_CONFIRMED");ReturnToSetup();}}
         public void CancelLeaveMatch(){if(exitGuard.Open){exitGuard.Cancel();CancelPointer();Debug.Log("CORE_CLASH_LEAVE_CANCELED");}}
-        public void ReturnToSetup(){deckGuide=null;hintShown=false;exitGuard.Reset();remoteBallSmoother.Reset();NetworkLink?.Disconnect();GetComponent<NgoGameSession>()?.Disconnect();NetworkLink=null;inLobby=remoteMatchPending=false;lobbyPreview=null;setup=true;builder=library=boardInspection=false;CancelPointer();CloseBallDetails();DeveloperOverlay=false;MatchSetup.UseChosenColors();}
+        public void ReturnToSetup(){deckGuide=null;hintShown=false;exitGuard.Reset();ResetRemote();NetworkLink?.Disconnect();GetComponent<NgoGameSession>()?.Disconnect();NetworkLink=null;inLobby=remoteMatchPending=false;lobbyPreview=null;setup=true;builder=library=boardInspection=false;CancelPointer();CloseBallDetails();DeveloperOverlay=false;MatchSetup.UseChosenColors();}
         public void ReceiveNetworkState(GameState state,int snapshotRevision)
         {
             // In the room no state of a match is taken - except the first one of the match the host has just started.
@@ -255,9 +277,10 @@ namespace CoreClash.Presentation
                 remoteLastRevision=snapshotRevision;
                 var instantBallIds=RemoteSnapshotEvents.InstantBallIds(state,remoteLastEventId,out var latestEventId);
                 remoteLastEventId=latestEventId;
-                remoteBallSmoother.Observe(state,Time.unscaledTime,instantBallIds,snapshotRevision);
-                Simulation.State=state;setup=false;inLobby=remoteMatchPending=false;
-                if(!receivedRemoteState){feedback=new FeedbackTimeline();feedback.Observe(state,Time.unscaledTime);receivedRemoteState=true;}
+                remoteMotion.Observe(state,Time.unscaledTime,instantBallIds);
+                // The first state of a match is shown at once; the ones after it each at its moment (ShowRemote).
+                if(remoteMatchPending||!receivedRemoteState||setup){remoteStates.Clear();ApplyRemote(state);}
+                else remoteStates.Enqueue(state);
             }
         }
         public void SetNetworkNotice(string text){networkNotice=text;}

@@ -199,7 +199,7 @@ public static partial class Program
             // Hosting, joining and the relay all open the room; none starts a match.
             Eq(3,session.Split(new[]{"OpenRoom();app.BeginNetworkLobby(this);"},StringSplitOptions.None).Length-1);
             False(session.Contains("BeginNetworkGame"));
-            True(session.Contains("if(!IsAuthority||authority==null||lobby==null||!lobby.State.inMatch||!IsConnected||Time.unscaledTime<nextSnapshot)return;"),"the match's state must wait for the start");
+            True(session.Contains("if(!IsAuthority||authority==null||lobby==null||!lobby.State.inMatch||!IsConnected)return;"),"the match's state must wait for the start");
             True(session.Contains("if(!LobbyCanStart||!lobby.Start())return false;"),"the start must go through the room's rule");
             True(session.Contains("if(!lobbyKnown||!lobbyShown.inMatch)return;"),"a guest must not take a match's state in the lobby");
             // The room is the host's to tell; the guest's two messages go to the host and are checked by seat.
@@ -211,7 +211,7 @@ public static partial class Program
             // A guest may ask for the lobby only when the match is over.
             True(session.Contains("if(request==MatchLobby.RequestLobby&&lobby.State.inMatch&&app.Simulation.State.phase==MatchPhase.Over)LobbyReturn();"));
             // Builds that speak of the room refuse builds that do not.
-            True(session.Contains("nm.NetworkConfig.ProtocolVersion=150;"));True(Read("Assets/Scenes/CoreClash.unity").Contains("ProtocolVersion: 150"));
+            True(session.Contains("nm.NetworkConfig.ProtocolVersion=151;"));True(Read("Assets/Scenes/CoreClash.unity").Contains("ProtocolVersion: 151"));
             // The screens: the room before the match, and the three ways on after it.
             string app=Read("Assets/CoreClash/Presentation/CoreClashApp.cs"),result=Read("Assets/CoreClash/Presentation/ResultView.cs"),lobby=Read("Assets/CoreClash/Presentation/LobbyView.cs");
             True(app.Contains("else if(inLobby)RenderLobby();"));

@@ -71,6 +71,8 @@ namespace CoreClash.Presentation
         }
         static Texture2D stripes, dots;
         static readonly List<(BallRuntime ball,float x,float y,bool replay)> drawn=new List<(BallRuntime,float,float,bool)>();
+        // Where the last drawn frame put a ball - on the host and on a guest alike (the motion log reads it).
+        public static bool TryShown(int id,out Vector2 at){foreach(var item in drawn)if(item.ball.id==id){at=new Vector2(item.x,item.y);return true;}at=default;return false;}
         static readonly List<UiBox> wantedLabels=new List<UiBox>();
         static readonly List<(string text,FeedbackClass kind,int font,float age)> labelItems=new List<(string,FeedbackClass,int,float)>();
 
@@ -104,7 +106,7 @@ namespace CoreClash.Presentation
         }
 
         public static void Render(Rect rect,GameSimulation simulation,LaunchGesture aim,BallDefinition selected=null,
-            FeedbackTimeline feedback=null,RemoteBallSmoother remoteVisual=null,int localOwner=0,int highlightBallId=0)
+            FeedbackTimeline feedback=null,RemoteMotion remoteVisual=null,int localOwner=0,int highlightBallId=0)
         {
             int previousViewOwner=viewOwner;viewOwner=localOwner==1?1:0;
             {
@@ -160,7 +162,7 @@ namespace CoreClash.Presentation
                     float renderX=ball.x,renderY=ball.y;
                     // Where the ball is at this frame's time, between two steps (view only, state untouched).
                     if(remoteVisual==null){var at=DrawnAt(ball);renderX=at.x;renderY=at.y;}
-                    if(state.phase==MatchPhase.Moving&&remoteVisual!=null&&remoteVisual.TryGetPosition(ball.id,Time.unscaledTime,out var px,out var py)){renderX=px;renderY=py;}
+                    if(state.phase==MatchPhase.Moving&&remoteVisual!=null&&remoteVisual.TryGetPosition(ball.id,out var px,out var py)){renderX=px;renderY=py;}
                     bool replay=ReplayAffordance.Advertise(simulation,ball);
                     RenderThreat(clippedBoard,ball,renderX,renderY);
                     BallView.Render(clippedBoard,ball,simulation.Catalog.Ball(ball.type),replay,renderX,renderY,viewOwner,ball.id==highlightBallId);

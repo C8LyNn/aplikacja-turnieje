@@ -98,7 +98,7 @@ namespace CoreClash.SelfPlay
 
         // One whole match between two computer players. `trace` collects what the balance report needs,
         // `samples` what the training needs.
-        public static LabMatch Play(Catalog catalog, DeckDefinition a, DeckDefinition b, AiAgent first, AiAgent second, ulong seed, bool trace = false, bool samples = false, bool openingBonus = true, string[] drop = null, string opening = null)
+        public static LabMatch Play(Catalog catalog, DeckDefinition a, DeckDefinition b, AiAgent first, AiAgent second, ulong seed, bool trace = false, bool samples = false, bool openingBonus = true, string[] drop = null, string opening = null, Action<GameState> watch = null)
         {
             var record = new LabMatch { DeckA = a.id, DeckB = b.id, Samples = samples ? new List<LabSample>() : null };
             var sim = NewMatch(catalog, a, b, seed, out record.Map, openingBonus, opening == "any-bonus");
@@ -131,7 +131,7 @@ namespace CoreClash.SelfPlay
                         record.EdgeCount.TryGetValue(pair.Key, out int count); record.EdgeCount[pair.Key] = count + 1;
                     }
                 int steps = 0;
-                while (sim.State.phase == MatchPhase.Moving && steps++ < 6000) { sim.Step(1f / 120); if (trace && steps % 20 == 0) Count(sim.State, record, ref cursor); }
+                while (sim.State.phase == MatchPhase.Moving && steps++ < 6000) { sim.Step(1f / 120); watch?.Invoke(sim.State); if (trace && steps % 20 == 0) Count(sim.State, record, ref cursor); }
                 if (trace) Count(sim.State, record, ref cursor);
                 if (sim.State.phase == MatchPhase.Moving) break;
                 if (record.Samples != null && sim.State.phase != MatchPhase.Over)
@@ -222,8 +222,63 @@ namespace CoreClash.SelfPlay
                 case "balls": return Balls(catalog, root, args, threads, output);
                 case "groups": return Groups(catalog, root, args, threads, output);
                 case "seats": return Seats(catalog, root, args, threads, output);
+                case "net": return Net(catalog, root, args);
                 default: Console.WriteLine("ailab: balance | balls | groups | seats | levels | tune | train | bench"); return 2;
             }
+        }
+
+        // What a match costs on the wire: the state the host sends while balls move (every sixth
+        // step = 20 times a second), packed the way the game packs it. Sizes, the rate the game
+        // would choose for that size, and the time one packing and one unpacking take here.
+        //   ... ailab net [--games 4]
+        static int Net(Catalog catalog, string root, string[] args)
+        {
+            int games = Int(args, "--games", 4); var weights = LoadWeights(root); var decks = catalog.Roster.Decks; var agent = GameAgent(AiLevel.Normal, weights);
+            var raw = new List<int>(); var packed = new List<int>(); var light = new List<int>(); var balls = new List<int>();
+            double encodeMs = 0, decodeMs = 0; int step = 0, revision = 0;
+            for (int game = 0; game < games; game++)
+            {
+                var a = decks[game % decks.Length]; var b = decks[(game * 5 + 1) % decks.Length];
+                Play(catalog, a, b, agent, agent, 4242 + (ulong)game, watch: state =>
+                {
+                    if (++step % 6 != 0) return;
+                    var watch = Stopwatch.StartNew();
+                    string stateJson = JsonSerializer.Serialize(state, Json);
+                    string packet = JsonSerializer.Serialize(new CoreClash.Networking.SessionSnapshot { revision = ++revision, stateJson = stateJson }, Json);
+                    byte[] wire = Gzip(packet);
+                    encodeMs += watch.Elapsed.TotalMilliseconds; watch.Restart();
+                    var back = JsonSerializer.Deserialize<CoreClash.Networking.SessionSnapshot>(Gunzip(wire), Json);
+                    JsonSerializer.Deserialize<GameState>(back.stateJson, Json);
+                    decodeMs += watch.Elapsed.TotalMilliseconds;
+                    raw.Add(Encoding.UTF8.GetByteCount(packet)); packed.Add(wire.Length); balls.Add(state.balls.Count(x => !x.dead));
+                    // A frame of motion only: id, place and speed of every living ball (binary, 18 bytes a ball).
+                    light.Add(8 + 18 * state.balls.Count(x => !x.dead));
+                });
+            }
+            if (packed.Count == 0) { Console.WriteLine("NET no samples"); return 1; }
+            packed.Sort(); raw.Sort(); light.Sort();
+            int At(List<int> list, double q) => list[Math.Min(list.Count - 1, (int)(list.Count * q))];
+            int slow12 = packed.Count(x => x >= 8 * 1024), slow8 = packed.Count(x => x >= 16 * 1024);
+            Console.WriteLine("NET samples " + packed.Count + " (20 a second while balls move), matches " + games);
+            Console.WriteLine("NET state as sent, before packing: median " + At(raw, .5) + " B, 90% " + At(raw, .9) + " B, largest " + raw[raw.Count - 1] + " B");
+            Console.WriteLine("NET packed (gzip): median " + At(packed, .5) + " B, 90% " + At(packed, .9) + " B, largest " + packed[packed.Count - 1] + " B; messages of 900 B: median " + ((At(packed, .5) + 899) / 900) + ", largest " + ((packed[packed.Count - 1] + 899) / 900));
+            Console.WriteLine("NET at 20 a second: " + (At(packed, .5) * 20 / 1024) + " KB/s median, " + (packed[packed.Count - 1] * 20 / 1024) + " KB/s at the largest");
+            Console.WriteLine("NET samples the game would send slower: 12 a second or less " + (100.0 * slow12 / packed.Count).ToString("0.0", CultureInfo.InvariantCulture) + "%, 8 a second or less " + (100.0 * slow8 / packed.Count).ToString("0.0", CultureInfo.InvariantCulture) + "%");
+            Console.WriteLine("NET living balls: mean " + balls.Average().ToString("0.0", CultureInfo.InvariantCulture) + ", most " + balls.Max());
+            Console.WriteLine("NET one packing " + (encodeMs / packed.Count).ToString("0.00", CultureInfo.InvariantCulture) + " ms, one unpacking " + (decodeMs / packed.Count).ToString("0.00", CultureInfo.InvariantCulture) + " ms (this computer, System.Text.Json)");
+            Console.WriteLine("NET a motion-only frame would be: median " + At(light, .5) + " B, largest " + light[light.Count - 1] + " B");
+            return 0;
+        }
+
+        // The same packing as the game's wire protocol (NgoWireProtocol, which this project does not compile).
+        static byte[] Gzip(string text)
+        {
+            var bytes = Encoding.UTF8.GetBytes(text);
+            using (var output = new MemoryStream()) { using (var gzip = new System.IO.Compression.GZipStream(output, System.IO.Compression.CompressionLevel.Fastest, true)) gzip.Write(bytes, 0, bytes.Length); return output.ToArray(); }
+        }
+        static string Gunzip(byte[] payload)
+        {
+            using (var input = new MemoryStream(payload)) using (var gzip = new System.IO.Compression.GZipStream(input, System.IO.Compression.CompressionMode.Decompress)) using (var output = new MemoryStream()) { gzip.CopyTo(output); return Encoding.UTF8.GetString(output.ToArray()); }
         }
 
         static int Bench(Catalog catalog, string root)

@@ -21,6 +21,9 @@ namespace CoreClash.Testing
         // two shots long), plays the next map from the result, ends that one too, and the guest asks
         // for the room. "--cc-network-shots <folder>" keeps a picture of each screen on the way.
         int round,rounds=1,baseLocal,baseRemote,baseRejected,stage;
+        // "--cc-network-turns N": after the room both sides go on shooting - a ball from their deck
+        // in a spread of directions - until turn N, so the match grows to the size of a real one.
+        int turns,playSequence,seenRejected;float nextShot;bool plainNext;
         string shots="";
         void Picture(string name)
         {
@@ -57,6 +60,7 @@ namespace CoreClash.Testing
             if(options.ContainsKey("status"))app.SelectDeck(0,app.Catalog.Data.decks.First(d=>d.balls.Contains(host?"embertrap":"sporetrap")).id);
             if(options.TryGetValue("deck",out var deckValue))app.SelectDeck(0,deckValue);
             if(options.TryGetValue("rounds",out var roundsValue)&&int.TryParse(roundsValue,out var wanted))rounds=Mathf.Clamp(wanted,1,2);
+            if(options.TryGetValue("turns",out var turnsValue)&&int.TryParse(turnsValue,out var wantedTurns))turns=Mathf.Clamp(wantedTurns,0,60);
             if(options.TryGetValue("shots",out var shotsValue)&&System.IO.Path.IsPathRooted(shotsValue)){shots=shotsValue;System.IO.Directory.CreateDirectory(shots);}
             if(options.TryGetValue("address",out var addressValue))address=addressValue;
             if(options.TryGetValue("port",out var portValue)&&ushort.TryParse(portValue,out var number))port=number;
@@ -65,6 +69,7 @@ namespace CoreClash.Testing
             if(options.ContainsKey("internet"))started=host?link.Internet.Create("Core Clash crossplay test"):link.Internet.Join(options.TryGetValue("code",out var code)?code:"");
             else started=manager!=null&&manager.IsListening|| (host?link.Host(address,port):link.Join(address,port));deadline=Time.unscaledTime+90;
             if(rounds>1)deadline=Time.unscaledTime+170;
+            if(turns>0)deadline=Time.unscaledTime+90+turns*9;
             Debug.Log("CC_NET_AUTOSTART role="+(host?"host":"client")+" smoke="+enabledSmoke+" started="+started);
         }
         void Update()
@@ -89,6 +94,7 @@ namespace CoreClash.Testing
                 return;
             }
             if(app.IsSetup)return;
+            if(turns>0){PlayTurns(state);return;}
             if(room.round!=round)
             {
                 // A new match of the session: the checks start again, from what the counters show now.
@@ -115,6 +121,27 @@ namespace CoreClash.Testing
             // The forged and the repeated message get no answer the guest counts (their results are stale by
             // design since W11); that the host refused both is checked on the host's side (rejected=2).
             if(!host&&geometryReady&&sent&&spoofSent&&duplicateSent&&link.AcceptedLocalIntents>=baseLocal+1&&link.ReceivedSnapshots>=2&&state.actionSerial>=2){if(options.ContainsKey("momentum"))Debug.Log("CC_NET_MOMENTUM_STATE role=client bumpers="+state.structures.Count);Debug.Log("CC_NET_SMOKE_"+(rounds>1?"MATCH":"PASS")+" role=client round="+round+" snapshots="+link.ReceivedSnapshots+" revision="+link.LastAppliedRevision+" actionSerial="+state.actionSerial+" events="+link.LastReceivedEvents+" rejected="+link.RejectedLocalIntents);if(rounds>1){stage=1;stageAt=Time.unscaledTime;}else passed=true;}
+        }
+        void PlayTurns(GameState state)
+        {
+            if(state.phase==MatchPhase.Over||state.turnNumber>turns)
+            {
+                passed=true;
+                Debug.Log("CC_NET_SMOKE_PASS role="+(host?"host":"client")+" turns="+state.turnNumber+" balls="+state.balls.Count+" living="+state.balls.Count(b=>!b.dead)+" snapshots="+link.ReceivedSnapshots+" rejected="+link.RejectedLocalIntents);
+                return;
+            }
+            if(!link.IsConnected||state.phase!=MatchPhase.Aiming||state.turn!=link.LocalOwner||Time.unscaledTime<nextShot)return;
+            nextShot=Time.unscaledTime+1.2f;
+            // A special ball may be refused (the opening's extra shot takes a Standard ball only): then a Standard one.
+            if(link.RejectedLocalIntents>seenRejected){seenRejected=link.RejectedLocalIntents;plainNext=true;}
+            var stock=state.players[link.LocalOwner].stock.Where(entry=>entry.remaining>0).ToArray();
+            string type=plainNext||stock.Length==0?"normal":stock[(state.turnNumber*7+link.LocalOwner)%stock.Length].id;
+            float spread=((state.turnNumber*37)%9-4)*.18f;
+            var shot=new PlayerCommand{owner=link.LocalOwner,turnNumber=state.turnNumber,sequence=++playSequence,kind=CommandKind.Spawn,ballType=type,dx=Mathf.Sin(spread),dy=(host?-1:1)*Mathf.Cos(spread),power=380+(state.turnNumber*53)%200};
+            bool taken=link.Submit(shot,out var why);
+            if(!taken&&host&&type!="normal"){shot.ballType="normal";shot.sequence=++playSequence;taken=link.Submit(shot,out why);}
+            plainNext=false;
+            Debug.Log("CC_NET_SMOKE_SHOT role="+(host?"host":"client")+" turn="+state.turnNumber+" ball="+shot.ballType+" taken="+taken);
         }
         // "--cc-network-rounds 2", after the two shots of a match. Stage 1: the match is on; the host
         // waits for the board to settle and ends it (the host's state is the match - the guest sees

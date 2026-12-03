@@ -27,7 +27,7 @@ namespace CoreClash.Presentation
             var state=Simulation.State;if(state.phase==MatchPhase.Aiming)selected=BallSelection.ForTurn(Simulation,selected);
             int displayOwner=LocalDeckContent.DisplayOwner(state.turn,LocalSeat);
             int visualOwner=displayOwner>=0?displayOwner:state.turn;
-            var remoteVisual=NetworkLink!=null&&!NetworkLink.IsAuthority&&NetworkLink.IsConnected?remoteBallSmoother:null;
+            var remoteVisual=NetworkLink!=null&&!NetworkLink.IsAuthority&&NetworkLink.IsConnected?remoteMotion:null;
             BoardView.Render(board,Simulation,gesture,Catalog.Ball(selected),feedback,remoteVisual,ViewOwner,gesture.Active?replayId:0);
             if(layout.CompactLandscape){RenderCompactLandscape();RenderResult();return;}
             if(layout.PhonePortrait){RenderPhoneTray();RenderResult();return;}

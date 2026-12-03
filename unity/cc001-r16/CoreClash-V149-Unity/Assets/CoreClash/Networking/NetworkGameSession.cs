@@ -38,6 +38,52 @@ namespace CoreClash.Networking
             return MovingSeconds; // 20 Hz when compressed packet is small
         }
     }
+    // What the host sends, and when (W24, 2026-12-03, owner: "make it so there are no lags").
+    // Measured on real matches: the whole state is about 60 KB of text, 4-12 KB packed, and it went
+    // out 20 times a second while balls rolled - 150-240 KB a second through the relay, and a
+    // collection of garbage for every packet on both computers. Now:
+    //   balls rolling  a frame of motion (MotionWire: places and speeds, a few hundred bytes) 30
+    //                  times a second; the whole state only when something other than places has
+    //                  changed - an event, the turn, the phase, a ball or a field more or less - at
+    //                  most ten times a second, and once a second whatever happens
+    //   at rest        the whole state when it changed, and every two seconds
+    // The host's state stays the only truth; this is only how often it is told.
+    public sealed class NetworkSendPlan
+    {
+        public const float MotionSeconds=1f/30,ChangeSeconds=.1f,MovingBeat=1f,IdleBeat=2f;
+        int eventSerial,actionSerial,turn,turnNumber,balls,zones,structures;
+        MatchPhase phase;
+        float lastFull,lastMotion,minGap=ChangeSeconds;
+        bool force=true;
+        // The next call sends the whole state (a guest has just come, a shot was accepted).
+        public void Force(){force=true;}
+        public void Reset(){force=true;minGap=ChangeSeconds;lastFull=lastMotion=0;}
+        // A new shot, the end of one, the next turn: told at once. What happens while balls roll
+        // (an event, a ball or a field more or less): told at the plan's pace.
+        bool Turned(GameState s)=>s.actionSerial!=actionSerial||s.turn!=turn||s.turnNumber!=turnNumber||s.phase!=phase;
+        bool Happened(GameState s)=>s.eventSerial!=eventSerial||s.balls.Count!=balls||s.zones.Count!=zones||s.structures.Count!=structures;
+        public bool FullDue(GameState s,float now)
+        {
+            if(s?.balls==null||s.zones==null||s.structures==null)return false;
+            float since=now-lastFull;
+            if(force||since<0)return true;
+            if(Turned(s))return true;
+            bool moving=s.phase==MatchPhase.Moving;
+            if(Happened(s))return !moving||since>=minGap;
+            return since>=(moving?MovingBeat:IdleBeat);
+        }
+        public void FullSent(GameState s,float now,int packedBytes)
+        {
+            eventSerial=s.eventSerial;actionSerial=s.actionSerial;turn=s.turn;turnNumber=s.turnNumber;phase=s.phase;
+            balls=s.balls.Count;zones=s.zones.Count;structures=s.structures.Count;
+            // A large state is told less often, as before (NetworkSnapshotRate), never more often than ten a second.
+            minGap=Math.Max(ChangeSeconds,NetworkSnapshotRate.Interval(MatchPhase.Moving,packedBytes));
+            lastFull=lastMotion=now;force=false;
+        }
+        // A whole state carries the places too, so a frame of motion waits its turn after one.
+        public bool MotionDue(GameState s,float now)=>s!=null&&s.phase==MatchPhase.Moving&&(now<lastMotion||now-lastMotion>=MotionSeconds-.002f);
+        public void MotionSent(float now){lastMotion=now;}
+    }
     // Deterministic 1-Hz privacy-safe log rate-limit for host/client state traces.
     public static class NetworkSnapshotTrace
     {

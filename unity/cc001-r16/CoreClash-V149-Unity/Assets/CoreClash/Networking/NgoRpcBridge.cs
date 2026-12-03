@@ -33,6 +33,12 @@ namespace CoreClash.Networking
         {
             if(!IsServer&&context.Receive.SenderClientId==Unity.Netcode.NetworkManager.ServerClientId)session.ReceiveChunk(revision,index,count,payload);
         }
+        // W24: a frame of motion - where the balls are and how fast they go (MotionWire).
+        [Rpc(SendTo.NotServer,InvokePermission=RpcInvokePermission.Server)]
+        public void MotionRpc(byte[] payload,RpcParams context=default)
+        {
+            if(!IsServer&&context.Receive.SenderClientId==Unity.Netcode.NetworkManager.ServerClientId)session.ReceiveMotion(payload);
+        }
         [Rpc(SendTo.NotServer,InvokePermission=RpcInvokePermission.Server)]
         public void IntentResultRpc(int sequence,bool accepted,string reason,RpcParams context=default)
         {

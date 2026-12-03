@@ -265,7 +265,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkManager
   NetworkManagerExpanded: 0
   NetworkConfig:
-    ProtocolVersion: 150
+    ProtocolVersion: 151
     NetworkTransport: {fileID: 495525596}
     PlayerPrefab: {fileID: 0}
     Prefabs:
