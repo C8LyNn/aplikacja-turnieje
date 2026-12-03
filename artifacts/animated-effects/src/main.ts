@@ -1804,7 +1804,13 @@ if (AE_DIAGNOSTIC_ENABLE_PACK09_UI_POLISH) {
   installPack09UiPolish();
 }
 
-console.warn(
-  "[AE diagnostic] Pack 18 isolation active: " +
-  "Pack06Polish02, Pack08UiQa, Pack09Customization and Pack09UiPolish are disabled.",
-);
+{
+  // Name only the modules that are really off (the old text listed all four while three were on).
+  const disabled = Object.entries({
+    Pack06Polish02: AE_DIAGNOSTIC_ENABLE_PACK06_POLISH02,
+    Pack08UiQa: AE_DIAGNOSTIC_ENABLE_PACK08_UI_QA,
+    Pack09Customization: AE_DIAGNOSTIC_ENABLE_PACK09_CUSTOMIZATION,
+    Pack09UiPolish: AE_DIAGNOSTIC_ENABLE_PACK09_UI_POLISH,
+  }).filter(([, enabled]) => !enabled).map(([name]) => name);
+  if (disabled.length) console.info(`[AE diagnostic] disabled editor modules: ${disabled.join(", ")}.`);
+}
