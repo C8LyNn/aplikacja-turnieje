@@ -272,6 +272,54 @@ public static partial class Program
             False(RemoteSnapshotEvents.IsFreshRevision(4,4));False(RemoteSnapshotEvents.IsFreshRevision(4,3));False(RemoteSnapshotEvents.IsFreshRevision(4,0));False(RemoteSnapshotEvents.IsFreshRevision(4,-1));
         });
 
+        Test("W24 network: everything a player is told about the connection is in plain words and in the game's language",()=>{
+            string Read(string path)=>File.ReadAllText(Path.Combine(projectRoot,path));
+            string session=Read("Assets/CoreClash/Networking/NgoGameSession.cs"),internet=Read("Assets/CoreClash/Networking/NgoInternetSession.cs"),panel=Read("Assets/CoreClash/Networking/NgoLanLobby.cs");
+            // Every status and failure the session can give, as written in its source.
+            var told=new List<string>{OnlineServiceError.Full,OnlineServiceError.InvalidCode};
+            foreach(string source in new[]{session,internet})
+            {
+                foreach(System.Text.RegularExpressions.Match call in System.Text.RegularExpressions.Regex.Matches(source,@"(?:SetStatus|FailConnection|InternetStatus|InternetFailure|InternetSetupException)\(([^;]*)\);"))
+                    foreach(System.Text.RegularExpressions.Match text in System.Text.RegularExpressions.Regex.Matches(call.Groups[1].Value,"\"([^\"]+)\""))told.Add(text.Groups[1].Value);
+                foreach(System.Text.RegularExpressions.Match text in System.Text.RegularExpressions.Regex.Matches(source,"(?:string status=|string message=[^;]*?|const string FullRoomReason=|return )\"([^\"]{20,})\""))told.Add(text.Groups[1].Value);
+                foreach(System.Text.RegularExpressions.Match text in System.Text.RegularExpressions.Regex.Matches(source,"string message=[^;]*:\"([^\"]{20,})\";"))told.Add(text.Groups[1].Value);
+            }
+            // (A piece that follows a number in a joined status - " · waiting for P2" - is not a status of its own.)
+            told=told.Where(text=>!text.StartsWith(" ")).Distinct().ToList();
+            True(told.Count>=30,"statuses found in the source: "+told.Count);
+            True(told.Contains("Connection to the host was lost. You can join again or play locally.")&&told.Contains("Could not join the game. Check that the host is still running and try again.")&&told.Contains("HOST P1 · P2 connected · authoritative"));
+            bool polish=Lang.Polish;
+            try
+            {
+                foreach(string status in told)
+                {
+                    True(NetworkText.Known(status),"no player wording for: "+status);
+                    foreach(bool language in new[]{false,true})
+                    {
+                        Lang.Polish=language;string shown=NetworkText.Show(status);
+                        True(shown.Length>0);
+                        foreach(string jargon in new[]{"P2","P1","HOST","authoritative","intent","adapter","Relay","WebSocket","Unity","LAN"})False(shown.Contains(jargon));
+                    }
+                    // Polish is Polish: never the English sentence again.
+                    Lang.Polish=false;string english=NetworkText.Show(status);Lang.Polish=true;
+                    True(NetworkText.Show(status)!=english,"not translated: "+status);
+                }
+                Lang.Polish=true;
+                Eq("Twoja gra jest otwarta. Czekam na Gracza 2…",NetworkText.Show("HOST P1 · WebSocket :7777 · waiting for P2"));
+                True(NetworkText.Show("Connection to the host was lost. You can join again or play locally.").Contains("mecz na ciebie czeka"));
+                True(NetworkText.Show("Host rejected intent: Invalid or duplicate intent.").StartsWith("Gospodarz nie przyjął"));
+                // Something the table does not know is shown as it is, never hidden.
+                Eq("Something new.",NetworkText.Show("Something new."));Eq("",NetworkText.Show(null));Eq("",NetworkText.Show(""));
+            }
+            finally{Lang.Polish=polish;}
+            // The panel prints the player's wording, not the session's own.
+            True(panel.Contains("notice=NetworkText.Show(message);"));
+            Eq(2,panel.Split(new[]{"NetworkText.Show(link.Status)"},StringSplitOptions.None).Length-1);
+            False(panel.Contains("\" / 2 players\":link.Status"));
+            // Nor does the list of games count its players in English only.
+            False(panel.Contains("+\" / 2 players\","));Eq(2,panel.Split(new[]{"Lang.T(\" / 2 players\",\" / 2 graczy\")"},StringSplitOptions.None).Length-1);
+        });
+
         Test("W24 network: the game sends by the plan, the guest shows by the host's clock (source)",()=>{
             string Read(string path)=>File.ReadAllText(Path.Combine(projectRoot,path));
             string session=Read("Assets/CoreClash/Networking/NgoGameSession.cs"),bridge=Read("Assets/CoreClash/Networking/NgoRpcBridge.cs");

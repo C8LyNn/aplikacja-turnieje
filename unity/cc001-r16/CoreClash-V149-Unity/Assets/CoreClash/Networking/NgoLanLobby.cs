@@ -54,7 +54,7 @@ namespace CoreClash.Networking
         {
             if(link!=null&&link.NeedsRecovery&&link.CanStart){
                 string message=link.FailureMessage;bool hosting=link.Hosting;internetMode=link.UsingInternet;
-                app.ReturnToSetup();open=true;joinTab=!hosting;advanced=false;scroll=Vector2.zero;notice=message;
+                app.ReturnToSetup();open=true;joinTab=!hosting;advanced=false;scroll=Vector2.zero;notice=NetworkText.Show(message);
                 Debug.Log("CC_LAN_CONNECTION_RECOVERED setup="+app.IsSetup+" mode="+(hosting?"create":"join"));
             }
             if(open&&UnityEngine.Input.GetKeyDown(KeyCode.Escape))open=false;
@@ -184,7 +184,7 @@ namespace CoreClash.Networking
                 foreach(var room in rooms){
                     Draw.Surface(new Rect(0,y,width,64),Draw.PanelLight);
                     Draw.Text(new Rect(10,y+6,width-105,27),room.Name,15,Theme.Text,TextAnchor.MiddleLeft,true);
-                    Draw.Text(new Rect(10,y+35,width-105,20),room.PlayerCount+" / 2 players",11,Draw.Muted);
+                    Draw.Text(new Rect(10,y+35,width-105,20),room.PlayerCount+Lang.T(" / 2 players"," / 2 graczy"),11,Draw.Muted);
                     if(Draw.Button(new Rect(width-88,y+10,80,44),room.PlayerCount<2?Lang.T("JOIN","DOŁĄCZ"):Lang.T("FULL","PEŁNA"),Draw.Pink,false,app.IsSetup&&link.CanStart&&room.PlayerCount<2))JoinGame(room.Host,room.Port);
                     y+=72;
                 }
@@ -203,7 +203,7 @@ namespace CoreClash.Networking
             bool hosting=link.Hosting,online=link.UsingInternet;
             bool listening=manager!=null&&manager.IsListening;
             Draw.Text(new Rect(0,0,width,61),hosting?(link.IsConnected?Lang.T("PLAYER 2 CONNECTED","GRACZ 2 POŁĄCZONY"):listening?Lang.T("WAITING FOR PLAYER 2","CZEKAM NA GRACZA 2"):Lang.T("PREPARING YOUR GAME…","PRZYGOTOWUJĘ GRĘ…")):(link.IsConnected?Lang.T("CONNECTED AS PLAYER 2","POŁĄCZONO JAKO GRACZ 2"):Lang.T("CONNECTING TO GAME…","ŁĄCZĘ Z GRĄ…")),19,hosting?Draw.Cyan:Draw.Pink,TextAnchor.MiddleLeft,true);
-            Draw.Text(new Rect(0,70,width,70),online?link.Status:hosting?roomName+"  ·  "+link.LobbyPlayerCount+" / 2 players":link.Status,14,Theme.Text);
+            Draw.Text(new Rect(0,70,width,70),online?NetworkText.Show(link.Status):hosting?roomName+"  ·  "+link.LobbyPlayerCount+Lang.T(" / 2 players"," / 2 graczy"):NetworkText.Show(link.Status),14,Theme.Text);
             float bottom=155;
             if(hosting&&listening){
                 if(online){

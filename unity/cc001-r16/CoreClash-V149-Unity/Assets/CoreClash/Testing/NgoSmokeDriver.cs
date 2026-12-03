@@ -29,6 +29,10 @@ namespace CoreClash.Testing
         // a drag on the board - so what the game itself does when a shot is released is exercised too
         // (a guest: the flash at once, no second drag while the shot is on its way).
         bool gestures,dragging;int pointerId=700,released;
+        // "--cc-network-kick N" (host): at turn N the host ends the guest's connection once - for the
+        // guest a link that broke in the middle of a match. "--cc-network-rejoin" (guest): after such a
+        // loss, once the game is back on its first screen, the guest joins the same game again.
+        int kickTurn,rejoins;bool kicked,rejoin,wasInMatch;float rejoinAt=-1;
         System.Collections.IEnumerator Drag(float aim)
         {
             dragging=true;
@@ -85,7 +89,8 @@ namespace CoreClash.Testing
             if(options.TryGetValue("deck",out var deckValue))app.SelectDeck(0,deckValue);
             if(options.TryGetValue("rounds",out var roundsValue)&&int.TryParse(roundsValue,out var wanted))rounds=Mathf.Clamp(wanted,1,2);
             if(options.TryGetValue("turns",out var turnsValue)&&int.TryParse(turnsValue,out var wantedTurns))turns=Mathf.Clamp(wantedTurns,0,60);
-            gestures=options.ContainsKey("gestures");
+            gestures=options.ContainsKey("gestures");rejoin=options.ContainsKey("rejoin");
+            if(options.TryGetValue("kick",out var kickValue)&&int.TryParse(kickValue,out var kickAt))kickTurn=Mathf.Max(0,kickAt);
             if(options.TryGetValue("shots",out var shotsValue)&&System.IO.Path.IsPathRooted(shotsValue)){shots=shotsValue;System.IO.Directory.CreateDirectory(shots);}
             if(options.TryGetValue("address",out var addressValue))address=addressValue;
             if(options.TryGetValue("port",out var portValue)&&ushort.TryParse(portValue,out var number))port=number;
@@ -102,6 +107,21 @@ namespace CoreClash.Testing
             if(!started||!enabledSmoke||passed)return;
             if(host&&!printedInternetCode&&link.UsingInternet&&OnlineJoinAddress.TryParse(link.Internet?.Code,out var code)){printedInternetCode=true;Debug.Log("CC_NET_INTERNET_SMOKE_CODE "+code);}
             if(Time.unscaledTime>deadline){passed=true;Debug.LogError("CC_NET_SMOKE_FAIL timeout role="+(host?"host":"client")+" status="+link.Status);return;}
+            // The guest lost the host in the middle of a match: back on the first screen it joins again.
+            if(rejoin&&!host&&wasInMatch&&!link.IsConnected&&!link.NeedsRecovery&&link.CanStart&&app.IsSetup)
+            {
+                if(rejoinAt<0)rejoinAt=Time.unscaledTime+2f;
+                // What the player sees after the loss: the first screen with the way back open.
+                if(shots.Length>0&&Time.unscaledTime>=rejoinAt-1f)Picture("lost-"+(rejoins+1));
+                if(Time.unscaledTime>=rejoinAt)
+                {
+                    // Over the Internet the way back is the same game code.
+                    rejoinAt=-1;wasInMatch=false;rejoins++;
+                    bool again=options.ContainsKey("internet")?link.Internet.Join(options.TryGetValue("code",out var again_code)?again_code:""):link.Join(address,port);
+                    Debug.Log("CC_NET_SMOKE_REJOIN started="+again+" count="+rejoins+" internet="+options.ContainsKey("internet"));
+                }
+                return;
+            }
             var state=app.Simulation.State;
             var room=link.Lobby;
             // A guest has no room until the host has answered.
@@ -119,7 +139,7 @@ namespace CoreClash.Testing
                 return;
             }
             if(app.IsSetup)return;
-            if(turns>0){PlayTurns(state);return;}
+            if(turns>0){wasInMatch=true;PlayTurns(state);return;}
             if(room.round!=round)
             {
                 // A new match of the session: the checks start again, from what the counters show now.
@@ -152,8 +172,13 @@ namespace CoreClash.Testing
             if(state.phase==MatchPhase.Over||state.turnNumber>turns)
             {
                 passed=true;
-                Debug.Log("CC_NET_SMOKE_PASS role="+(host?"host":"client")+" turns="+state.turnNumber+" balls="+state.balls.Count+" living="+state.balls.Count(b=>!b.dead)+" snapshots="+link.ReceivedSnapshots+" rejected="+link.RejectedLocalIntents);
+                Debug.Log("CC_NET_SMOKE_PASS role="+(host?"host":"client")+" turns="+state.turnNumber+" balls="+state.balls.Count+" living="+state.balls.Count(b=>!b.dead)+" snapshots="+link.ReceivedSnapshots+" rejected="+link.RejectedLocalIntents+" rejoins="+rejoins);
                 return;
+            }
+            if(host&&kickTurn>0&&!kicked&&state.turnNumber>=kickTurn&&state.phase==MatchPhase.Aiming&&link.IsConnected)
+            {
+                kicked=true;bool dropped=link.DropGuestForTest();nextShot=Time.unscaledTime+1.2f;
+                Debug.Log("CC_NET_SMOKE_KICK turn="+state.turnNumber+" dropped="+dropped);return;
             }
             if(!link.IsConnected||state.phase!=MatchPhase.Aiming||state.turn!=link.LocalOwner||Time.unscaledTime<nextShot)return;
             nextShot=Time.unscaledTime+1.2f;

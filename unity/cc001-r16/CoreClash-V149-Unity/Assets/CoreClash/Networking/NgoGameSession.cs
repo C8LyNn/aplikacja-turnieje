@@ -166,6 +166,13 @@ namespace CoreClash.Networking
             intentionalDisconnect=true;connectDeadline=0;pendingIntent=false;
             if(manager!=null&&manager.IsListening&&!manager.ShutdownInProgress)manager.Shutdown();
         }
+        // Test only (the network smoke's "--cc-network-kick"): the host ends the guest's connection, which
+        // the guest meets exactly as a link that broke.
+        internal bool DropGuestForTest()
+        {
+            if(!IsAuthority||!seat.Connected.HasValue)return false;
+            manager.DisconnectClient(seat.Connected.Value);return true;
+        }
         void TransportFailed(){if(!intentionalDisconnect)FailConnection(internetMode?"The Internet connection stopped. Check your connection, then create or join a game again.":"The local network connection stopped. Create or join a game again.");}
         void Approve(NetworkManager.ConnectionApprovalRequest request,NetworkManager.ConnectionApprovalResponse response)
         {
