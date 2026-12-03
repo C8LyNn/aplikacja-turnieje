@@ -300,6 +300,20 @@ function getColorizeFilter(
   `;
 }
 
+/**
+ * Only the filter parts that change something, else "none": an identity filter (blur 0, brightness 1, hue 0)
+ * still makes the browser draw the whole layer off screen every frame. Same rule as the exported widget.
+ */
+export function layerFilter(settings: EffectSettings): string {
+  const parts = [
+    getColorizeFilter(settings).replace(/\s+/g, " ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").trim(),
+    settings.blur ? `blur(${settings.blur}px)` : "",
+    settings.brightness !== 100 ? `brightness(${settings.brightness / 100})` : "",
+    settings.hue ? `hue-rotate(${settings.hue}deg)` : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" ") : "none";
+}
+
 function applyLayerSettings(
   layer: HTMLElement,
   settings: EffectSettings,
@@ -322,20 +336,7 @@ function applyLayerSettings(
     )
   `;
 
-  layer.style.filter = `
-    ${getColorizeFilter(
-      settings,
-    )}
-    blur(
-      ${settings.blur}px
-    )
-    brightness(
-      ${settings.brightness / 100}
-    )
-    hue-rotate(
-      ${settings.hue}deg
-    )
-  `;
+  layer.style.filter = layerFilter(settings);
 
   layer.style.mixBlendMode =
     settings.blendMode;
