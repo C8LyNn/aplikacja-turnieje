@@ -56,7 +56,7 @@ namespace CoreClash.Presentation
         readonly RemoteMotion remoteMotion=new RemoteMotion();
         readonly Queue<GameState> remoteStates=new Queue<GameState>();
         float remoteTraceAt;
-        void ResetRemote(){remoteMotion.Reset();remoteStates.Clear();}
+        void ResetRemote(){remoteMotion.Reset();remoteStates.Clear();guestShotAt=-1f;BoardView.ShotOnItsWay=-1;}
         void ApplyRemote(GameState state)
         {
             Simulation.State=state;setup=false;inLobby=remoteMatchPending=false;
@@ -64,6 +64,7 @@ namespace CoreClash.Presentation
         }
         void ShowRemote()
         {
+            BoardView.ShotOnItsWay=GuestShotOnItsWay?NetworkLink.LocalOwner:-1;
             float moment=remoteMotion.Advance(Time.unscaledTime);
             while(remoteStates.Count>0&&(remoteStates.Peek().time<=moment||remoteStates.Count>16))ApplyRemote(remoteStates.Dequeue());
             if(Time.unscaledTime-remoteTraceAt>=5f){remoteTraceAt=Time.unscaledTime;Debug.Log("CC_NET_SHOWN delayMs="+(int)(remoteMotion.Delay*1000)+" samples="+remoteMotion.Samples+" aheadFrames="+remoteMotion.AheadFrames+" waiting="+remoteStates.Count);}
@@ -90,7 +91,12 @@ namespace CoreClash.Presentation
         List<string> custom=new List<string>();
         DeckDefinition[] decks;
         int ViewOwner=>NetworkLink!=null?NetworkLink.LocalOwner:0;
-        bool CanChoose=>Simulation.State.phase==MatchPhase.Aiming&&!AiTurn&&(NetworkLink==null||(NetworkLink.IsConnected&&Simulation.State.turn==NetworkLink.LocalOwner));
+        bool CanChoose=>Simulation.State.phase==MatchPhase.Aiming&&!AiTurn&&!GuestShotOnItsWay&&(NetworkLink==null||(NetworkLink.IsConnected&&Simulation.State.turn==NetworkLink.LocalOwner));
+        // A guest's shot has been sent and the host's answer is not shown yet: nothing more to choose
+        // (a second drag used to end in "this shot could not be played"). Lifted after a second and a
+        // half in any case - the host may have refused the shot.
+        float guestShotAt=-1f;int guestShotAction;
+        bool GuestShotOnItsWay=>guestShotAt>=0&&NetworkLink!=null&&!NetworkLink.IsAuthority&&Simulation.State.actionSerial==guestShotAction&&Time.unscaledTime-guestShotAt<1.5f;
         void Awake(){Initialize();}
         public void Initialize()
         {
@@ -223,7 +229,17 @@ namespace CoreClash.Presentation
             if(p.up&&gesture.Release(p.id,Simulation.State.turn,Simulation.State.turnNumber,selected,replayId,out var command)){
                 command.sequence=++sequence;BeforeLocalShot?.Invoke(Simulation,command);bool accepted=NetworkLink!=null?NetworkLink.Submit(command,out notice):session.Submit(command.owner,command,out notice);
                 if(!accepted){Debug.LogWarning("Intent rejected: "+notice);notice=Lang.T("This shot could not be played. Try again.","Tego strzału nie dało się wykonać. Spróbuj ponownie.");}
-                else{notice="";Debug.Log("CORE_CLASH_LAUNCH owner="+command.owner+" type="+command.ballType);}
+                else
+                {
+                    notice="";Debug.Log("CORE_CLASH_LAUNCH owner="+command.owner+" type="+command.ballType);
+                    if(NetworkLink!=null&&!NetworkLink.IsAuthority)
+                    {
+                        // The game answers the guest at once: a flash where the ball leaves from.
+                        guestShotAt=Time.unscaledTime;guestShotAction=Simulation.State.actionSerial;
+                        var from=command.kind==CommandKind.Spawn?null:Simulation.State.balls.FirstOrDefault(b=>b.id==command.ballId&&!b.dead);
+                        Fx.Launch(from?.x??270,from?.y??(command.owner==0?853:47),command.owner,Time.unscaledTime);
+                    }
+                }
             }
         }
         public void SelectDeck(int owner,string id){if(owner<0||owner>1)return;var deck=Catalog.Deck(id);if(deck!=null)chosen[owner]=deck;}
@@ -280,6 +296,13 @@ namespace CoreClash.Presentation
                 remoteMotion.Observe(state,Time.unscaledTime,instantBallIds);
                 // The first state of a match is shown at once; the ones after it each at its moment (ShowRemote).
                 if(remoteMatchPending||!receivedRemoteState||setup){remoteStates.Clear();ApplyRemote(state);}
+                // So is the state that begins a shot while nothing is rolling here: the shot is seen
+                // the frame it arrives (RemoteMotion.StartAt), not one delay later.
+                else if(state.phase==MatchPhase.Moving&&Simulation.State.phase!=MatchPhase.Moving&&state.actionSerial!=Simulation.State.actionSerial&&remoteStates.All(waiting=>waiting.phase!=MatchPhase.Moving))
+                {
+                    while(remoteStates.Count>0)ApplyRemote(remoteStates.Dequeue());
+                    ApplyRemote(state);remoteMotion.StartAt(state.time);
+                }
                 else remoteStates.Enqueue(state);
             }
         }

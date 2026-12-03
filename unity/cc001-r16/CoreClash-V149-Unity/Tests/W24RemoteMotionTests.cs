@@ -91,6 +91,38 @@ public static partial class Program
             True(moved.Max()<8f,"fastest frame "+moved.Max().ToString("0.00")+" px (5 is even)");
         });
 
+        Test("W24 remote motion: the start of a shot is shown the frame it arrives, and the usual delay comes back without the ball standing or going back",()=>{
+            // At rest the host tells its state now and then. Then a shot begins on the host; its first state is 60 ms on the way.
+            var motion=new RemoteMotion();
+            for(int k=0;k<8;k++){float t=k*.5f;motion.Observe(RmState(t,100,200),t+.06f);motion.Advance(t+.06f);}
+            float start=3.8f,arrive=start+.06f;
+            motion.Advance(arrive-.016f);
+            float before=motion.Shown;
+            motion.Observe(RmState(start,100,200,300,0),arrive);
+            motion.StartAt(start);
+            Near(start,motion.Shown,.0001f);True(motion.Shown>=before);
+            // An older moment never takes the shown one back.
+            motion.StartAt(start-1);Near(start,motion.Shown,.0001f);
+            // From here: 30 samples a second, 60 frames a second, the ball rolling at 300 px a second (5 px a frame).
+            // (The game moves the shown moment on in the same frame, as in every frame.)
+            motion.Advance(arrive);True(motion.TryGetPosition(12,out var lastX,out _));True(lastX>100&&lastX<106,"drawn at "+lastX+" in the frame the shot arrived");
+            var moved=new List<float>();float lastShown=motion.Shown;int next=1;
+            for(int frame=1;frame<=180;frame++)
+            {
+                float now=arrive+frame/60f;
+                while(start+next/30f+.06f<=now){float t=start+next/30f;motion.Observe(RmFrame(t,100+300*(t-start),200,300,0),now);next++;}
+                float shown=motion.Advance(now);True(shown>=lastShown,"the shown moment went back");lastShown=shown;
+                True(motion.TryGetPosition(12,out var x,out _));moved.Add(x-lastX);lastX=x;
+            }
+            // It rolls from the first frame - at most 15% slower than the pace while the delay comes back, never faster than it.
+            True(moved.Min()>4f,"slowest frame "+moved.Min().ToString("0.00")+" px (5 is the pace)");
+            True(moved.Max()<5.6f,"fastest frame "+moved.Max().ToString("0.00")+" px (5 is the pace)");
+            True(moved.Take(6).All(step=>step<4.9f),"the first frames are not the slower ones");
+            // Three seconds on, the shown moment is a delay behind the newest sample again.
+            float behind=start+(next-1)/30f-motion.Shown;
+            True(behind>.03f&&behind<.12f,"behind the newest sample by "+behind.ToString("0.000")+" s");
+        });
+
         Test("W24 remote motion: a ball a rule moved at once is never drawn between the two places",()=>{
             var motion=new RemoteMotion();
             motion.Observe(RmState(1.0f,100,100),1.0f);
@@ -252,6 +284,14 @@ public static partial class Program
             True(app.Contains("else ShowRemote();"));True(app.Contains("else remoteStates.Enqueue(state);"));True(app.Contains("remoteMotion.Observe(frame,Time.unscaledTime);"));
             True(board.Contains("remoteVisual.TryGetPosition(ball.id,out var px,out var py)"));
             False(app.Contains("RemoteBallSmoother"));False(board.Contains("RemoteBallSmoother"));
+            // The start of a shot does not wait; the guest's own shot is answered at once and cannot be sent twice.
+            True(app.Contains("ApplyRemote(state);remoteMotion.StartAt(state.time);"));
+            True(app.Contains("&&!GuestShotOnItsWay&&"));True(app.Contains("Fx.Launch("));
+            True(board.Contains("&& owner != ShotOnItsWay;"));
+            True(session.Contains("CC_NET_SHOT_SEEN ms="));
+            // A stall on either side must not end the connection: a larger packet queue, set before every start.
+            True(session.Contains("public const int PacketQueue=512;"));
+            Eq(3,session.Split(new[]{"transport.MaxPacketQueueSize=PacketQueue;"},StringSplitOptions.None).Length-1);
         });
     }
 }

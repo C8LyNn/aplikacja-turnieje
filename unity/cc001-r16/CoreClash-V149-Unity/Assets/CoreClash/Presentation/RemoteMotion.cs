@@ -22,6 +22,13 @@ namespace CoreClash.Presentation
     // If the samples run out, the ball rolls on by its last speed for a tenth of a second and then
     // the shown moment itself waits; when samples come again it goes on from there, a quarter
     // faster until it has caught up - the ball is never thrown ahead to make up for a late packet.
+    //
+    // The start of a shot is the one moment that does not wait (StartAt): the state that begins it
+    // is shown the frame it arrives, and the usual distance behind the host's clock is found again
+    // over the next second or two by running the shown moment at most 15% slower. A guest so sees
+    // its own shot one delay sooner - measured from sending it to the frame that shows it: 83 ms ->
+    // 9 ms on a perfect link, 433 ms -> 233 ms on a link late by 80 ms give or take 50 each way -
+    // and a shot is seen a touch slower at its very start instead of late.
     public sealed class RemoteMotion
     {
         public const float MinDelay=.07f,MaxDelay=.35f,MaxAhead=.1f,SnapGap=.4f,MaxJump=220f;
@@ -138,13 +145,22 @@ namespace CoreClash.Presentation
             if(!running||now<lastNow||Math.Abs(wanted-shown)>SnapGap){shown=wanted;running=true;}
             else
             {
-                float rate=1+Math.Max(-.25f,Math.Min(.25f,(wanted-shown)*2f));
+                // Up to a quarter faster to catch up; at most 15% slower to fall back (after StartAt).
+                float rate=1+Math.Max(-.15f,Math.Min(.25f,(wanted-shown)*2f));
                 // Never further than MaxAhead past the newest sample: there the shown moment waits.
                 float next=Math.Min(shown+(now-lastNow)*rate,At(size-1).time+MaxAhead);
                 if(next>shown)shown=next;
             }
             lastNow=now;
             return shown;
+        }
+
+        // A shot begins at this moment of the host's clock: the shown moment goes straight to it
+        // (never back). Advance then lets it fall back to the usual delay, a little slower than the clock.
+        public void StartAt(float time)
+        {
+            if(!Finite(time)||size==0)return;
+            if(!running||time>shown){shown=time;running=true;}
         }
 
         // Where a ball is at the shown moment. False: this ball is in no sample.

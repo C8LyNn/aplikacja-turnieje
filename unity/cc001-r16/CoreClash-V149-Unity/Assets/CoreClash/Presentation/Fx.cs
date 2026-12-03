@@ -106,6 +106,15 @@ namespace CoreClash.Presentation
         // ---------------------------------------------------------------- director
         // Call once per frame with the state being shown. Reads events past the cursor and
         // compares every ball with what it looked like on the previous call.
+        // A guest's own shot, the moment it is released (W24): a flash and a ring where the ball
+        // leaves from, so the game answers at once while the shot travels to the host and back.
+        public static void Launch(float x, float y, int owner, float now)
+        {
+            var color = Draw.Owner(owner);
+            Push(Shape.Flash, x, y, x, y, now, .18f, 34, color, 900001 + owner);
+            Push(Shape.Shock, x, y, x, y, now, .4f, 80, color, 900003 + owner);
+        }
+
         public static void Observe(GameSimulation simulation, float now)
         {
             Load();

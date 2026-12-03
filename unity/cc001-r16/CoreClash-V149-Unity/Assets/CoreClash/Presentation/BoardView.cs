@@ -71,6 +71,8 @@ namespace CoreClash.Presentation
         }
         static Texture2D stripes, dots;
         static readonly List<(BallRuntime ball,float x,float y,bool replay)> drawn=new List<(BallRuntime,float,float,bool)>();
+        // The player whose shot has been sent to the host and not yet answered (-1: nobody).
+        public static int ShotOnItsWay=-1;
         // Where the last drawn frame put a ball - on the host and on a guest alike (the motion log reads it).
         public static bool TryShown(int id,out Vector2 at){foreach(var item in drawn)if(item.ball.id==id){at=new Vector2(item.x,item.y);return true;}at=default;return false;}
         static readonly List<UiBox> wantedLabels=new List<UiBox>();
@@ -361,7 +363,8 @@ namespace CoreClash.Presentation
             float scale = board.width / 540;
             float y = owner == 0 ? 853 : 47;
             Color team = Draw.Owner(owner), deep = Theme.TeamDeep(owner);
-            bool active = state.turn == owner && state.phase == MatchPhase.Aiming;
+            // (A guest whose shot is on its way to the host is no longer asked to shoot.)
+            bool active = state.turn == owner && state.phase == MatchPhase.Aiming && owner != ShotOnItsWay;
             var center = Point(board, 270, y);
             // W24 (owner direction: what is drawn is what collides, and "this still has to be put
             // right"): the dome is the launch protection of the rules - the circle of 61 units round

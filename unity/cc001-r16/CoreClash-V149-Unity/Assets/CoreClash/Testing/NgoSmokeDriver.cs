@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CoreClash.Core;
+using CoreClash.Input;
 using CoreClash.Networking;
 using CoreClash.Presentation;
 using UnityEngine;
@@ -24,6 +25,29 @@ namespace CoreClash.Testing
         // "--cc-network-turns N": after the room both sides go on shooting - a ball from their deck
         // in a spread of directions - until turn N, so the match grows to the size of a real one.
         int turns,playSequence,seenRejected;float nextShot;bool plainNext;
+        // "--cc-network-gestures": in that long match the shots are made the way a player makes them -
+        // a drag on the board - so what the game itself does when a shot is released is exercised too
+        // (a guest: the flash at once, no second drag while the shot is on its way).
+        bool gestures,dragging;int pointerId=700,released;
+        System.Collections.IEnumerator Drag(float aim)
+        {
+            dragging=true;
+            Rect arena=app.ArenaRect;float scale=arena.width/540;
+            Vector2 from=new Vector2(arena.x+270*scale,Screen.height-(arena.y+853*scale)),to=new Vector2(arena.x+(270+aim)*scale,Screen.height-(arena.y+620*scale));
+            app.PresentationPointer(new PointerSample{id=pointerId,position=from,down=true,held=true});
+            for(int i=1;i<=10;i++){app.PresentationPointer(new PointerSample{id=pointerId,position=Vector2.Lerp(from,to,i/10f),held=true});yield return null;}
+            int before=app.Simulation.State.actionSerial;
+            app.PresentationPointer(new PointerSample{id=pointerId,position=to,up=true});pointerId++;released++;
+            // A second drag at once: on a guest it must do nothing while the first shot is on its way.
+            app.PresentationPointer(new PointerSample{id=pointerId,position=from,down=true,held=true});
+            app.PresentationPointer(new PointerSample{id=pointerId,position=to,held=true});
+            app.PresentationPointer(new PointerSample{id=pointerId,position=to,up=true});pointerId++;
+            Debug.Log("CC_NET_SMOKE_GESTURE role="+(host?"host":"client")+" released="+released+" shownAtOnce="+(app.Simulation.State.actionSerial!=before));
+            yield return null;yield return null;
+            // Two frames after the release: what a guest sees while its shot travels to the host.
+            if(!host&&released==2&&shots.Length>0)ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(shots,"guest-shot-released.png"));
+            dragging=false;
+        }
         string shots="";
         void Picture(string name)
         {
@@ -61,6 +85,7 @@ namespace CoreClash.Testing
             if(options.TryGetValue("deck",out var deckValue))app.SelectDeck(0,deckValue);
             if(options.TryGetValue("rounds",out var roundsValue)&&int.TryParse(roundsValue,out var wanted))rounds=Mathf.Clamp(wanted,1,2);
             if(options.TryGetValue("turns",out var turnsValue)&&int.TryParse(turnsValue,out var wantedTurns))turns=Mathf.Clamp(wantedTurns,0,60);
+            gestures=options.ContainsKey("gestures");
             if(options.TryGetValue("shots",out var shotsValue)&&System.IO.Path.IsPathRooted(shotsValue)){shots=shotsValue;System.IO.Directory.CreateDirectory(shots);}
             if(options.TryGetValue("address",out var addressValue))address=addressValue;
             if(options.TryGetValue("port",out var portValue)&&ushort.TryParse(portValue,out var number))port=number;
@@ -132,6 +157,7 @@ namespace CoreClash.Testing
             }
             if(!link.IsConnected||state.phase!=MatchPhase.Aiming||state.turn!=link.LocalOwner||Time.unscaledTime<nextShot)return;
             nextShot=Time.unscaledTime+1.2f;
+            if(gestures){if(!dragging)StartCoroutine(Drag(((state.turnNumber*37)%9-4)*30f));return;}
             // A special ball may be refused (the opening's extra shot takes a Standard ball only): then a Standard one.
             if(link.RejectedLocalIntents>seenRejected){seenRejected=link.RejectedLocalIntents;plainNext=true;}
             var stock=state.players[link.LocalOwner].stock.Where(entry=>entry.remaining>0).ToArray();

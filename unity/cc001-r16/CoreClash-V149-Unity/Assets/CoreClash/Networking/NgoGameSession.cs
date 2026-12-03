@@ -29,6 +29,9 @@ namespace CoreClash.Networking
         long sentFull,sentFullBytes,sentMotion,sentMotionBytes;
         float sentSince=-1f,lastSentTrace,lastFullAt;
         public int ReceivedMotionFrames {get;private set;}
+        // How long the guest waits to see its own shot: from sending it to the first frame that shows
+        // the new action (a trace for measuring; nothing depends on it).
+        float shotSentAt=-1f;int shotAction;
         int pendingSequence;
         long skippedSnapshotRevisions;
         string status="Choose Create Game or Join Game",lastError="";
@@ -56,13 +59,19 @@ namespace CoreClash.Networking
         internal bool HasFailed=>failed;
         public string FailureMessage=>lastError;
 
+        // Packets the transport keeps between two updates, each way (its default is 128). Once, in a
+        // test match with both copies drawing 240 frames a second and the host stalling for half a
+        // second, the guest's queue overflowed ("Receive queue is full") and the transport ended the
+        // connection: a stall must cost a moment, not the match. Set again before every start, so
+        // a scene authored earlier gets it too.
+        public const int PacketQueue=512;
         public static void ConfigureScene(GameObject appObject)
         {
             var nm=UnityEngine.Object.FindAnyObjectByType<NetworkManager>();
             if(nm==null)nm=new GameObject("Core Clash NGO NetworkManager").AddComponent<NetworkManager>();
             if(nm.NetworkConfig==null)nm.NetworkConfig=new NetworkConfig();
             var utp=nm.GetComponent<UnityTransport>();if(utp==null)utp=nm.gameObject.AddComponent<UnityTransport>();
-            utp.UseWebSockets=true;utp.MaxPayloadSize=4096;utp.MaxSendQueueSize=1024*1024;utp.SetConnectionData("127.0.0.1",7777,"0.0.0.0");
+            utp.UseWebSockets=true;utp.MaxPayloadSize=4096;utp.MaxSendQueueSize=1024*1024;utp.MaxPacketQueueSize=PacketQueue;utp.SetConnectionData("127.0.0.1",7777,"0.0.0.0");
             // 150: W24, a session starts in a room (MatchLobby). A game of an older build expects the match
             // at once, so the two refuse each other at the door instead of waiting for one another.
             // 151: frames of motion between whole states, and the state's text packed without a wrapper.
@@ -110,7 +119,7 @@ namespace CoreClash.Networking
             if(Application.platform==RuntimePlatform.WebGLPlayer||Application.platform==RuntimePlatform.Android){SetStatus("Create the game on Windows; this device can join as Player 2.");return false;}
             if(!LanEndpoint.TryNormalize(hostAddress,port,out hostAddress)){SetStatus("Use a valid host address and gameplay port.");return false;}
             if(!CanStart)return false;
-            ResetSession(true);transport.UseWebSockets=true;transport.UseEncryption=false;transport.SetConnectionData(true,hostAddress,port,hostAddress=="127.0.0.1"?"127.0.0.1":"0.0.0.0");
+            ResetSession(true);transport.UseWebSockets=true;transport.UseEncryption=false;transport.MaxPacketQueueSize=PacketQueue;transport.SetConnectionData(true,hostAddress,port,hostAddress=="127.0.0.1"?"127.0.0.1":"0.0.0.0");
             OpenRoom();app.BeginNetworkLobby(this);BindCallbacks();
             if(!manager.StartHost()){FailConnection("The game could not be created. Try Create Game again.");return false;}
             SetStatus("HOST P1 · WebSocket :"+port+" · waiting for P2");Debug.Log("CC_NET_HOST_READY port="+port);return true;
@@ -119,7 +128,7 @@ namespace CoreClash.Networking
         {
             if(!CanStart)return false;
             if(!LanEndpoint.TryNormalize(hostAddress,port,out hostAddress)){SetStatus("Use a valid host IP or paste an invitation.");return false;}
-            ResetSession(false);transport.UseWebSockets=true;transport.UseEncryption=false;transport.SetConnectionData(true,hostAddress.Trim(),port);
+            ResetSession(false);transport.UseWebSockets=true;transport.UseEncryption=false;transport.MaxPacketQueueSize=PacketQueue;transport.SetConnectionData(true,hostAddress.Trim(),port);
             OpenRoom();app.BeginNetworkLobby(this);BindCallbacks();SetStatus("Joining the game as Player 2…");connectDeadline=Time.unscaledTime+20;
             if(!manager.StartClient()){FailConnection("The connection could not start. Choose a game and try again.");return false;}return true;
         }
@@ -143,7 +152,7 @@ namespace CoreClash.Networking
             if(configuration.Role!=NetworkRole.Host&&configuration.Role!=NetworkRole.Client)return false;
             if(hosting&&(Application.platform==RuntimePlatform.WebGLPlayer||Application.platform==RuntimePlatform.Android))return false;
             ResetSession(hosting);internetMode=true;
-            transport.UseWebSockets=true;transport.UseEncryption=false;transport.SetRelayServerData(configuration.RelayServerData);
+            transport.UseWebSockets=true;transport.UseEncryption=false;transport.MaxPacketQueueSize=PacketQueue;transport.SetRelayServerData(configuration.RelayServerData);
             // MPS calls this handler instead of its default NGO handler. Prepare authority before the one NGO start.
             OpenRoom();app.BeginNetworkLobby(this);BindCallbacks();
             SetStatus(hosting?"HOST P1 · Internet Relay · waiting for P2":"Joining Internet Relay as Player 2…");
@@ -370,7 +379,11 @@ namespace CoreClash.Networking
             if(command.owner!=LocalOwner){reason="This connection cannot control the other player.";return false;}
             if(IsAuthority){bool accepted=authority.Submit(0,command,out reason);if(accepted){AcceptedLocalIntents++;plan.Force();Debug.Log("CC_NET_INTENT_ACCEPT owner=0 seq="+command.sequence);}return accepted;}
             if(pendingIntent){reason="Waiting for host acknowledgement.";return false;}
-            pendingIntent=true;pendingSequence=command.sequence;bridge.IntentRpc(JsonUtility.ToJson(command));reason="Intent sent to host.";return true;
+            pendingIntent=true;pendingSequence=command.sequence;
+            // (The test link of "--cc-network-lag" holds the guest's own messages back too.)
+            string intent=JsonUtility.ToJson(command);if(!Late(()=>bridge.IntentRpc(intent)))bridge.IntentRpc(intent);
+            shotSentAt=Time.unscaledTime;shotAction=app.Simulation.State.actionSerial;
+            reason="Intent sent to host.";return true;
         }
         public void ReceiveIntent(ulong sender,string json)
         {
@@ -391,7 +404,7 @@ namespace CoreClash.Networking
             }
             pendingIntent=false;pendingSequence=0;
             if(accepted){AcceptedLocalIntents++;SetStatus("P2 · host accepted intent "+sequence);}
-            else{RejectedLocalIntents++;SetStatus("Host rejected intent: "+reason);}
+            else{RejectedLocalIntents++;shotSentAt=-1f;SetStatus("Host rejected intent: "+reason);}
         }
         public void ReceiveChunk(int revision,int index,int count,byte[] payload)
         {
@@ -435,6 +448,12 @@ namespace CoreClash.Networking
         void LateUpdate()
         {
             while(lagged.Count>0&&lagged.Peek().at<=Time.unscaledTime){lagRunning=true;try{lagged.Dequeue().run();}finally{lagRunning=false;}}
+            if(shotSentAt>=0)
+            {
+                var seen=app.Simulation.State;
+                if(seen.actionSerial!=shotAction&&seen.phase==MatchPhase.Moving){Debug.Log("CC_NET_SHOT_SEEN ms="+(int)((Time.unscaledTime-shotSentAt)*1000));shotSentAt=-1f;}
+                else if(Time.unscaledTime-shotSentAt>5f)shotSentAt=-1f;
+            }
             if(recoveryPending){if(manager!=null&&manager.IsListening&&!manager.ShutdownInProgress)manager.Shutdown();return;}
             if(!hostRole&&!failed&&connectDeadline>0){if(IsConnected)connectDeadline=0;else if(Time.unscaledTime>=connectDeadline){FailConnection("The game did not respond. Check the invitation and try again.");return;}}
             if(IsAuthority)ExpirePendingSeat();
