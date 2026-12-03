@@ -9676,3 +9676,14 @@ body {
 .ae-wp-guide p { margin: 6px 0; color: #c9d3e6; }
 .ae-wp-guide code { padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.08); }
 @media (max-width: 860px) { .ae-wp-layout { grid-template-columns: 1fr; } .ae-wp-swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Library thumbnails: public/thumbs/<id>.webp from scripts/make-thumbnails.mjs, inside the preview button next to the name. */
+#effect-library > .ae-effect-card.ae-has-thumb > .ae-effect-card-preview { display: flex !important; align-items: center; gap: 9px; min-width: 0; }
+#effect-library .ae-effect-thumb {
+  flex: 0 0 auto; width: 72px; height: 40.5px; border-radius: 6px; object-fit: cover; display: block;
+  background: #0b0f17; outline: 1px solid rgba(255, 255, 255, .09); outline-offset: -1px;
+  transition: transform .15s ease, outline-color .15s ease;
+}
+#effect-library > .ae-effect-card.ae-has-thumb .ae-effect-card-main { flex: 1 1 auto; min-width: 0; }
+#effect-library > .ae-effect-card:hover .ae-effect-thumb { transform: scale(1.04); outline-color: rgba(255, 255, 255, .22); }
+#effect-library > .ae-effect-card.is-previewing .ae-effect-thumb { outline: 2px solid #a88cff; outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { #effect-library .ae-effect-thumb { transition: none; } #effect-library > .ae-effect-card:hover .ae-effect-thumb { transform: none; } }

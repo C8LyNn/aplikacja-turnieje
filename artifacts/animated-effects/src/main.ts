@@ -55,6 +55,7 @@ import {
   setupExportPanel,
 } from "./editor/exportPanel";
 import { setupWallpaperPanel } from "./editor/wallpaperPanel";
+import { effectThumbnailUrl } from "./effects/thumbnails";
 
 import {
   addEffect,
@@ -1028,6 +1029,15 @@ function renderEffectLibrary(): void {
               : `Podejrzyj tymczasowo ${definition.name}`
           }"
         >
+          <img
+            class="ae-effect-thumb"
+            src="${effectThumbnailUrl(definition.id)}"
+            alt=""
+            width="160"
+            height="90"
+            loading="lazy"
+            decoding="async"
+          />
           <span class="ae-effect-card-main">
             <strong>${definition.name}</strong>
 
@@ -1071,6 +1081,15 @@ function renderEffectLibrary(): void {
           +
         </button>
       `;
+
+      card.classList.add("ae-has-thumb");
+      // A missing thumbnail (new effect, not rendered yet) falls back to the plain text card.
+      card
+        .querySelector<HTMLImageElement>(".ae-effect-thumb")
+        ?.addEventListener("error", (event) => {
+          (event.currentTarget as HTMLImageElement).remove();
+          card.classList.remove("ae-has-thumb");
+        }, { once: true });
 
       card
         .querySelector<HTMLButtonElement>(
