@@ -11,7 +11,9 @@ export type ChatPresetId =
   | "matrix" | "fantasy" | "steampunk" | "gothic" | "dragon" | "princess" | "cottoncandy" | "lilac" | "unicorn"
   | "aurora" | "hologram" | "memphis" | "lavalamp" | "vaporwave"
   | "comic" | "corkboard"
-  | "chalkboard" | "blueprint" | "newspaper" | "amberterm" | "neontokyo" | "arcade" | "racing" | "pirate" | "samurai" | "horror" | "western" | "bubblegum" | "pastelgoth" | "y2k" | "peach" | "chrome" | "neonwaves" | "music" | "desert" | "volcano" | "jungle" | "spring" | "carnival";
+  | "chalkboard" | "blueprint" | "newspaper" | "amberterm" | "neontokyo" | "arcade" | "racing" | "pirate" | "samurai" | "horror" | "western" | "bubblegum" | "pastelgoth" | "y2k" | "peach" | "chrome" | "neonwaves" | "music" | "desert" | "volcano" | "jungle" | "spring" | "carnival"
+  | "textonly" | "subtitles" | "linework" | "killfeed" | "lowerthird" | "texting" | "ticket" | "sketch" | "quotes" | "night"
+  | "lofi" | "editor" | "highcontrast" | "teletext" | "zen" | "swiss" | "ereader" | "receipt" | "airmail" | "desktop";
 
 export const CHAT_PRESET_IDS: readonly ChatPresetId[] =
   ["glass", "minimal", "compact", "neon", "classic", "bubbles", "light", "clear", "terminal", "esport", "rainbow",
@@ -21,12 +23,16 @@ export const CHAT_PRESET_IDS: readonly ChatPresetId[] =
     "matrix", "fantasy", "steampunk", "gothic", "dragon", "princess", "cottoncandy", "lilac", "unicorn",
     "aurora", "hologram", "memphis", "lavalamp", "vaporwave",
     "comic", "corkboard",
-    "chalkboard", "blueprint", "newspaper", "amberterm", "neontokyo", "arcade", "racing", "pirate", "samurai", "horror", "western", "bubblegum", "pastelgoth", "y2k", "peach", "chrome", "neonwaves", "music", "desert", "volcano", "jungle", "spring", "carnival"];
+    "chalkboard", "blueprint", "newspaper", "amberterm", "neontokyo", "arcade", "racing", "pirate", "samurai", "horror", "western", "bubblegum", "pastelgoth", "y2k", "peach", "chrome", "neonwaves", "music", "desert", "volcano", "jungle", "spring", "carnival",
+    "textonly", "subtitles", "linework", "killfeed", "lowerthird", "texting", "ticket", "sketch", "quotes", "night",
+    "lofi", "editor", "highcontrast", "teletext", "zen", "swiss", "ereader", "receipt", "airmail", "desktop"];
 
-export type ChatPresetCategory = "classic" | "neon" | "fantasy" | "cute" | "abstract" | "nature" | "seasonal";
+export type ChatPresetCategory = "subtle" | "classic" | "neon" | "fantasy" | "cute" | "abstract" | "nature" | "seasonal";
 
 /** Looks grouped for the pickers; every look is in exactly one group. */
 export const CHAT_PRESET_CATEGORIES: Record<ChatPresetCategory, readonly ChatPresetId[]> = {
+  // Calm looks: no scene, particles or loops; type, shape and colour carry them.
+  subtle: ["textonly", "subtitles", "linework", "killfeed", "lowerthird", "texting", "ticket", "sketch", "quotes", "night", "lofi", "editor", "highcontrast", "teletext", "zen", "swiss", "ereader", "receipt", "airmail", "desktop"],
   classic: ["glass", "minimal", "compact", "classic", "light", "clear", "paper", "noir", "gold", "chalkboard", "blueprint", "newspaper", "corkboard"],
   neon: ["neon", "esport", "rainbow", "terminal", "cyberpunk", "synthwave", "retro", "fps", "matrix", "amberterm", "neontokyo", "arcade", "racing"],
   fantasy: ["fantasy", "steampunk", "gothic", "dragon", "pirate", "samurai", "horror", "western"],
@@ -41,6 +47,7 @@ export const CHAT_PRESET_CATEGORY_IDS = Object.keys(CHAT_PRESET_CATEGORIES) as C
 export function chatPresetCategoryLabel(id: ChatPresetCategory | "all"): string {
   switch (id) {
     case "all": return t("obsLab.wszystkie_motywy");
+    case "subtle": return t("obsLab.kategoria_stonowane");
     case "classic": return t("obsLab.kategoria_klasyczne");
     case "neon": return t("obsLab.kategoria_neon");
     case "fantasy": return t("obsLab.kategoria_fantasy");
@@ -131,6 +138,26 @@ export function chatPresetLabel(id: ChatPresetId): string {
     case "jungle": return t("obsLab.motyw_dzungla");
     case "spring": return t("obsLab.motyw_wiosna");
     case "carnival": return t("obsLab.motyw_karnawal");
+    case "textonly": return t("obsLab.motyw_sam_tekst");
+    case "subtitles": return t("obsLab.motyw_napisy_filmowe");
+    case "linework": return t("obsLab.motyw_kontury");
+    case "killfeed": return t("obsLab.motyw_killfeed_fps");
+    case "lowerthird": return t("obsLab.motyw_belka_tv");
+    case "texting": return t("obsLab.motyw_sms_y");
+    case "ticket": return t("obsLab.motyw_bilet");
+    case "sketch": return t("obsLab.motyw_szkic_olowkiem");
+    case "quotes": return t("obsLab.motyw_cytaty");
+    case "night": return t("obsLab.motyw_tryb_nocny");
+    case "lofi": return t("obsLab.motyw_lo_fi_wieczorem");
+    case "editor": return t("obsLab.motyw_edytor_kodu");
+    case "highcontrast": return t("obsLab.motyw_wysoki_kontrast");
+    case "teletext": return t("obsLab.motyw_telegazeta");
+    case "zen": return t("obsLab.motyw_ogrod_zen");
+    case "swiss": return t("obsLab.motyw_plakat_szwajcarski");
+    case "ereader": return t("obsLab.motyw_czytnik_e_bookow");
+    case "receipt": return t("obsLab.motyw_paragon");
+    case "airmail": return t("obsLab.motyw_poczta_lotnicza");
+    case "desktop": return t("obsLab.motyw_stary_pulpit");
   }
 }
 
@@ -1091,6 +1118,185 @@ function basePresetConfig(id: ChatPresetId): CameraChatConfig {
         showBorders: false, bubbleColor: "#fde047", bubbleOpacity: 10, bubbleShape: "skew", messageLayout: "bubble",
         namePalette: "neon", readableNames: true, nameStyle: "rainbow", fontFamily: "arialblack", newMessageEffect: "flash",
         frameStyle: "rainbow", frameWidth: 3, ambient: "confetti", ambientDensity: 16, animationStyle: "flip",
+      };
+    // Subtle: calm looks without scenes, particles or loops
+    case "textonly":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 0, radius: 0, messageBackground: false,
+        fontFamily: "segoe", fontSize: "large", textColor: "#ffffff", textOpacity: 100, textBold: true,
+        textShadow: "strong", showColon: true, density: "compact", maxMessages: 6, animationStyle: "rise",
+        animationDurationMs: 260,
+      };
+    case "subtitles":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 0, radius: 4, messageBackground: true,
+        bubbleShape: "rounded", bubbleColor: "#000000", bubbleOpacity: 72, bubbleRadius: 2, fontFamily: "arial",
+        fontSize: "large", textColor: "#ffffff", textOpacity: 100, textShadow: "soft", nameColorMode: "single",
+        nameColor: "#fde047", nameTag: "bracket", nameUppercase: true, messageLayout: "inline", showBadges: false,
+        fadeOldMessages: false, maxMessages: 3, messageLifetime: 15, animationStyle: "fade", animationDurationMs: 200,
+      };
+    case "linework":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#0f172a", panelOpacity: 0, radius: 14, messageBackground: false,
+        bubbleShape: "outline", bubbleRadius: 14, fontFamily: "verdana", textColor: "#ffffff", textOpacity: 100,
+        textShadow: "strong", messageLayout: "bubble", nameTag: "pill", fadeOldMessages: false, animationStyle: "wipe",
+        animationDurationMs: 300,
+      };
+    case "killfeed":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 0, radius: 2, messageBackground: true,
+        bubbleShape: "rounded", bubbleColor: "#000000", bubbleOpacity: 60, bubbleRadius: 2, fontFamily: "bahnschrift",
+        fontSize: "custom", fontSizePx: 15, textColor: "#ffffff", textOpacity: 100, textBold: true, textShadow: "soft",
+        textAlign: "right", accentBar: true, ornament: "crosshair", ornamentColor: "#f87171", density: "compact",
+        showBadges: false, fadeOldMessages: false, maxMessages: 5, messageLifetime: 15, animationStyle: "slide",
+        animationDurationMs: 200,
+      };
+    case "lowerthird":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#0f172a", panelOpacity: 0, radius: 0, messageBackground: true,
+        bubbleShape: "rounded", bubbleColor: "#ffffff", bubbleOpacity: 100, bubbleRadius: 0, fontFamily: "franklin",
+        textColor: "#0f172a", textOpacity: 100, textShadow: "none", nameTag: "pill", nameUppercase: true,
+        messageLayout: "stacked", density: "compact", fadeOldMessages: false, maxMessages: 4, animationStyle: "wipe",
+        animationDurationMs: 280,
+      };
+    case "texting":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#1c1c1e", panelOpacity: 0, radius: 18, messageBackground: true,
+        bubbleShape: "tail", bubbleColor: "#e9e9eb", bubbleOpacity: 100, bubbleRadius: 18, messageLayout: "bubble",
+        fontFamily: "system", textColor: "#111111", textOpacity: 100, textShadow: "none", showAvatars: true,
+        nameColorMode: "single", nameColor: "#52525b", showBadges: false, fadeOldMessages: false,
+        animationStyle: "rise", animationDurationMs: 260,
+      };
+    case "ticket":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#1c1917", panelOpacity: 0, radius: 6, messageBackground: true,
+        bubbleShape: "rounded", bubbleColor: "#fef3c7", bubbleOpacity: 100, bubbleRadius: 6, fontFamily: "georgia",
+        textColor: "#422006", textOpacity: 100, textShadow: "none", nameColorMode: "single", nameColor: "#9a3412",
+        nameTag: "box", ornament: "star", ornamentColor: "#b45309", messageLayout: "inline", fadeOldMessages: false,
+        animationStyle: "wipe", animationDurationMs: 300,
+      };
+    case "sketch":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#ffffff", panelOpacity: 0, radius: 14, messageBackground: true,
+        bubbleShape: "rounded", bubbleColor: "#ffffff", bubbleOpacity: 100, bubbleRadius: 14, messageLayout: "bubble",
+        fontFamily: "comic", textColor: "#1e293b", textOpacity: 100, textShadow: "none", nameColorMode: "single",
+        nameColor: "#334155", nameTag: "box", fadeOldMessages: false, animationStyle: "slide",
+        animationDurationMs: 300,
+      };
+    case "quotes":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 0, radius: 8, messageBackground: false,
+        bubbleShape: "underline", fontFamily: "times", fontSize: "large", textColor: "#ffffff", textOpacity: 100,
+        textShadow: "strong", nameUppercase: true, messageLayout: "stacked", density: "relaxed", maxMessages: 4,
+        animationStyle: "rise", animationDurationMs: 450,
+      };
+    case "night":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 82, radius: 14, frameStyle: "solid",
+        frameColor: "#292524", frameWidth: 1, messageBackground: false, fontFamily: "calibri", textColor: "#a8a29e",
+        textOpacity: 100, textShadow: "none", nameColorMode: "palette", namePalette: "warm", nameStyle: "glow",
+        ornament: "moon", ornamentColor: "#57534e", messageLayout: "inline", density: "compact",
+        animationStyle: "fade", animationDurationMs: 400,
+      };
+    case "lofi":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#2b2438", panelGradient: true, panelColor2: "#3d2c3e",
+        panelGradientAngle: 180, panelOpacity: 88, radius: 26, messageBackground: true, bubbleShape: "rounded",
+        bubbleColor: "#ffffff", bubbleOpacity: 7, bubbleRadius: 18, messageLayout: "bubble", fontFamily: "trebuchet",
+        textColor: "#f5f0ff", textOpacity: 95, textShadow: "none", nameColorMode: "palette", namePalette: "pastel",
+        ornament: "note", ornamentColor: "#fbcfe8", animationStyle: "rise", animationDurationMs: 420,
+      };
+    case "editor":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#1e1e1e", panelOpacity: 94, radius: 4, frameStyle: "solid",
+        frameColor: "#3c3c3c", frameWidth: 1, messageBackground: false, fontFamily: "mono", textColor: "#ce9178",
+        textOpacity: 100, textShadow: "none", nameColorMode: "palette", namePalette: "cool", accentBar: true,
+        messageLayout: "inline", density: "compact", showBadges: false, fadeOldMessages: false,
+        animationStyle: "slide", animationDurationMs: 200,
+      };
+    case "highcontrast":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 100, radius: 4, frameStyle: "solid",
+        frameColor: "#ffff00", frameWidth: 3, messageBackground: false, fontFamily: "verdana", fontSize: "custom",
+        fontSizePx: 22, textColor: "#ffffff", textOpacity: 100, textBold: true, textShadow: "none",
+        nameColorMode: "single", nameColor: "#ffff00", nameTag: "pill", messageLayout: "stacked", density: "relaxed",
+        maxMessages: 5, fadeOldMessages: false, animateMessages: false, animationStyle: "fade", exitStyle: "none",
+      };
+    case "teletext":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 100, radius: 0, messageBackground: false,
+        fontFamily: "courier", fontSize: "custom", fontSizePx: 18, textColor: "#ffffff", textOpacity: 100,
+        textBold: true, textShadow: "none", nameColorMode: "palette", namePalette: "neon", nameTag: "box",
+        nameUppercase: true, panelPattern: "scanlines", patternColor: "#ffffff", patternOpacity: 6,
+        messageLayout: "stacked", density: "compact", fadeOldMessages: false, animateMessages: false,
+        animationStyle: "fade", exitStyle: "none",
+      };
+    case "zen":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#f4efe6", panelOpacity: 92, radius: 20, innerPadding: 20,
+        messageBackground: false, fontFamily: "cambria", textColor: "#3f3a36", textOpacity: 100, textShadow: "none",
+        nameColorMode: "single", nameColor: "#9f1239", ornament: "target", ornamentColor: "#b91c1c",
+        panelPattern: "waves", patternColor: "#a8a29e", patternOpacity: 14, messageLayout: "stacked",
+        density: "relaxed", fadeOldMessages: false, animationStyle: "fade", animationDurationMs: 500,
+      };
+    case "swiss":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#ffffff", panelOpacity: 95, radius: 0, messageBackground: false,
+        fontFamily: "inter", textColor: "#111111", textOpacity: 100, textShadow: "none", nameColorMode: "single",
+        nameColor: "#dc2626", nameUppercase: true, accentBar: true, panelPattern: "grid", patternColor: "#dc2626",
+        patternOpacity: 5, messageLayout: "stacked", fadeOldMessages: false, animationStyle: "slide",
+        animationDurationMs: 300,
+      };
+    case "ereader":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#e7e5df", panelOpacity: 100, radius: 18, innerPadding: 18,
+        frameStyle: "solid", frameColor: "#27272a", frameWidth: 8, messageBackground: false, fontFamily: "palatino",
+        textColor: "#1c1c1c", textOpacity: 100, textShadow: "none", nameColorMode: "single", nameColor: "#1c1c1c",
+        ornament: "leaf", ornamentColor: "#57534e", messageLayout: "inline", fadeOldMessages: false,
+        animateMessages: false, animationStyle: "fade", exitStyle: "none",
+      };
+    case "receipt":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#fafaf7", panelOpacity: 97, radius: 0, messageBackground: false,
+        fontFamily: "lucida", textColor: "#292524", textOpacity: 100, textShadow: "none", nameColorMode: "single",
+        nameColor: "#1c1917", nameUppercase: true, showColon: true, showBadges: false, panelPattern: "scanlines",
+        patternColor: "#a8a29e", patternOpacity: 6, messageLayout: "inline", density: "compact",
+        fadeOldMessages: false, animationStyle: "wipe", animationDurationMs: 350,
+      };
+    case "airmail":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#fdf8ee", panelOpacity: 97, radius: 12, messageBackground: false,
+        fontFamily: "segoeprint", textColor: "#1e3a8a", textOpacity: 100, textShadow: "none", nameColorMode: "single",
+        nameColor: "#b91c1c", nameTag: "underline", messageLayout: "inline", fadeOldMessages: false,
+        animationStyle: "wipe", animationDurationMs: 420,
+      };
+    case "desktop":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#c0c0c0", panelOpacity: 100, radius: 0, frameStyle: "solid",
+        frameColor: "#808080", frameWidth: 1, messageBackground: true, bubbleShape: "rounded", bubbleColor: "#ffffff",
+        bubbleOpacity: 100, bubbleRadius: 0, fontFamily: "tahoma", textColor: "#000000", textOpacity: 100,
+        textShadow: "none", nameColorMode: "single", nameColor: "#000080", nameTag: "pill", messageLayout: "inline",
+        density: "compact", fadeOldMessages: false, animateMessages: false, animationStyle: "fade", exitStyle: "none",
       };
   }
 }

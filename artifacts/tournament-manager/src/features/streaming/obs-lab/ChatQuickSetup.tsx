@@ -3,13 +3,19 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { Check, Copy, Gamepad2, MessagesSquare, Mic, Moon, Shuffle, Smartphone, Trophy, type LucideIcon } from "lucide-react";
 import { ToolButton, ToolPanel, ToolRange } from "@/components/tool-ui";
 import {
+  type CameraChatBackdrop,
   type CameraChatConfig,
+  type CameraChatEffects,
   type CameraChatLayout,
   type CameraChatOverlayPosition,
+  CHAT_BACKDROPS,
+  CHAT_EFFECTS_LEVELS,
   rgbaCss,
 } from "./camera-chat-settings";
+import { chatDisplayConfig } from "./chat-display";
 import {
   type ChatPresetCategory,
+  type ChatPresetId,
   CHAT_COLOR_THEMES,
   CHAT_COLOR_THEME_IDS,
   CHAT_PRESET_CATEGORY_IDS,
@@ -33,6 +39,11 @@ import {
 } from "./chat-quick-setup";
 
 type ConfigUpdate = (update: (current: CameraChatConfig) => CameraChatConfig) => void;
+
+/** Extras that move; the effects setting stills them. */
+const QUICK_MOVING_EXTRAS: readonly QuickExtraId[] = ["snow", "hearts", "sparkles", "frame", "burst", "confetti"];
+/** Extras that "Bez tła" hides: the frame and the particles drawn on the panel. */
+const QUICK_BACKDROP_EXTRAS: readonly QuickExtraId[] = ["snow", "hearts", "sparkles", "frame"];
 
 const CHECKER = "repeating-conic-gradient(#334155 0% 25%, #1e293b 0% 50%) 50% / 24px 24px";
 
@@ -147,6 +158,119 @@ export function PresetCategoryChips({ value, onChange }: { value: ChatPresetCate
       ))}
     </div>
   );
+}
+
+/** "Efekty" and "Tło czatu": tone any theme down; both stay when the theme changes (chat-display.ts). */
+export function ChatDisplayControls({ config, update, idPrefix }: { config: CameraChatConfig; update: ConfigUpdate; idPrefix: "quick" | "chat" }) {
+  return (
+    <div className="space-y-2 rounded-lg border border-border/60 bg-background/25 p-2" data-testid={`${idPrefix}-display`}>
+      <div role="group" aria-label={t("obsLab.efekty")}>
+        <div className="mb-1 text-[11px] font-semibold text-muted-foreground">{t("obsLab.efekty")}</div>
+        <div className="grid grid-cols-3 gap-1">
+          {CHAT_EFFECTS_LEVELS.map((level) => (
+            <button
+              key={level}
+              type="button"
+              aria-pressed={config.effects === level}
+              onClick={() => update((current) => ({ ...current, effects: level }))}
+              className={`${choiceClass(config.effects === level)} px-1.5 py-1 text-left`}
+              data-testid={`${idPrefix}-effects-${level}`}
+            >
+              <span className="block leading-tight text-foreground">{effectsLabel(level)}</span>
+              <span className="mt-0.5 block text-[10px] font-normal leading-tight">{effectsHint(level)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div role="group" aria-label={t("obsLab.tlo_czatu")}>
+        <div className="mb-1 text-[11px] font-semibold text-muted-foreground">{t("obsLab.tlo_czatu")}</div>
+        <div className="grid grid-cols-3 gap-1">
+          {CHAT_BACKDROPS.map((backdrop) => (
+            <button
+              key={backdrop}
+              type="button"
+              aria-pressed={config.backdrop === backdrop}
+              onClick={() => update((current) => ({ ...current, backdrop }))}
+              className={`${choiceClass(config.backdrop === backdrop)} px-1.5 py-1 text-left`}
+              data-testid={`${idPrefix}-backdrop-${backdrop}`}
+            >
+              <span className="block leading-tight text-foreground">{backdropLabel(backdrop)}</span>
+              <span className="mt-0.5 block text-[10px] font-normal leading-tight">{backdropHint(backdrop)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="text-[10px] leading-4 text-muted-foreground">{t("obsLab.efekty_i_tlo_opis")}</p>
+    </div>
+  );
+}
+
+/** Every word of the "Efekty" and "Tło czatu" controls, so the option search finds them. */
+export function chatDisplaySearchText(): string {
+  return [
+    t("obsLab.efekty"),
+    t("obsLab.tlo_czatu"),
+    t("obsLab.efekty_i_tlo_opis"),
+    ...CHAT_EFFECTS_LEVELS.flatMap((level) => [effectsLabel(level), effectsHint(level)]),
+    ...CHAT_BACKDROPS.flatMap((backdrop) => [backdropLabel(backdrop), backdropHint(backdrop)]),
+  ].join(" ");
+}
+
+function effectsLabel(level: CameraChatEffects): string {
+  switch (level) {
+    case "full": return t("obsLab.efekty_pelne");
+    case "gentle": return t("obsLab.efekty_delikatne");
+    case "still": return t("obsLab.efekty_bez_ruchu");
+  }
+}
+
+function effectsHint(level: CameraChatEffects): string {
+  switch (level) {
+    case "full": return t("obsLab.efekty_pelne_opis");
+    case "gentle": return t("obsLab.efekty_delikatne_opis");
+    case "still": return t("obsLab.efekty_bez_ruchu_opis");
+  }
+}
+
+function backdropLabel(backdrop: CameraChatBackdrop): string {
+  switch (backdrop) {
+    case "theme": return t("obsLab.tlo_z_motywu");
+    case "plain": return t("obsLab.tlo_gladkie");
+    case "none": return t("obsLab.tlo_brak");
+  }
+}
+
+function backdropHint(backdrop: CameraChatBackdrop): string {
+  switch (backdrop) {
+    case "theme": return t("obsLab.tlo_z_motywu_opis");
+    case "plain": return t("obsLab.tlo_gladkie_opis");
+    case "none": return t("obsLab.tlo_brak_opis");
+  }
+}
+
+/**
+ * A note where the effects or background setting hides what the options below pick, with a one-click way back.
+ * Nothing switches back on its own.
+ */
+export function ChatDisplayNote({ kind, text, testId, update }: { kind: "effects" | "backdrop"; text: string; testId: string; update: ConfigUpdate }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border/70 bg-background/30 px-2 py-1.5 text-[11px] leading-4 text-muted-foreground" data-testid={`${testId}-note`}>
+      <span className="min-w-0 flex-1">{text}</span>
+      <button
+        type="button"
+        onClick={() => update((current) => (kind === "effects" ? { ...current, effects: "full" } : { ...current, backdrop: "theme" }))}
+        className={`${choiceClass(false)} px-2 py-0.5`}
+        data-testid={`${testId}-restore`}
+      >
+        {kind === "effects" ? t("obsLab.przywroc_pelne_efekty") : t("obsLab.przywroc_tlo_z_motywu")}
+      </button>
+    </div>
+  );
+}
+
+/** The preset as a swatch shows it: with the streamer's effects and background settings applied. */
+export function shownPreset(preset: ChatPresetId, config: Pick<CameraChatConfig, "effects" | "backdrop">): CameraChatConfig {
+  return chatDisplayConfig({ ...chatPresetConfig(preset), effects: config.effects, backdrop: config.backdrop });
 }
 
 const SCENARIO_ICONS: Record<ChatScenarioId, LucideIcon> = {
@@ -324,7 +448,9 @@ export function ChatQuickSetup({ config, update, width, height, copied, onCopyUr
         </Step>
 
         <Step title={t("obsLab.krok_styl")} hint={t("obsLab.styl_zachowuje_uklad")}>
+          <ChatDisplayControls config={config} update={update} idPrefix="quick" />
           <PresetCategoryChips value={category} onChange={setCategory} />
+          {category === "subtle" && <p className="text-[11px] leading-4 text-muted-foreground" data-testid="quick-subtle-hint">{t("obsLab.stonowane_opis")}</p>}
           <div className="grid grid-cols-2 gap-1.5">
             {chatPresetsIn(category).map((preset) => (
               <button
@@ -334,12 +460,12 @@ export function ChatQuickSetup({ config, update, width, height, copied, onCopyUr
                 className={`${choiceClass(false)} flex items-center gap-2 px-2 py-1.5 text-left`}
                 data-testid={`quick-preset-${preset}`}
               >
-                <PresetSwatch config={chatPresetConfig(preset)} />
+                <PresetSwatch config={shownPreset(preset, config)} />
                 <span className="min-w-0 leading-tight">{chatPresetLabel(preset)}</span>
               </button>
             ))}
           </div>
-          <ToolButton type="button" variant="ghost" className="px-2 py-1 text-xs" onClick={() => update((current) => randomChatLook(current))} data-testid="quick-random">
+          <ToolButton type="button" variant="ghost" className="px-2 py-1 text-xs" onClick={() => update((current) => randomChatLook(current, Math.random, chatPresetsIn(category)))} data-testid="quick-random">
             <Shuffle className="h-3.5 w-3.5" />{" "}{t("obsLab.losuj_wyglad")}
           </ToolButton>
         </Step>
@@ -386,6 +512,12 @@ export function ChatQuickSetup({ config, update, width, height, copied, onCopyUr
               );
             })}
           </div>
+          {config.effects !== "full" && QUICK_MOVING_EXTRAS.some((extra) => quickExtraOn(extra, config)) && (
+            <ChatDisplayNote kind="effects" text={t("obsLab.dodatki_wyciszone")} testId="quick-display" update={update} />
+          )}
+          {config.backdrop === "none" && QUICK_BACKDROP_EXTRAS.some((extra) => quickExtraOn(extra, config)) && (
+            <ChatDisplayNote kind="backdrop" text={t("obsLab.bez_tla_ukryte")} testId="quick-backdrop" update={update} />
+          )}
         </Step>
 
         <Step title={t("obsLab.krok_obs")}>

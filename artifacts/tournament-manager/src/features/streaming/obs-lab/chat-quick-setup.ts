@@ -3,7 +3,9 @@
  * a random look and the undo / redo history. Pure functions, so the configurator and the tests share them.
  */
 import { type CameraChatConfig, COMMON_CHAT_BOTS } from "./camera-chat-settings";
+import { chatDisplayConfig } from "./chat-display";
 import { CHAT_EVENT_KINDS } from "./chat-events";
+import { checkChatSetup } from "./chat-setup-check";
 import { CHAT_COLOR_THEME_IDS, CHAT_PRESET_IDS, type ChatPresetId, applyChatColorTheme, chatPresetConfig } from "./chat-presets";
 
 /** Where the chat sits and how big the scene is: chosen in step 1, never changed by a style. */
@@ -20,6 +22,9 @@ export const CHAT_PLACEMENT_FIELDS = [
   "gap",
   "fitChatHeight",
 ] as const satisfies ReadonlyArray<keyof CameraChatConfig>;
+
+/** How much moves and what is behind the messages: set once for every theme, so a style never resets it. */
+export const CHAT_DISPLAY_FIELDS = ["effects", "backdrop"] as const satisfies ReadonlyArray<keyof CameraChatConfig>;
 
 /** What the chat does rather than how it looks (filters, texts, events, goal, sounds): a style never resets it. */
 export const CHAT_BEHAVIOUR_FIELDS = [
@@ -60,7 +65,7 @@ export function keepChatPlacement(next: CameraChatConfig, current: CameraChatCon
 /** A ready-made look applied on top of the placement and the behaviour the streamer already picked. */
 export function applyChatPresetKeepingPlacement(current: CameraChatConfig, preset: ChatPresetId): CameraChatConfig {
   const result = keepChatPlacement(chatPresetConfig(preset), current);
-  for (const field of CHAT_BEHAVIOUR_FIELDS) (result as Record<string, unknown>)[field] = current[field];
+  for (const field of [...CHAT_BEHAVIOUR_FIELDS, ...CHAT_DISPLAY_FIELDS]) (result as Record<string, unknown>)[field] = current[field];
   return result;
 }
 
@@ -81,6 +86,8 @@ export function chatScenarioConfig(id: ChatScenarioId, current: CameraChatConfig
     customFont: current.customFont,
     pinnedText: current.pinnedText,
     goalText: current.goalText,
+    effects: current.effects,
+    backdrop: current.backdrop,
   };
   const title = current.headerText.trim() || liveTitle;
   switch (id) {
@@ -123,11 +130,20 @@ export function chatScenarioConfig(id: ChatScenarioId, current: CameraChatConfig
   }
 }
 
-/** A random style and colour theme; the placement stays. */
-export function randomChatLook(current: CameraChatConfig, random: () => number = Math.random): CameraChatConfig {
+/**
+ * A random style (from `pool`, e.g. the group on screen) and sometimes a colour theme; the placement stays. A colour
+ * theme that would make the text hard to read is skipped (it never changes the text colour).
+ */
+export function randomChatLook(
+  current: CameraChatConfig,
+  random: () => number = Math.random,
+  pool: readonly ChatPresetId[] = CHAT_PRESET_IDS,
+): CameraChatConfig {
   const pick = <T,>(items: readonly T[]): T => items[Math.min(items.length - 1, Math.floor(random() * items.length))]!;
-  const look = applyChatPresetKeepingPlacement(current, pick(CHAT_PRESET_IDS));
-  return random() < 0.5 ? look : applyChatColorTheme(look, pick(CHAT_COLOR_THEME_IDS));
+  const look = applyChatPresetKeepingPlacement(current, pick(pool.length ? pool : CHAT_PRESET_IDS));
+  if (random() < 0.5) return look;
+  const themed = applyChatColorTheme(look, pick(CHAT_COLOR_THEME_IDS));
+  return checkChatSetup(themed, "", chatDisplayConfig).some((issue) => issue.id === "contrast") ? look : themed;
 }
 
 // --- One-click extras ---------------------------------------------------------------------------------------------

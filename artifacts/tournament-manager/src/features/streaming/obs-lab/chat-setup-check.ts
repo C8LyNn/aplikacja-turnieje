@@ -61,8 +61,17 @@ function readableTextColor(backdrop: readonly string[]): string {
   return white >= black ? "#ffffff" : "#111827";
 }
 
-export function checkChatSetup(config: CameraChatConfig, liveTitle: string): ChatSetupIssue[] {
+/**
+ * `drawn` turns the saved settings into the look as it is drawn (the configurator passes chatDisplayConfig, so "Efekty"
+ * and "Tło czatu" count); the problems are found on the drawn look and the fixes change the saved settings.
+ */
+export function checkChatSetup(
+  saved: CameraChatConfig,
+  liveTitle: string,
+  drawn: (config: CameraChatConfig) => CameraChatConfig = (config) => config,
+): ChatSetupIssue[] {
   const issues: ChatSetupIssue[] = [];
+  const config = drawn(saved);
   const backdrop = chatTextBackdrop(config);
   if (backdrop) {
     const ratio = Math.min(...backdrop.map((color) => contrastRatio(config.textColor, color)));
@@ -72,8 +81,16 @@ export function checkChatSetup(config: CameraChatConfig, liveTitle: string): Cha
         level: "warn",
         values: { ratio: ratio.toFixed(1) },
         fix: (current) => {
-          const behind = chatTextBackdrop(current) ?? backdrop;
-          return { ...current, textColor: readableTextColor(behind), textOpacity: Math.max(current.textOpacity, 90) };
+          // The better of white and near-black on what is drawn behind the text now; the other one when the better one
+          // changes what is drawn and still fails (with no background, light text loses the card and gets a shadow).
+          const best = readableTextColor(chatTextBackdrop(drawn(current)) ?? backdrop);
+          const candidates = best === "#ffffff" ? ["#ffffff", "#111827"] : ["#111827", "#ffffff"];
+          const withText = (textColor: string) => ({ ...current, textColor, textOpacity: Math.max(current.textOpacity, 90) });
+          const readable = candidates.find((textColor) => {
+            const behind = chatTextBackdrop(drawn(withText(textColor)));
+            return !behind || Math.min(...behind.map((color) => contrastRatio(textColor, color))) >= CHAT_MIN_CONTRAST;
+          });
+          return withText(readable ?? best);
         },
       });
     }

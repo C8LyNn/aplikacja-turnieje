@@ -1,4 +1,4 @@
-// Themes and look gadgets: 74 looks in seven groups, all readable; new colour sets, particles, entry motions, nick
+// Themes and look gadgets: 94 looks in eight groups, all readable; new colour sets, particles, entry motions, nick
 // styles and panel patterns reach both renderers; message combos count the same in the OBS page and the native
 // StreamElements widget; the pickers filter looks by group.
 import assert from "node:assert/strict";
@@ -76,11 +76,11 @@ function rowsOf(root: ParentNode, rowClass: string, textClass: string) {
   }));
 }
 
-test("74 looks in seven groups, each a valid address and readable by the settings check", () => {
-  assert.equal(CHAT_PRESET_IDS.length, 74);
+test("94 looks in eight groups, each a valid address and readable by the settings check", () => {
+  assert.equal(CHAT_PRESET_IDS.length, 94);
   const grouped = CHAT_PRESET_CATEGORY_IDS.flatMap((category) => [...CHAT_PRESET_CATEGORIES[category]]);
   assert.deepEqual([...grouped].sort(), [...CHAT_PRESET_IDS].sort(), "every look is in exactly one group");
-  assert.equal(chatPresetsIn("all").length, 74);
+  assert.equal(chatPresetsIn("all").length, 94);
   const unreadable: string[] = [];
   for (const preset of CHAT_PRESET_IDS) {
     const config = { ...chatPresetConfig(preset), ignoredUsers: "bot" };
@@ -204,7 +204,7 @@ test("the pickers filter looks by group; a seasonal look and the combo extra app
   fireEvent.click(view.getByText("Camera + Chat Overlay"));
   const stored = () => cameraChatConfigFromSearch(localStorage.getItem("tm_obs_camera_chat_config") ?? "");
   const quickPresets = () => view.container.querySelectorAll("[data-testid^='quick-preset-']").length;
-  assert.equal(quickPresets(), 74);
+  assert.equal(quickPresets(), 94);
   act(() => { fireEvent.click(view.getByTestId("preset-category-seasonal")); });
   assert.equal(quickPresets(), CHAT_PRESET_CATEGORIES.seasonal.length);
   act(() => { fireEvent.click(view.getByTestId("quick-preset-autumn")); });

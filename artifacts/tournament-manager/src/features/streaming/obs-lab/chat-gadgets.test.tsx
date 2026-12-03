@@ -30,6 +30,7 @@ import { CHAT_SOUND_RECIPES, chatSoundGain, resetChatAudio } from "./chat-sound"
 import { CHAT_PRESET_IDS } from "./chat-presets";
 import {
   CHAT_BEHAVIOUR_FIELDS,
+  CHAT_DISPLAY_FIELDS,
   CHAT_PLACEMENT_FIELDS,
   CHAT_SCENARIO_IDS,
   applyChatPresetKeepingPlacement,
@@ -268,15 +269,17 @@ test("seasonal looks and ready-made setups are valid; a style keeps placement an
   const own: CameraChatConfig = {
     ...DEFAULT_CAMERA_CHAT_CONFIG,
     layout: "chat", ignoredUsers: "mybot", highlightWords: "giveaway", streamEvents: true, goalKind: "tip", sound: "events", floodLimit: 3,
+    effects: "gentle", backdrop: "none",
   };
   const styled = applyChatPresetKeepingPlacement(own, "christmas");
-  for (const field of [...CHAT_PLACEMENT_FIELDS, ...CHAT_BEHAVIOUR_FIELDS]) assert.deepEqual(styled[field], own[field], field);
+  for (const field of [...CHAT_PLACEMENT_FIELDS, ...CHAT_BEHAVIOUR_FIELDS, ...CHAT_DISPLAY_FIELDS]) assert.deepEqual(styled[field], own[field], field);
   assert.equal(styled.ambient, "snow");
 
   for (const scenario of CHAT_SCENARIO_IDS) {
     const config = chatScenarioConfig(scenario, own, "Live");
     assert.deepEqual(cameraChatConfigFromSearch(cameraChatConfigToSearch(config)), config, scenario);
     assert.deepEqual([config.ignoredUsers, config.highlightWords], ["mybot", "giveaway"], `${scenario} keeps own lists`);
+    assert.deepEqual([config.effects, config.backdrop], ["gentle", "none"], `${scenario} keeps the effects and background settings`);
     const snippets = generateStreamElementsWidget(config);
     assert.doesNotMatch(snippets.html + snippets.css + snippets.js, FORBIDDEN_IN_SNIPPETS, scenario);
   }

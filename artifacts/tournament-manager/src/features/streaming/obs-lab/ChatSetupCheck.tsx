@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Lightbulb, Wrench } from "lucide-react";
 import { ToolButton, ToolPanel } from "@/components/tool-ui";
 import type { CameraChatConfig } from "./camera-chat-settings";
 import { type ChatSetupIssue, checkChatSetup, fixAllChatIssues } from "./chat-setup-check";
+import { chatDisplayConfig } from "./chat-display";
 
 function issueText(issue: ChatSetupIssue): string {
   const values = issue.values ?? {};
@@ -30,7 +31,8 @@ type Props = {
 /** Common problems of the current settings, each with a one-click fix. */
 export function ChatSetupCheck({ config, update }: Props) {
   const liveTitle = t("obsLab.czat_na_zywo");
-  const issues = checkChatSetup(config, liveTitle);
+  // The check reads the chat as it is drawn (effects and background toned down); the fixes change the saved settings.
+  const issues = checkChatSetup(config, liveTitle, chatDisplayConfig);
   return (
     <ToolPanel
       title={t("obsLab.sprawdzenie_ustawien")}
@@ -40,7 +42,7 @@ export function ChatSetupCheck({ config, update }: Props) {
           type="button"
           variant="ghost"
           className="px-2.5 py-1 text-xs"
-          onClick={() => update((current) => fixAllChatIssues(current, checkChatSetup(current, liveTitle)))}
+          onClick={() => update((current) => fixAllChatIssues(current, checkChatSetup(current, liveTitle, chatDisplayConfig)))}
           data-testid="chat-check-fix-all"
         >
           <Wrench className="h-3.5 w-3.5" />{" "}{t("obsLab.napraw_wszystko")}

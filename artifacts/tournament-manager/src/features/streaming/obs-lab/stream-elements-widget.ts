@@ -64,6 +64,7 @@ import {
 import { CHAT_SOUND_RECIPES, CHAT_TICK_GAP_MS } from "./chat-sound";
 import { chatOrnamentGlyph } from "./chat-ornaments";
 import { chatSceneLevelThresholds } from "./chat-scenes";
+import { chatDisplayConfig, getChatDisplayCss } from "./chat-display";
 
 /** The widget's markup; particles and the header box (texts escaped) sit in the panel before the message list. */
 function widgetHtml(config: CameraChatConfig, labels: ChatEventLabels): string {
@@ -93,10 +94,12 @@ function scriptJson(value: unknown): string {
  * With emotes on it asks 7TV once for the channel's emote list (zero-width emotes stack on the previous one).
  */
 export function generateStreamElementsWidget(
-  config: CameraChatConfig,
+  chosen: CameraChatConfig,
   firstLabel = "NEW",
   eventLabels: ChatEventLabels = CHAT_EVENT_LABELS_EN,
 ) {
+  // The look as drawn: the effects and background settings tone the chosen theme down (chat-display.ts).
+  const config = chatDisplayConfig(chosen);
   const size = getCameraChatSize(config);
   const inset = Math.min(
     config.overlayInset,
@@ -245,6 +248,7 @@ ${getChatEffectCss(config, ".se-fx")}
 ${getChatFrameCss(config, ".se-panel", ".se-messages")}
 ${getChatDecorCss(config, ".se-panel", ".se-message")}
 ${getChatEventCss(config, ".se-message")}
+${getChatDisplayCss(config, ".se-panel", ".se-messages", ".se-message")}
 @media (prefers-reduced-motion: reduce) {
   .se-message, .se-leaving, .se-message::after, .se-reveal, .se-emote, .se-emote-stack,
   .se-panel, .se-panel::before, .se-panel::after, .se-messages { animation: none !important; }

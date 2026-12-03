@@ -248,7 +248,7 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
 
 ## Zrealizowany etap 13 — własna skórka każdego motywu (2026-11-26)
 
-- **Skórki** (`skin`, `chat-skins.ts`): każdy z 74 motywów ma własny, ręcznie napisany zestaw reguł CSS, który
+- **Skórki** (`skin`, `chat-skins.ts`): każdy motyw (74 w tym etapie, 94 od etapu 16) ma własny, ręcznie napisany zestaw reguł CSS, który
   nakłada się na wspólne części (kolory, ramka, karty, symbole) i wygrywa z nimi, bo idzie na końcu
   `getChatDecorCss`. Skórka zmienia kształt wierszy, obramowania, typografię i drobne detale, np.:
   Terminal — mrugający kursor po ostatniej wiadomości; Gazeta — inicjał (duża pierwsza litera) i justowanie;
@@ -335,6 +335,59 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
   tylko nazwa kanału. Bez kanału próbka „swarmRain” pokazuje nakładanie na rysowanej emotce.
 - Testy: `chat-emote-sources.test.tsx` (odczyt list, nakładanie, odświeżanie, wczytywanie kanału, zgodność podglądu,
   strony OBS i widżetu SE na tej samej wiadomości).
+
+## Zrealizowany etap 16 — spokojne czaty: „Efekty”, „Tło czatu” i grupa Stonowane (2026-12-03)
+
+- Prośba właściciela: nie każdy streamer chce tło i mnóstwo efektów, więc dużo łagodnych, uboższych w efekty
+  możliwości dla każdego.
+- **Dwa ustawienia działające z każdym motywem** (`effects`, `backdrop`; `chat-display.ts`), przyciski w szybkim
+  ustawianiu (krok „Styl”) i w panelu „Presety”. Zostają przy zmianie motywu, losowaniu i gotowych zestawach;
+  „Reset” wraca do pełnych efektów i tła z motywu.
+  - **Efekty:** Pełne (jak dotąd) / Delikatne (nic nie krąży w tle: bez cząsteczek, efektu nowej wiadomości, wybuchu
+    emotek i konfetti, ramka i nicki stoją, scena zatrzymana; nowa wiadomość wjeżdża spokojnie, najwyżej 450 ms) /
+    Bez ruchu (wiadomości pojawiają się i znikają od razu; ruszają się tylko animowane emotki).
+  - **Tło czatu:** Z motywu (jak dotąd) / Gładkie (panel w kolorze motywu, bez sceny i wzoru) / Bez tła (same
+    wiadomości na obrazie z gry: bez panelu, ramki, sceny i cząsteczek; jasny tekst dostaje mocny cień, średnio jasny
+    (pomarańczowy, szary) czarny kontur, nicki w stylach poświata/gradient/tęcza/połysk ciemną krawędź, a ciemny tekst
+    kartę w kolorze panelu motywu).
+- Zapisane ustawienia zostają takie, jak je wybrał streamer; podgląd, strona OBS i widżet StreamElements rysują
+  `chatDisplayConfig(config)` i dokładają `getChatDisplayCss`, więc wyglądają tak samo. Sprawdzenie ustawień patrzy na
+  to, co widać. Przy pełnych efektach i tle z motywu nic się nie zmienia, a parametry `effects` i `backdrop` trafiają do
+  adresu tylko wtedy, gdy różnią się od domyślnych — stare adresy i adresy motywów są identyczne jak przedtem.
+- Notatki z przyciskiem powrotu tam, gdzie ustawienie coś chowa (wygląd, ramka i ruch, dodatki, animacje, krok
+  „Dodatki” w szybkim ustawianiu). Nic nie przełącza się samo.
+- **Nowa grupa „Stonowane”** (pierwsza po „Wszystkie”, 20 motywów dopisanych na końcu, więc stara kolejność siatki
+  zostaje): Sam tekst, Napisy filmowe, Kontury, Killfeed (FPS), Belka TV, SMS-y, Bilet, Szkic ołówkiem, Cytaty, Tryb
+  nocny, Lo-fi wieczorem, Edytor kodu, Wysoki kontrast, Telegazeta, Ogród zen, Plakat szwajcarski, Czytnik e-booków,
+  Paragon, Poczta lotnicza, Stary pulpit. Bez scen, cząsteczek i zapętlonych animacji — charakter niesie krój pisma,
+  kształt i kolor (19 różnych krojów, trzy układy wiadomości, 9 przezroczystych i 11 z panelem, 4 bez animacji wejścia).
+  Każdy ma własną skórkę (np. zębaty dół paragonu, numery linii w edytorze, wycięcia biletu, paski poczty lotniczej).
+- Razem 94 motywy w ośmiu grupach. Losowanie w szybkim ustawianiu zostaje w wybranej grupie i odrzuca kolory, które
+  psułyby kontrast. Wybór sceny nie pokazuje grup bez scen.
+- Testy: `chat-display.test.tsx` (adresy, 94 motywy × 3 × 3 bez ostrzeżeń, zachowanie Delikatnych / Bez ruchu /
+  Gładkiego / Bez tła, ten sam CSS i te same dodatki w podglądzie, na stronie OBS i w widżecie, zachowanie ustawień,
+  notatki), `chat-subtle.test.tsx` (reguły spokoju, czytelność na grze, skórki w obu rendererach, pierwsza grupa)
+  oraz dwie nowe pary w porównaniu podglądu z widżetem (`chat-options.test.tsx`).
+- Przegląd wizualny (Edge bez okna, strona OBS z próbnym czatem): 20 nowych motywów i wszystkie 94 z „Bez tła” na
+  jaskrawym obrazie z gry, 60 scen w „Delikatnych” obok pełnych. Zatrzymane sceny stoją w poprawnym kadrze (najwyżej
+  brakuje chwilowych rzeczy, np. fajerwerku), więc żadna nie jest ukrywana (`SCENES_HIDDEN_WHEN_PAUSED` pusty). Na
+  obrazie z gry ginęły nicki w ozdobnych stylach i pomarańczowy tekst Edytora kodu — stąd krawędź nicków i kontur.
+- Poprawki po przeglądzie kodu (11 potwierdzonych uwag):
+  - „Bez tła” z ciemnym tekstem: wiersze w kolorze roli, pierwszej wiadomości, punktów kanału i wyróżnionego słowa
+    kładą swój odcień na karcie (ta sama kolejność co w rendererach), a wiersze zdarzeń, przypięta notka, cel i hype
+    dostają kartę; przy jasnym tekście te ramki dostają ten sam cień co wiadomości (`getChatDisplayCss`).
+  - Sprawdzenie ustawień ocenia narysowany wygląd (`checkChatSetup(config, tytuł, chatDisplayConfig)`), a „Napraw”
+    przy kontraście wybiera kolor, który przechodzi na tym, co naprawdę widać (gradient panelu przy „Bez tła” już
+    nie blokuje poprawki).
+  - Notka `obsLab.bez_tla_ukryte` z przyciskiem powrotu: w kroku „Dodatki” szybkiej konfiguracji (gdy włączona ramka
+    albo cząsteczki) oraz w sekcjach „Ramka i ruch czatu” i „Dodatki czatu”. Wyszukiwarka opcji znajduje „Efekty”
+    i „Tło czatu” (`chatDisplaySearchText`) i pokazuje je pod polem wyszukiwania.
+  - Skórki Stonowanych malują kartę i papier kolorami z ustawień (dymek, a w Poczcie lotniczej panel), więc motyw
+    kolorów i „Napraw” trafiają w to, co narysowane; domyślne wyglądy są te same. Jednokolorowy nick, który ginąłby
+    na karcie (Napisy, Killfeed, SMS, Bilet, Szkic, Poczta), bierze kolor tekstu. Teletekst kładzie pasek na panelu
+    (gradient zostaje). Znaczki skórek przy nicku ustępują nawiasom i znakowi zachęty, numery linii Edytora mają
+    rozmiar i wysokość linii czatu, małe litery Lo-fi i Zen tylko bez „Nicki wielkimi literami”, margines Biletu jest
+    taki sam w podglądzie i w widżecie.
 
 ## Kierunek następnych etapów
 

@@ -113,7 +113,8 @@ test("message cards keep event rows out and survive the row's own colours", () =
 });
 
 test("every look has a theme identity, and the pirate is an old treasure map", () => {
-  const plain = ["minimal", "classic", "light", "clear", "rainbow", "glass", "compact", "terminal", "amberterm", "chrome"];
+  const plain = ["minimal", "classic", "light", "clear", "rainbow", "glass", "compact", "terminal", "amberterm", "chrome",
+    "textonly", "texting", "quotes", "editor"];
   for (const id of CHAT_PRESET_IDS) {
     const config = chatPresetConfig(id);
     const themed = config.ornament !== "none" || config.nameTag !== "plain" || ["comic", "sticky", "glass", "pixel"].includes(config.bubbleShape)

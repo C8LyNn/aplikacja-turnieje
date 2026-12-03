@@ -16,6 +16,7 @@ import {
 } from "@/components/tool-ui";
 import { FitPreview, usePreviewMaxHeight } from "./FitPreview";
 import { checkChatSetup } from "./chat-setup-check";
+import { chatDisplayConfig } from "./chat-display";
 import { type ChatOrnament, CHAT_ORNAMENTS, chatOrnamentGlyph } from "./chat-ornaments";
 
 function ornamentLabel(ornament: ChatOrnament): string {
@@ -54,7 +55,7 @@ function ornamentLabel(ornament: ChatOrnament): string {
   }
 }
 import { StreamElementsSetup } from "./StreamElementsSetup";
-import { ChatQuickSetup, ObsSourceSteps, PresetCategoryChips, PresetSwatch, choiceClass } from "./ChatQuickSetup";
+import { ChatDisplayControls, ChatDisplayNote, ChatQuickSetup, ObsSourceSteps, PresetCategoryChips, PresetSwatch, chatDisplaySearchText, choiceClass, shownPreset } from "./ChatQuickSetup";
 import { type CameraChatEventStyle, type ChatEventKind, type ChatGoalKind, CHAT_EVENT_KINDS, chatGoalDefaultLabel } from "./chat-events";
 import { type ChatSoundMode, type ChatSoundStyle, CHAT_SOUND_RECIPES, chatAudio, playChatNotes } from "./chat-sound";
 import { chatEventLabels } from "./chat-event-labels";
@@ -395,6 +396,8 @@ export function ObsLab() {
   const optionsRef = useRef<HTMLDivElement>(null);
   const [optionQuery, setOptionQuery] = useState("");
   const [optionMatches, setOptionMatches] = useState(0);
+  const displayFound = optionQuery.trim() !== ""
+    && normalizeSearch(chatDisplaySearchText()).includes(normalizeSearch(optionQuery.trim()));
   const [presetCategory, setPresetCategory] = useState<ChatPresetCategory | "all">("all");
   const configRef = useRef(config);
   configRef.current = config;
@@ -405,7 +408,7 @@ export function ObsLab() {
   const channelEmotesRef = useRef<readonly ChatEmote[] | null>(null);
   channelEmotesRef.current = channelEmotes?.emotes ?? null;
   const previewMaxHeight = usePreviewMaxHeight();
-  const setupIssues = checkChatSetup(config, t("obsLab.czat_na_zywo")).length;
+  const setupIssues = checkChatSetup(config, t("obsLab.czat_na_zywo"), chatDisplayConfig).length;
   // Test messages go through the same calm-chat pacing as the OBS page; each lifetime starts when it shows.
   const pacer = useChatPacer<MockChatMessage>(config.floodLimit, (message) => {
     setMockMessages((current) => [...current, { ...message, receivedAt: Date.now() }].slice(-40));
@@ -687,8 +690,14 @@ export function ObsLab() {
               data-testid="chat-option-search"
             />
           </div>
-          {optionQuery.trim() !== "" && optionMatches === 0 && (
+          {optionQuery.trim() !== "" && optionMatches === 0 && !displayFound && (
             <p className="mt-1.5 text-xs text-muted-foreground">{t("obsLab.brak_takiej_opcji")}</p>
+          )}
+          {/* "Efekty" and "Tło czatu" sit in the presets panel, which hides while searching: they come up here instead. */}
+          {displayFound && (
+            <div className="mt-2">
+              <ChatDisplayControls config={config} update={setConfig} idPrefix="chat" />
+            </div>
           )}
         </div>
       )}
@@ -712,19 +721,21 @@ export function ObsLab() {
             <RefreshCw className="h-4 w-4" />{" "}{t("obsLab.reset")}</ToolButton>
         }
       >
-        <div className="mb-3">
+        <div className="mb-3 space-y-2">
+          <ChatDisplayControls config={config} update={setConfig} idPrefix="chat" />
           <PresetCategoryChips value={presetCategory} onChange={setPresetCategory} />
+          {presetCategory === "subtle" && <p className="text-[11px] leading-4 text-muted-foreground" data-testid="chat-subtle-hint">{t("obsLab.stonowane_opis")}</p>}
         </div>
         <div className="grid grid-cols-2 gap-2">
           {chatPresetsIn(presetCategory).map((preset) => (
             <ToolButton
               key={preset}
               type="button"
-              onClick={() => setConfig(chatPresetConfig(preset))}
+              onClick={() => setConfig((current) => ({ ...chatPresetConfig(preset), effects: current.effects, backdrop: current.backdrop }))}
               className="justify-start px-2 py-1.5 text-left text-xs"
               data-testid={`chat-preset-${preset}`}
             >
-              <PresetSwatch config={chatPresetConfig(preset)} />
+              <PresetSwatch config={shownPreset(preset, config)} />
               <span className="min-w-0 leading-tight">{chatPresetLabel(preset)}</span>
             </ToolButton>
           ))}
@@ -1047,6 +1058,9 @@ export function ObsLab() {
 
       <ToolDisclosure title={t("obsLab.wyglad")}>
         <div className="space-y-4 text-fuchsia-300">
+          {config.backdrop !== "theme" && (
+            <ChatDisplayNote kind="backdrop" text={t("obsLab.tlo_ukryte")} testId="chat-display-backdrop-look" update={setConfig} />
+          )}
           <ColorField label={t("obsLab.kolor_panelu")} value={config.panelColor} onChange={(panelColor) => patchConfig({ panelColor })} />
           <ToolRange label={t("obsLab.krycie_panelu")} value={config.panelOpacity} suffix="%" min={0} max={100} onChange={(panelOpacity) => patchConfig({ panelOpacity })} />
           <ToolToggle label={t("obsLab.gradient_panelu")} checked={config.panelGradient} onChange={(panelGradient) => patchConfig({ panelGradient })} />
@@ -1102,7 +1116,7 @@ export function ObsLab() {
           <FieldLabel label={t("obsLab.scena_w_tle")} hint={t("obsLab.scena_w_tle_opis")}>
             <ToolSelect value={config.scene} onChange={(event) => patchConfig({ scene: event.target.value as ChatSceneId })} data-testid="chat-scene">
               <option value="none">{t("obsLab.bez_sceny")}</option>
-              {CHAT_PRESET_CATEGORY_IDS.map((category) => (
+              {CHAT_PRESET_CATEGORY_IDS.filter((category) => CHAT_PRESET_CATEGORIES[category].some((preset) => (CHAT_SCENE_IDS as readonly string[]).includes(preset))).map((category) => (
                 <optgroup key={category} label={chatPresetCategoryLabel(category)}>
                   {CHAT_PRESET_CATEGORIES[category].filter((preset) => (CHAT_SCENE_IDS as readonly string[]).includes(preset)).map((preset) => <option key={preset} value={preset}>{chatPresetLabel(preset)}</option>)}
                 </optgroup>
@@ -1186,6 +1200,12 @@ export function ObsLab() {
 
       <ToolDisclosure title={t("obsLab.ramka_i_ruch_czatu")}>
         <div className="space-y-4 text-fuchsia-300">
+          {config.effects !== "full" && (
+            <ChatDisplayNote kind="effects" text={t("obsLab.efekty_wyciszone")} testId="chat-display-effects-frame" update={setConfig} />
+          )}
+          {config.backdrop === "none" && (
+            <ChatDisplayNote kind="backdrop" text={t("obsLab.bez_tla_ukryte")} testId="chat-display-backdrop-frame" update={setConfig} />
+          )}
           <FieldLabel label={t("obsLab.ramka")}>
             <ToolSelect value={config.frameStyle} onChange={(event) => patchConfig({ frameStyle: event.target.value as CameraChatFrameStyle })}>
               <option value="none">{t("obsLab.bez_ramki")}</option>
@@ -1231,6 +1251,12 @@ export function ObsLab() {
 
       <ToolDisclosure title={t("obsLab.dodatki_czatu")}>
         <div className="space-y-4 text-fuchsia-300">
+          {config.effects !== "full" && (
+            <ChatDisplayNote kind="effects" text={t("obsLab.dodatki_wyciszone")} testId="chat-display-effects-extras" update={setConfig} />
+          )}
+          {config.backdrop === "none" && (
+            <ChatDisplayNote kind="backdrop" text={t("obsLab.bez_tla_ukryte")} testId="chat-display-backdrop-extras" update={setConfig} />
+          )}
           <FieldLabel label={t("obsLab.efekt_w_tle_czatu")}>
             <ToolSelect value={config.ambient} onChange={(event) => patchConfig({ ambient: event.target.value as CameraChatAmbient })} data-testid="chat-ambient">
               <option value="none">{t("obsLab.brak")}</option>
@@ -1479,6 +1505,9 @@ export function ObsLab() {
 
       <ToolDisclosure title={t("obsLab.animacje")}>
         <div className="space-y-4 text-fuchsia-300">
+          {config.effects !== "full" && (
+            <ChatDisplayNote kind="effects" text={t("obsLab.efekty_wyciszone")} testId="chat-display-effects-animations" update={setConfig} />
+          )}
           <ToolToggle label={t("obsLab.animacja_wejscia")} checked={config.animateMessages} onChange={(animateMessages) => patchConfig({ animateMessages })} />
           {config.animateMessages && (
             <div className="space-y-3 rounded-xl border border-border bg-background/35 p-3">

@@ -5,7 +5,7 @@
  * (event rows keep their own look), `.chat-name`, `.chat-text` and `.chat-mark`, so the preview, the OBS page and the
  * exported StreamElements widget draw the same skin. !important wins over the rows' inline colours.
  */
-import type { CameraChatConfig } from "./camera-chat-settings";
+import { type CameraChatConfig, chatFontPx, chatLineHeightPx, chatPanelBackground } from "./camera-chat-settings";
 
 type SkinContext = {
   panel: string;
@@ -24,6 +24,35 @@ const paintedBorder = (card: string, fill: string, paint: string, width: number,
   `${card} { border: ${width}px solid transparent !important; border-radius: ${radius}px !important; background: linear-gradient(${fill}, ${fill}) padding-box, ${paint} border-box !important; box-shadow: none !important; }`;
 
 const hideShapeLayer = (card: string) => `${card}::before { display: none !important; }`;
+
+/** #rrggbb at an opacity (0-100) as 8-digit hex: the card or paper a skin paints follows the look's own colours. */
+const fill = (hex: string, opacity: number) => `${hex}${Math.round(Math.max(0, Math.min(100, opacity)) * 2.55).toString(16).padStart(2, "0")}`;
+
+const channel = (hex: string, at: number) => {
+  const share = parseInt(hex.slice(at, at + 2), 16) / 255;
+  return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+};
+const luminance = (hex: string) => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+const contrast = (a: string, b: string) => {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+};
+
+/** A one-colour nick that would vanish on the card or paper the skin paints (after a colour theme) takes the text colour. */
+const nickOn = (config: CameraChatConfig, behind: string) =>
+  config.nameColorMode === "single" && contrast(config.nameColor, behind) < 3
+    ? [`.chat-name { color: ${config.textColor} !important; -webkit-text-fill-color: ${config.textColor} !important; }`]
+    : [];
+
+/** Nick tags that draw their own marks before or after the nick; a skin's glyph there would replace one of them. */
+const tagUses = (config: CameraChatConfig, side: "before" | "after") =>
+  config.nameTag === "bracket" || (side === "before" && config.nameTag === "prompt");
+
+/** Ticket notches: a half circle cut out of each side of the card. */
+const ticketNotches =
+  "radial-gradient(circle 7px at 0 50%, #0000 96%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 50%, #0000 96%, #000) 100% 0 / 51% 100% no-repeat";
+/** Receipt: the torn zigzag bottom edge of a till slip. */
+const receiptZigzag = "conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%";
 
 const SKINS = {
   // --- Classic -----------------------------------------------------------------------------------------------------
@@ -350,6 +379,116 @@ const SKINS = {
     hideShapeLayer(card),
     `${card} { background: repeating-conic-gradient(rgba(253,224,71,.15) 0 25%, rgba(236,72,153,.15) 0 50%) 0 0 / 18px 18px !important; rotate: -.8deg; }`,
     `${card}:nth-child(even) { rotate: .8deg; }`,
+  ],
+  // --- Subtle (calm: no loops, no scenes) -------------------------------------------------------------------------
+  textonly: ({ panel, card }) => [
+    `${panel} { background: transparent !important; box-shadow: none !important; }`,
+    `${card} { padding-left: 0 !important; padding-right: 0 !important; }`,
+    `.chat-name { font-weight: 800 !important; }`,
+    `.chat-text { text-shadow: 0 1px 2px rgba(0,0,0,.95), 0 0 8px rgba(0,0,0,.6); }`,
+  ],
+  subtitles: ({ card, config }) => [
+    `${card} { align-self: center !important; max-width: 100%; justify-content: center !important; text-align: center !important; background: ${fill(config.bubbleColor, config.bubbleOpacity)} !important; border-radius: 2px !important; padding: 2px 10px !important; }`,
+    `.chat-name { font-size: .8em; letter-spacing: .05em; }`,
+    ...nickOn(config, config.bubbleColor),
+  ],
+  linework: ({ card }) => [
+    `${card} { background: rgba(0,0,0,.22) !important; }`,
+    `.chat-name { font-size: .8em; }`,
+  ],
+  killfeed: ({ card, config }) => [
+    `${card} { align-self: flex-end !important; max-width: 100%; background: ${fill(config.bubbleColor, config.bubbleOpacity)} !important; border-radius: 2px !important; padding-top: 3px !important; padding-bottom: 3px !important; }`,
+    ...(tagUses(config, "after") ? [] : [`.chat-name::after { content: "\\25B8"; margin-left: .45em; opacity: .75; }`]),
+    `.chat-emblem, .chat-divider { display: none !important; }`,
+    ...nickOn(config, config.bubbleColor),
+  ],
+  lowerthird: ({ card, config }) => [
+    `${card} { background: ${fill(config.bubbleColor, config.bubbleOpacity)} !important; border-left: 6px solid #b91c1c !important; border-radius: 0 !important; }`,
+    `.chat-name { background: #b91c1c !important; color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; border-radius: 0 !important; padding: 0 .55em !important; letter-spacing: .04em; }`,
+    `.chat-text { font-weight: 600; }`,
+  ],
+  texting: ({ card, config }) => [
+    `${card} { background: ${fill(config.bubbleColor, config.bubbleOpacity)} !important; filter: drop-shadow(0 1px 1px rgba(0,0,0,.18)); }`,
+    `${card}::before { border-color: ${fill(config.bubbleColor, config.bubbleOpacity)} transparent transparent transparent !important; }`,
+    `.chat-name { font-size: .76em; font-weight: 600 !important; }`,
+    ...nickOn(config, config.bubbleColor),
+  ],
+  ticket: ({ card, config }) => [
+    `${card} { background: ${fill(config.bubbleColor, config.bubbleOpacity)} !important; padding-left: 16px !important; padding-right: 16px !important; -webkit-mask: ${ticketNotches}; mask: ${ticketNotches}; }`,
+    `.chat-name { border-width: 0 1.5px 0 0 !important; border-style: dashed !important; border-radius: 0 !important; background: transparent !important; padding-right: .6em !important; margin-right: .4em !important; }`,
+    `.chat-emblem, .chat-divider { display: none !important; }`,
+    ...nickOn(config, config.bubbleColor),
+  ],
+  sketch: ({ card, config }) => [
+    `${card} { background: ${fill(config.bubbleColor, config.bubbleOpacity)} !important; border: 2px solid #334155 !important; border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px !important; }`,
+    `.chat-name { background: transparent !important; border-radius: 12px 3px 10px 4px / 4px 10px 3px 12px !important; }`,
+    ...nickOn(config, config.bubbleColor),
+  ],
+  quotes: ({ panel, config }) => [
+    `${panel} { background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,0) 85%) !important; }`,
+    `.chat-text { font-style: italic; }`,
+    `.chat-text::before { content: "\\201C"; margin-right: .1em; opacity: .7; }`,
+    `.chat-text::after { content: "\\201D"; margin-left: .1em; opacity: .7; }`,
+    `.chat-name { font-size: .8em; font-weight: 600 !important; letter-spacing: .04em; }`,
+    ...(tagUses(config, "before") ? [] : [`.chat-name::before { content: "\\2014\\00a0"; opacity: .7; }`]),
+  ],
+  night: ({ panel }) => [
+    `${panel} { box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); }`,
+    `.chat-name { opacity: .85; font-weight: 600 !important; }`,
+    `.chat-emblem { display: none !important; }`,
+    `.chat-divider { opacity: .45; }`,
+  ],
+  lofi: ({ panel, card, config }) => [
+    `${panel} { box-shadow: inset 0 -60px 80px -50px rgba(252,213,206,.18), 0 10px 30px rgba(20,10,30,.45); }`,
+    `${card} { border: 1px solid rgba(245,240,255,.14) !important; border-radius: 18px 18px 18px 6px !important; }`,
+    `.chat-name { ${config.nameUppercase ? "" : "text-transform: lowercase; "}letter-spacing: .04em; font-weight: 700 !important; }`,
+    `.chat-emblem { opacity: .07 !important; }`,
+  ],
+  editor: ({ panel, card, config }) => [
+    `${panel} { counter-reset: chat-line; }`,
+    `${card} { counter-increment: chat-line; border-radius: 0 !important; }`,
+    `${card}::before { content: counter(chat-line); flex: none; min-width: 1.6em; text-align: right; color: #858585; font-size: ${chatFontPx(config)}px; line-height: ${chatLineHeightPx(config)}px; }`,
+    ...(tagUses(config, "after") ? [] : [`.chat-name::after { content: " ="; color: #d4d4d4; }`]),
+    `.chat-text::before, .chat-text::after { content: "\\""; color: #ce9178; }`,
+  ],
+  highcontrast: ({ card }) => [
+    `${card} + ${card} { border-top: 1px solid rgba(255,255,255,.4) !important; }`,
+    `.chat-name { font-weight: 900 !important; }`,
+    `.chat-text { letter-spacing: .01em; }`,
+  ],
+  teletext: ({ panel, config }) => [
+    `${panel} { border-radius: 0 !important; background: linear-gradient(90deg, #ff0000 0 16.66%, #00ff00 0 33.33%, #ffff00 0 50%, #0000ff 0 66.66%, #ff00ff 0 83.33%, #00ffff 0) 0 0 / 100% 5px no-repeat, ${chatPanelBackground(config)} !important; }`,
+    `.chat-name { border-radius: 0 !important; letter-spacing: .06em; }`,
+  ],
+  zen: ({ card, config }) => [
+    `${card} + ${card} { border-top: 1px solid rgba(63,58,54,.14) !important; }`,
+    `.chat-name { font-weight: 400 !important; letter-spacing: .28em; font-size: .76em;${config.nameUppercase ? "" : " text-transform: lowercase;"} }`,
+    `.chat-emblem { opacity: .07 !important; transform: none !important; }`,
+  ],
+  swiss: ({ card }) => [
+    `${card} { border-top: 3px solid #111111 !important; border-radius: 0 !important; }`,
+    `.chat-name { font-weight: 900 !important; letter-spacing: -.01em; font-size: .85em; }`,
+  ],
+  ereader: ({ panel }) => [
+    `${panel} { box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 6px 18px rgba(0,0,0,.35); }`,
+    `.chat-name { font-style: italic; font-weight: 700 !important; }`,
+    `.chat-text { -webkit-hyphens: auto; hyphens: auto; }`,
+    `.chat-emblem { display: none !important; }`,
+  ],
+  receipt: ({ panel, card }) => [
+    `${panel} { -webkit-mask: ${receiptZigzag}; mask: ${receiptZigzag}; }`,
+    `${card} { border-bottom: 1px dashed rgba(41,37,36,.42) !important; border-radius: 0 !important; }`,
+    `.chat-name { letter-spacing: .06em; }`,
+  ],
+  airmail: ({ panel, config }) => [
+    `${panel} { border: 7px solid transparent !important; background: linear-gradient(${fill(config.panelColor, config.panelOpacity)}, ${fill(config.panelColor, config.panelOpacity)}) padding-box, repeating-linear-gradient(-45deg, #dc2626 0 10px, ${config.panelColor} 10px 16px, #1d4ed8 16px 26px, ${config.panelColor} 26px 32px) border-box !important; }`,
+    `.chat-name { font-style: italic; }`,
+    ...nickOn(config, config.panelColor),
+  ],
+  desktop: ({ panel, card, config }) => [
+    `${panel} { border: 2px solid !important; border-color: #ffffff #404040 #404040 #ffffff !important; border-radius: 0 !important; }`,
+    `${card} { background: ${fill(config.bubbleColor, config.bubbleOpacity)} !important; border: 2px solid !important; border-color: #808080 #ffffff #ffffff #808080 !important; border-radius: 0 !important; }`,
+    `.chat-name { background: linear-gradient(90deg, #000080, #1084d0) !important; color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; border-radius: 0 !important; padding: 0 .5em !important; }`,
   ],
 } satisfies Record<string, Skin>;
 

@@ -1,5 +1,5 @@
 ﻿import { t } from "@/i18n";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import {
   type CameraChatConfig,
@@ -49,6 +49,7 @@ import {
 } from "./chat-decor";
 import { chatOrnamentGlyph } from "./chat-ornaments";
 import { chatSceneHtml, chatSceneLevel } from "./chat-scenes";
+import { chatDisplayConfig, getChatDisplayCss } from "./chat-display";
 import {
   type ChatEventLabels,
   type ChatGoalKind,
@@ -254,12 +255,14 @@ type Props = {
 };
 
 export function CameraChatWidget({
-  config,
+  config: chosen,
   messages,
   previewCamera = false,
   eventLabels,
   currency,
 }: Props) {
+  // The look as drawn: the effects and background settings tone the chosen theme down (chat-display.ts).
+  const config = useMemo(() => chatDisplayConfig(chosen), [chosen]);
   useChatClock(messages, config);
   const size =
     getCameraChatSize(config);
@@ -655,6 +658,7 @@ ${getChatEffectCss(config, ".obs-chat-fx")}
 ${getChatFrameCss(config, ".obs-chat-panel", ".obs-chat-list")}
 ${getChatDecorCss(config, ".obs-chat-panel", ".obs-chat-message")}
 ${getChatEventCss(config, ".obs-chat-message")}
+${getChatDisplayCss(config, ".obs-chat-panel", ".obs-chat-list", ".obs-chat-message")}
 @media (prefers-reduced-motion: reduce) { .obs-chat-message, .obs-chat-message::after, .obs-chat-reveal, .obs-chat-emote, .obs-chat-emote-stack, .obs-chat-panel, .obs-chat-panel::before, .obs-chat-panel::after, .obs-chat-list, .chat-amb, .chat-live-dot, .chat-burst { animation: none !important; } }`}</style>
 
       <div

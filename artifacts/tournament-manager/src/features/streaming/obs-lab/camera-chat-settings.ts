@@ -111,6 +111,13 @@ export const CHAT_EXIT_STYLES: readonly CameraChatExitStyle[] = ["fade", "slide"
 export const CHAT_MESSAGE_EFFECTS: readonly CameraChatMessageEffect[] = ["none", "glow", "shine", "pulse", "flash"];
 export const CHAT_TEXT_REVEALS: readonly CameraChatTextReveal[] = ["none", "typewriter", "words"];
 
+/** How much of a theme moves: everything, only a new message coming in, or nothing (chat-display.ts). */
+export type CameraChatEffects = "full" | "gentle" | "still";
+/** What sits behind the messages: the theme's picture and panel, its plain panel, or nothing. */
+export type CameraChatBackdrop = "theme" | "plain" | "none";
+export const CHAT_EFFECTS_LEVELS: readonly CameraChatEffects[] = ["full", "gentle", "still"];
+export const CHAT_BACKDROPS: readonly CameraChatBackdrop[] = ["theme", "plain", "none"];
+
 /** Same hash in the React preview, the OBS page and the exported StreamElements script. */
 export function chatHash(key: string): number {
   let hash = 0;
@@ -299,6 +306,13 @@ export type CameraChatConfig = {
   exitStyle: CameraChatExitStyle;
   newMessageEffect: CameraChatMessageEffect;
   textReveal: CameraChatTextReveal;
+
+  /**
+   * Tone any theme down when it is drawn, without changing its own settings: fewer moving effects, and a plain panel
+   * or no background at all. Applied by chatDisplayConfig in every renderer; full + theme draw the theme as it is.
+   */
+  effects: CameraChatEffects;
+  backdrop: CameraChatBackdrop;
 };
 
 export const DEFAULT_CAMERA_CHAT_CONFIG: CameraChatConfig = {
@@ -424,6 +438,9 @@ export const DEFAULT_CAMERA_CHAT_CONFIG: CameraChatConfig = {
   exitStyle: "fade",
   newMessageEffect: "none",
   textReveal: "none",
+
+  effects: "full",
+  backdrop: "theme",
 };
 
 /** Bots that most channels hide from an on-stream chat. */
@@ -1082,6 +1099,9 @@ export function cameraChatConfigToSearch(
   params.set("exit", config.exitStyle);
   params.set("fx", config.newMessageEffect);
   params.set("reveal", config.textReveal);
+  // Written only when not the default, so every address made before these settings stays exactly the same.
+  if (config.effects !== DEFAULT_CAMERA_CHAT_CONFIG.effects) params.set("effects", config.effects);
+  if (config.backdrop !== DEFAULT_CAMERA_CHAT_CONFIG.backdrop) params.set("backdrop", config.backdrop);
 
   return params.toString();
 }
@@ -1232,6 +1252,9 @@ export function cameraChatConfigFromSearch(
     exitStyle: enumParam(params, "exit", CHAT_EXIT_STYLES, defaults.exitStyle),
     newMessageEffect: enumParam(params, "fx", CHAT_MESSAGE_EFFECTS, defaults.newMessageEffect),
     textReveal: enumParam(params, "reveal", CHAT_TEXT_REVEALS, defaults.textReveal),
+
+    effects: enumParam(params, "effects", CHAT_EFFECTS_LEVELS, defaults.effects),
+    backdrop: enumParam(params, "backdrop", CHAT_BACKDROPS, defaults.backdrop),
   };
 }
 

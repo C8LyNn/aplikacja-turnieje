@@ -10,6 +10,7 @@ import CameraChatOverlay from "./CameraChatOverlay";
 import { CameraChatWidget, type MockChatMessage } from "./CameraChatWidget";
 import { CHAT_COLOR_THEME_IDS, CHAT_PRESET_IDS, applyChatColorTheme, chatPresetConfig } from "./chat-presets";
 import { generateStreamElementsWidget } from "./stream-elements-widget";
+import { chatDisplayConfig } from "./chat-display";
 import { chatAmbientParticles, chatDecorHtml } from "./chat-decor";
 import {
   type CameraChatConfig,
@@ -117,6 +118,8 @@ const CUSTOM: CameraChatConfig = {
   bubbleShape: "tail",
   firstTimeHighlight: true,
   emoteBurst: true,
+  effects: "gentle",
+  backdrop: "plain",
 };
 
 test("every new option survives the Browser Source URL", () => {
@@ -398,6 +401,8 @@ const PARITY_CONFIGS: Array<[string, CameraChatConfig]> = [
     emoteOnlyLarge: false,
     accentBar: true,
   }],
+  ["ocean look with gentle effects and no background", { ...chatPresetConfig("ocean"), maxMessages: 10, effects: "gentle", backdrop: "none" }],
+  ["terminal look standing still on a plain background", { ...chatPresetConfig("terminal"), maxMessages: 10, effects: "still", backdrop: "plain" }],
 ];
 
 for (const [label, config] of PARITY_CONFIGS) {
@@ -405,8 +410,9 @@ for (const [label, config] of PARITY_CONFIGS) {
     const preview = render(<CameraChatWidget config={config} messages={CHAT.map(asPreview)} />);
     const expected = previewShape(preview.container);
     assert.ok(expected.length >= 4 && expected.every((row) => row.name && row.color), "the comparison is not empty");
-    if (config.textReveal !== "none") assert.ok(expected.every((row) => row.reveal.some((piece) => piece.includes("chat-reveal-"))), "every row reveals its text");
-    if (config.newMessageEffect !== "none") assert.ok(expected.every((row) => row.fx.startsWith("#")), "every row carries the effect colour");
+    const shown = chatDisplayConfig(config);
+    if (shown.textReveal !== "none") assert.ok(expected.every((row) => row.reveal.some((piece) => piece.includes("chat-reveal-"))), "every row reveals its text");
+    if (shown.newMessageEffect !== "none") assert.ok(expected.every((row) => row.fx.startsWith("#")), "every row carries the effect colour");
     const native = nativeWidget(config);
     try {
       for (const message of CHAT) native.send("message", message as unknown as Record<string, unknown>);
@@ -706,7 +712,7 @@ test("OBS page bridge carries badges, emotes and /me from StreamElements data", 
 });
 
 test("every preset is a valid URL and a standalone StreamElements widget", () => {
-  assert.equal(CHAT_PRESET_IDS.length, 74, "74 looks in seven groups");
+  assert.equal(CHAT_PRESET_IDS.length, 94, "94 looks in eight groups");
   for (const preset of CHAT_PRESET_IDS) {
     const config = chatPresetConfig(preset);
     assert.deepEqual(cameraChatConfigFromSearch(cameraChatConfigToSearch(config)), config, preset);
