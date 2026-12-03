@@ -181,6 +181,8 @@ namespace CoreClash.Core
                 // the target loses nothing more and the Leech gets its 5 HP back.
                 int lost=Math.Min(Math.Max(0,S.leechDrain),target.hp),gain=S.leechDrain>0?lost:5,before=b.hp;
                 target.hp-=lost;b.hp=Math.Min(b.maxHp,b.hp+gain);
+                // (The Leech moves HP without the usual damage and healing: counted here for the result card.)
+                S.players[b.owner].damageDealt+=lost;S.players[b.owner].healed+=b.hp-before;if(target.hp<=0&&lost>0)S.players[b.owner].ballsDestroyed++;
                 if(S.leechDrain>0||b.hp>before)sim.Emit("DRAIN",b,"Drain "+(S.leechDrain>0?lost:b.hp-before),target.id);
                 if(target.hp<=0)sim.Kill(target);
             }

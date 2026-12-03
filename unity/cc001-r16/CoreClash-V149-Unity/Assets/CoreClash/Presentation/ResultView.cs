@@ -7,9 +7,10 @@ namespace CoreClash.Presentation
     // to look at the final board. Leaving goes through the same exit guard as every other
     // exit control. W24 (the course brief: "a summary - results, statistics - and the players can
     // start again, play the next level or go back to the lobby"): the card also says how long the
-    // match was and what each side has left and lost; a network match shows the score of the
-    // session, and its host plays again, plays the next map or takes everybody back to the room -
-    // a guest can ask for the room.
+    // match was and shows the match in numbers, side against side - damage dealt, balls destroyed,
+    // shots, healing, balls left (the rules count them: PlayerState); a network match shows the score
+    // of the session, and its host plays again, plays the next map or takes everybody back to the
+    // room - a guest can ask for the room.
     public sealed partial class CoreClashApp
     {
         bool resultHidden;
@@ -27,6 +28,32 @@ namespace CoreClash.Presentation
                 case "50 turns: identical score":return Lang.T("50 turns: identical score","50 tur: identyczny wynik");
                 case "50 turns: living ball count":return Lang.T("50 turns: more balls alive","50 tur: więcej żywych kulek");
                 default:return reason;
+            }
+        }
+        // The match in numbers, the most telling first: a short screen shows as many rows as it has room for.
+        const int ResultStats=5;
+        const float ResultStatRow=17;
+        static string ResultStatName(int row)
+        {
+            switch(row)
+            {
+                case 0:return Lang.T("Damage dealt","Zadane obrażenia");
+                case 1:return Lang.T("Balls destroyed","Zniszczone kulki");
+                case 2:return Lang.T("Shots","Strzały");
+                case 3:return Lang.T("Healed","Leczenie");
+                default:return Lang.T("Balls on the board","Kulki na planszy");
+            }
+        }
+        public static int ResultStat(GameState state,int owner,int row)
+        {
+            var player=state.players[owner];
+            switch(row)
+            {
+                case 0:return player.damageDealt;
+                case 1:return player.ballsDestroyed;
+                case 2:return player.shots;
+                case 3:return player.healed;
+                default:int alive=0;foreach(var ball in state.balls)if(ball.owner==owner&&!ball.dead&&!ball.banished)alive++;return alive;
             }
         }
         void RenderResult()
@@ -51,8 +78,12 @@ namespace CoreClash.Presentation
             bool local=NetworkLink==null,draw=state.winner<0,hosting=!local&&NetworkLink.IsAuthority;
             var room=local?null:Room;var session=room?.Lobby;
             Color tint=draw?Theme.Select:Draw.Owner(state.winner),deep=draw?Theme.SelectInk:Theme.TeamDeep(state.winner);
-            // The card grows by what it has to say: the two sides' balls, the session, the host's second row.
-            float extra=18+(session!=null?22+(hosting?50:18):0);
+            // The card grows by what it has to say: the match in numbers, the session, the host's second row.
+            float tail=session!=null?22+(hosting?50:18):0;
+            // All of it does not fit over a small board: then the card takes the screen (the match is over).
+            if(214+tail+8+ResultStats*ResultStatRow>area.height-16)area=new Rect(0,60,UiWidth,UiHeight-60);
+            int statRows=Mathf.Clamp(Mathf.FloorToInt((area.height-16-214-tail-8)/ResultStatRow),0,ResultStats);
+            float stats=statRows>0?8+statRows*ResultStatRow:0,extra=stats+tail;
             float w=Mathf.Min(area.width-12,330),h=Mathf.Min(214+extra,area.height-16);
             var card=new Rect(area.center.x-w/2,area.center.y-h/2+(1-ease)*46,w,h);
             Draw.Rect(new Rect(area.x,area.y,area.width,area.height),Theme.A(Theme.Scrim,.28f*ease));
@@ -93,10 +124,16 @@ namespace CoreClash.Presentation
                 if(Draw.TextWidth(label,10,true)+Draw.TextWidth(left,14,true)+8>cell.width-36)label=seat;
                 Draw.Text(new Rect(cell.x+28,cell.y,cell.width-36,cell.height),label,10,Theme.TeamDeep(owner),TextAnchor.MiddleLeft,true);
                 Draw.Text(new Rect(cell.x+28,cell.y,cell.width-36,cell.height),left,14,Theme.Text,TextAnchor.MiddleRight,true);
-                // What the side has on the board and what it lost.
-                int alive=0,lost=0;
-                foreach(var ball in state.balls){if(ball.owner!=owner)continue;if(ball.dead)lost++;else if(!ball.banished)alive++;}
-                Draw.Text(new Rect(cell.x,cell.yMax+2,cell.width,16),Lang.T("balls ","kulki ")+alive+"  ·  "+Lang.T("lost ","stracone ")+lost,10,Theme.Muted,TextAnchor.MiddleCenter,true);
+            }
+            // The match in numbers: each player's number on its side, in its colour, the larger one in full strength.
+            for(int row=0;row<statRows;row++)
+            {
+                float y=cellY+30+6+row*ResultStatRow;
+                int mine=ResultStat(state,0,row),theirs=ResultStat(state,1,row);
+                if(row%2==0)Draw.Round(new Rect(card.x+12,y,card.width-24,ResultStatRow),Theme.A(Theme.Ink,.045f));
+                Draw.Text(new Rect(card.x+18,y,56,ResultStatRow),mine.ToString(),13,Theme.A(Theme.TeamDeep(0),mine>=theirs?1f:.62f),TextAnchor.MiddleLeft,true);
+                Draw.Text(new Rect(card.x+70,y,card.width-140,ResultStatRow),ResultStatName(row),11,Theme.Muted,TextAnchor.MiddleCenter,true);
+                Draw.Text(new Rect(card.xMax-74,y,56,ResultStatRow),theirs.ToString(),13,Theme.A(Theme.TeamDeep(1),theirs>=mine?1f:.62f),TextAnchor.MiddleRight,true);
             }
             float buttonY=card.yMax-5-44-10,buttonW=(card.width-36)/2,secondX=card.x+24+buttonW;
             if(local)
@@ -106,7 +143,7 @@ namespace CoreClash.Presentation
             }
             else
             {
-                float lineY=cellY+30+20;
+                float lineY=cellY+30+stats+2;
                 if(session!=null)
                 {
                     // The score of the session, each number in its player's colour.

@@ -87,6 +87,11 @@ namespace CoreClash.Testing
             notes.Append(failure == null ? "RESULT=PASS\n" : "RESULT=FAIL " + failure + "\n");
             File.WriteAllText(Path.Combine(output, "ai.txt"), notes.ToString());
             Debug.Log(failure == null ? "CC_W24_AI_PASS humanShots=" + humanShots + " aiShots=" + aiShots : "CC_W24_AI_FAIL " + failure);
+            // A picture of the result card with this match's numbers. A match the probe stopped before
+            // its end is ended here, after everything above was written down (the picture only).
+            if (sim.State.phase != MatchPhase.Over) { sim.State.players[1].hp = 0; sim.State.winner = 0; sim.State.resultReason = "Base destroyed"; sim.State.phase = MatchPhase.Over; }
+            yield return Wait(1.4f);
+            yield return Shot("ai-result");
             app.SetVersusAi(before);
             Application.Quit(failure == null ? 0 : 1);
         }

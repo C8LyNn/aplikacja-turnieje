@@ -86,6 +86,7 @@ namespace CoreClash.Core
             ball.affectedIds.Clear();ball.hitUsed=false;ball.wallUsed=false;ball.mineArmed=false;ball.compassDash=false;if(Catalog.Ball(ball.type).archetype=="earth")ball.anchorStacks=Math.Max(0,ball.anchorStacks-1);ball.frostguardAnchored=false;
             ball.phased=ball.type=="phase";ball.angle=(float)Math.Atan2(ball.vy,ball.vx);ball.motionPeak=c.power;
             State.phase=MatchPhase.Moving;State.actionTime=0;State.actionDeadline=14;State.settledTime=0;State.actionSerial++;State.revision++;
+            State.players[c.owner].shots++;
             Emit("LAUNCH",ball,State.actionKind);Abilities.OnLaunch(ball);return true;
         }
         // The radius of a ball of this type in this match (match rule ballScale).
@@ -119,9 +120,23 @@ namespace CoreClash.Core
             if(kinetic&&State.brittleBonus>0&&AbilityResolver.DeepFrozen(b))amount+=State.brittleBonus;
             int damage=kinetic?amount:Math.Max(5,Round(amount/5f)*5),absorbed=Math.Min(b.shield,damage);
             if(Abilities.BeforeDamage(b,kinetic))return;
-            b.shield-=absorbed;damage-=absorbed;b.hp=Math.Max(0,b.hp-damage);b.lastDamageSourceId=sourceId;Emit("DAMAGE",b,damage>0?"-"+damage:"Shield");if(b.hp<=0)Kill(b);
+            int before=b.hp;
+            b.shield-=absorbed;damage-=absorbed;b.hp=Math.Max(0,b.hp-damage);b.lastDamageSourceId=sourceId;Emit("DAMAGE",b,damage>0?"-"+damage:"Shield");
+            // Match statistics: what the other player's side has taken from this ball, and the ball itself if it is gone.
+            bool theirs=ByTheOtherSide(b,sourceId);
+            if(theirs)State.players[1-b.owner].damageDealt+=before-b.hp;
+            if(b.hp<=0){if(theirs)State.players[1-b.owner].ballsDestroyed++;Kill(b);}
         }
-        public void Heal(BallRuntime b,int amount){if(b==null||b.dead||amount<=0)return;int before=b.hp;b.hp=Math.Min(b.maxHp,b.hp+Math.Max(5,Round(amount/5f)*5));if(b.hp>before)Emit("HEAL",b,"+"+(b.hp-before));}
+        // Not what a ball does to itself, and (in the reference rules, where it can happen) not what
+        // its own side does to it.
+        bool ByTheOtherSide(BallRuntime b,int sourceId)
+        {
+            if(b.owner<0||b.owner>1||sourceId==b.id)return false;
+            if(State.noFriendlyFire||sourceId==0)return true;
+            var source=State.balls.FirstOrDefault(x=>x.id==sourceId);
+            return source==null||source.owner!=b.owner;
+        }
+        public void Heal(BallRuntime b,int amount){if(b==null||b.dead||amount<=0)return;int before=b.hp;b.hp=Math.Min(b.maxHp,b.hp+Math.Max(5,Round(amount/5f)*5));if(b.hp>before){if(b.owner>=0&&b.owner<2)State.players[b.owner].healed+=b.hp-before;Emit("HEAL",b,"+"+(b.hp-before));}}
         public void Shield(BallRuntime b,int amount,int cap=int.MaxValue){if(b==null||b.dead)return;b.shield=Math.Min(cap,b.shield+amount);Emit("SHIELD",b,"Shield +"+amount);}
         public void Kill(BallRuntime b)
         {

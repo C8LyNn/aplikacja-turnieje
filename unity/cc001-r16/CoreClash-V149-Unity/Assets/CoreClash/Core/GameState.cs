@@ -19,6 +19,14 @@ namespace CoreClash.Core
         // Match rule "double turn" (see GameState.comebackRule): armed when this base first falls
         // below 10 HP, spent on this player's next turn. Once a match.
         public bool comebackArmed,comebackUsed;
+        // Statistics of the match for the result card (W24, the course brief: "a summary - results,
+        // statistics"). They are counted by the rules as the match is played and travel with the
+        // state, so a guest reads the host's numbers; no rule reads them.
+        //   shots           balls this player has shot or shot again
+        //   damageDealt     HP this player's side has taken from the other player's balls
+        //   ballsDestroyed  balls of the other player that this player's side has destroyed
+        //   healed          HP this player's balls have got back
+        public int shots,damageDealt,ballsDestroyed,healed;
         public string deckId;
         public List<StockEntry> stock=new List<StockEntry>();
     }
