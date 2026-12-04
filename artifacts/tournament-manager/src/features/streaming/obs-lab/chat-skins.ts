@@ -633,6 +633,12 @@ export type ChatSkinId = "none" | keyof typeof SKINS;
 
 export const CHAT_SKIN_IDS: readonly ChatSkinId[] = ["none", ...(Object.keys(SKINS) as (keyof typeof SKINS)[])];
 
+/** The skin hides the bubble shapes' ::before layer: a tail goes, and a skewed bubble (drawn only there) too. */
+export function chatSkinHidesShapeLayer(config: CameraChatConfig): boolean {
+  if (config.skin === "none") return false;
+  return SKINS[config.skin]({ panel: "#p", card: "#c", row: "#r", config }).includes(hideShapeLayer("#c"));
+}
+
 /** The skin's rules for a renderer (`panel` and `row` are its selectors); event rows keep their own look. */
 export function getChatSkinCss(config: CameraChatConfig, panel: string, row: string): string {
   if (config.skin === "none") return "";

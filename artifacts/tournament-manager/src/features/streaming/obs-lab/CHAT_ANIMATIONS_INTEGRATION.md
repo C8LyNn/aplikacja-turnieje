@@ -480,14 +480,25 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
 - Zostaje otwarte (sprzed etapu 17): sprawdzenie tekstu liczy kartę od 50% jak pełną, więc Miętowy po motywach
   Ocean, Las, Cukierki, Wiśnia i Północ ma na czarnej grze ciemny tekst na karcie 72% z kontrastem 2,4–2,9 (9 przypadków
   w sondzie). Pomogłoby mocniejsze krycie karty w tych zestawach — do decyzji właściciela.
-- Zostaje otwarte (od LIVE): wiersz wyróżniony traci dymek, więc ciemny tekst na jasnym dymku (np. Jasny dymek na
-  ciemnym panelu) stoi tam na panelu albo grze. Naprawa (odcień nałożony na dymek zamiast niego) zmieniłaby wygląd
-  starych adresów OBS — do decyzji właściciela.
+- Wiersz wyróżniony traci dymek (od LIVE). Gdy przez to tekst nie czyta się wcale (kontrast < 3, a na dymku czyta się
+  lepiej), odcień kładzie się na dymek zamiast go zastąpić (`chatTintKeepsBubble`, sam CSS w `getChatDisplayCss`, oba
+  renderery). Ocena osobno na czarnej i na białej grze, z panelem takim, jak jest rysowany (także poniżej 50%): dymek
+  musi podnieść najgorszy z nich i nie może pogorszyć żadnego, chyba że tekst nadal się tam czyta (≥ 3). Sondy: gotowe
+  zestawy — 32 z 4794 (Miętowy po motywach kolorów z włączonymi rolami), kontrast ok. 1,0 → 2,2–4,5, żaden gotowy motyw
+  w ustawieniach fabrycznych się nie zmienia; słabe panele 0–60% × dymek 50–100% — 3570 z 15 504 wyglądów zmienionych,
+  żaden z wyróżnionymi wierszami czytelnymi wcześniej (≥ 3 na obu grach), żaden gorszy, CSS zgodny z modelem.
+- Dymek skośny rysuje się tylko w `::before` z `--chat-bubble` (wiersz zostaje przezroczysty), więc tam odcień z dymkiem
+  idzie do tej zmiennej, a nie w tło wiersza — bez prostokąta pod skosem (`cardRule`; to samo w „Bez tła” i przy
+  wymuszonej karcie). Skórki, które chowają tę warstwę (Halloween, Muzyka), nie rysują skośnego dymka wcale: model to
+  wie (`chatSkinHidesShapeLayer`), więc test tekstu i nicki nie liczą na dymek, którego nie ma, a wyróżnione wiersze tam
+  się nie zmieniają. Kosmetyka do wiadomości: przy skosie i zachowanym dymku pasek roli w większości chowa się pod
+  skośną kartą (odcień zostaje widoczny); pasek rysują renderery, więc to zostało bez zmian.
 - Testy: nowy `chat-drawn.test.tsx` (tabela skórek a CSS z kryciem, jasne skórki × motywy kolorów, wymuszony tekst,
   szkło, każdy motyw bez tła, nicki dopasowane w TS i w widżecie, prześwitująca karta, płytka ramki, Kosmos, ramki
   Stonowanych, uwaga o nickach, notki, dopasowanie nigdy gorsze od koloru, ten sam `fitNick` w widżecie, wiersze
-  wyróżnione z odcieniami, Korkowa tablica bez tła, nazwy zdarzeń i tytuł na prześwitującej karcie) i cztery nowe pary
-  podglądu z widżetem w `chat-options.test.tsx`.
+  wyróżnione z odcieniami, Korkowa tablica bez tła, nazwy zdarzeń i tytuł na prześwitującej karcie, odcień na dymku
+  tylko tam, gdzie tekst bez niego się nie czyta: słaby panel, osobno czarna i biała gra, skos, Halloween i Muzyka) i
+  cztery nowe pary podglądu z widżetem w `chat-options.test.tsx`.
 - Przegląd wizualny (Edge bez okna, strona OBS z próbnym czatem na jaskrawym obrazie z gry): Jasny + Fiolet i Killfeed
   + Mięta z dopasowaniem i bez, Bąbelki, ramki zdarzeń SMS-ów i Belki TV, Bilet z gradientem, Szkic z tęczą, Edytor
   z ogonkiem i skosem, szkło i Neon bez tła, Matrix po „Napraw”; po przeglądzie: Killfeed + Fiolet po „Napraw”

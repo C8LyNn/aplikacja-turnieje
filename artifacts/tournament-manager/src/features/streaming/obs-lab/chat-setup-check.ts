@@ -17,7 +17,7 @@ import {
 import { CHAT_BOX_TAG_PLATE, FIRST_MESSAGE_COLOR, chatBoxTagPlateDrawn, chatBubbleFilled } from "./chat-decor";
 import { CHAT_EVENT_KINDS, POINTS_MESSAGE_COLOR } from "./chat-events";
 import { CHAT_ROLE_COLORS, parseChatWordList } from "./chat-message-format";
-import { type ChatWashStop, chatSkinRepaintsNick, chatSkinSurface } from "./chat-skins";
+import { type ChatWashStop, chatSkinHidesShapeLayer, chatSkinRepaintsNick, chatSkinSurface } from "./chat-skins";
 
 export { contrastRatio } from "./camera-chat-settings";
 
@@ -79,6 +79,8 @@ function settingsCard(config: CameraChatConfig, under: readonly string[] | null 
   // Comic bubbles and sticky notes are always a solid card in the bubble colour; frosted glass is a white haze.
   if (config.bubbleShape === "comic" || config.bubbleShape === "sticky") return [config.bubbleColor];
   if (config.bubbleShape === "glass") return null;
+  // A skewed bubble is drawn only in the shape layer, which some skins hide (halloween, music): then there is none.
+  if (config.bubbleShape === "skew" && chatSkinHidesShapeLayer(config)) return null;
   return chatBubbleFilled(config) && config.bubbleOpacity >= 50 ? layer([config.bubbleColor], config.bubbleOpacity, under) : null;
 }
 
@@ -194,6 +196,44 @@ function underTints(config: CameraChatConfig, base: readonly string[]): string[]
   return [...new Set(base.flatMap((under) => tints.map(([tint, alpha]) => blendHex(tint, alpha, under))))];
 }
 
+/** Below this the text of a highlighted row does not read at all (WCAG for large text). */
+const CHAT_TINT_UNREADABLE = 3;
+
+/** The panel over one game colour as the renderers draw it: at its own opacity, however faint. */
+function panelOverGame(config: CameraChatConfig, game: string): string[] {
+  const surface = chatSkinSurface(config);
+  if (config.backdrop === "none" || surface.panel === "clear") return [game];
+  if (surface.panel) return [...surface.panel];
+  const colors = config.panelGradient ? [config.panelColor, config.panelColor2] : [config.panelColor];
+  return seeThrough(colors, config.panelOpacity, [game]);
+}
+
+/** The bubble over the panel over one game colour. */
+function bubbleOverGame(config: CameraChatConfig, game: string): string[] {
+  return seeThrough([config.bubbleColor], config.bubbleOpacity, panelOverGame(config, game));
+}
+
+/**
+ * A highlighted row's tint replaces the bubble, so the text stands on the panel or the game. Where it would not read
+ * there but does on the bubble (dark text on a light bubble over a dark panel), the row keeps its bubble under the tint
+ * (getChatDisplayCss). Judged over a black and over a white game apart, with the panel as drawn: the bubble has to lift
+ * the worst of them and may not make either worse, unless the text still reads there. Every look whose highlighted
+ * rows read on both stays as it was.
+ */
+export function chatTintKeepsBubble(config: CameraChatConfig): boolean {
+  if (config.backdrop === "none" || !rowTints(config).length) return false;
+  const shape = config.bubbleShape;
+  if (chatSkinSurface(config).card !== undefined || shape === "comic" || shape === "sticky" || shape === "glass") return false;
+  if (!settingsCard(config)) return false;
+  const texts = chatDrawnTextColors(config);
+  const worst = (behind: readonly string[]) =>
+    Math.min(...texts.flatMap((text) => underTints(config, behind).map((back) => contrastRatio(text, back))));
+  const games = GAME.map((game) => ({ bare: worst(panelOverGame(config, game)), kept: worst(bubbleOverGame(config, game)) }));
+  const bare = Math.min(...games.map((on) => on.bare));
+  return bare < CHAT_TINT_UNREADABLE && Math.min(...games.map((on) => on.kept)) > bare
+    && games.every((on) => on.kept >= Math.min(on.bare, CHAT_TINT_UNREADABLE));
+}
+
 /**
  * What the nick fits on a highlighted row (a highlighted word, channel points, a first message, a role) in every
  * renderer. Such a row swaps the bubble for a faint tint over the panel, so the nick stands on the tinted panel (or on
@@ -216,6 +256,10 @@ export function chatTintedNickBackdrop(config: CameraChatConfig): string[] | nul
   const keepsCard = config.bubbleShape === "comic" || config.bubbleShape === "sticky" || config.bubbleShape === "glass"
     || (surface.card !== undefined && !surface.cardAndBubble);
   if (keepsCard) return chatNickBackdrop(config);
+  // Dark text that would not read without the bubble keeps it under the tint.
+  if (chatTintKeepsBubble(config)) {
+    return plated(config, underTints(config, [...new Set(GAME.flatMap((game) => bubbleOverGame(config, game)))]));
+  }
   const base = drawnBehindText({ ...config, messageBackground: false }, seeThrough, true);
   if (!base) return null;
   // Classic's odd rows and corkboard's notes keep what they draw (!important); the other rows show the tint.

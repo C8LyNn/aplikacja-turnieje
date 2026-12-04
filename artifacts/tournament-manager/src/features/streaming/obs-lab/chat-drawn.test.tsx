@@ -31,6 +31,7 @@ import {
   chatDrawnTextColors,
   chatNickBackdrop,
   chatTextBackdrop,
+  chatTintKeepsBubble,
   chatTintedNickBackdrop,
   checkChatSetup,
   contrastRatio,
@@ -47,6 +48,7 @@ const worst = (texts: readonly string[], behind: readonly string[]) =>
 /** A layer below 100% as nick fitting sees it: over a black and over a white game (or over `under`). */
 const seen = (colors: readonly string[], opacity: number, under: readonly string[] = ["#000000", "#ffffff"]) =>
   opacity >= 100 ? [...colors] : [...new Set(colors.flatMap((color) => under.map((back) => blendHexColors(color, opacity / 100, back))))];
+const hexToRgbList = (hex: string) => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)).join(", ");
 const TWITCH = ["#ff0000", "#0000ff", "#008000", "#b22222", "#ff7f50", "#9acd32", "#ff4500", "#2e8b57", "#daa520", "#d2691e", "#5f9ea0", "#1e90ff", "#ff69b4", "#8a2be2", "#00ff7f"];
 
 test("every skin that paints its own card, panel or text says so, and says what it paints", () => {
@@ -425,6 +427,63 @@ test("fitting never reads worse than the colour itself, the widget fits the same
   }
   // Light text with nothing behind it stays on the game, tinted or not.
   assert.equal(chatTintedNickBackdrop({ ...chatPresetConfig("bubbles"), backdrop: "none", nameFit: true, roleHighlight: true }), null);
+});
+
+test("a highlighted row keeps its bubble under the tint only where its text would not read without it", () => {
+  const roles = (look: CameraChatConfig): CameraChatConfig =>
+    chatDisplayConfig({ ...look, roleHighlight: true, firstTimeHighlight: false, pointsHighlight: false, highlightWords: "", nameFit: true });
+  const roleRule = /^\.r:nth-child\(n\)\[data-role="moderator"\] \{ background: linear-gradient\(rgba\(34, 197, 94, 0\.14\), rgba\(34, 197, 94, 0\.14\)\), (rgba\([^)]+\)) !important; --chat-bubble: \1 !important; \}$/m;
+  // Mint after the violet theme: dark text on a light violet bubble over a dark panel. Without the bubble a moderator's
+  // row put that text on the panel (about 1:1); now the tint lies over the bubble, in the preview and in the widget.
+  const mint = roles(applyChatColorTheme(chatPresetConfig("mint"), "violet"));
+  assert.equal(chatTintKeepsBubble(mint), true);
+  const css = getChatDisplayCss(mint, ".p", ".l", ".r");
+  assert.equal(roleRule.exec(css)?.[1], `rgba(${hexToRgbList(mint.bubbleColor)}, ${mint.bubbleOpacity / 100})`);
+  assert.match(generateStreamElementsWidget(mint).css, /\.se-message:nth-child\(n\)\[data-role="moderator"\] \{ background: linear-gradient/);
+  const texts = chatDrawnTextColors(mint);
+  const panel = chatNickBackdrop({ ...mint, messageBackground: false, nameTag: "plain" })!;
+  const bubble = chatNickBackdrop({ ...mint, nameTag: "plain" })!;
+  const tint = (under: readonly string[]) => under.map((color) => blendHexColors(CHAT_ROLE_COLORS.moderator, 0.14, color));
+  assert.ok(worst(texts, tint(panel)) < 1.5 && worst(texts, tint(bubble)) > 2, `${worst(texts, tint(panel))} -> ${worst(texts, tint(bubble))}`);
+  // Its nicks fit the tint over the bubble.
+  assert.ok(chatTintedNickBackdrop(mint)!.includes(blendHexColors(CHAT_ROLE_COLORS.moderator, 0.14, bubble[0]!)));
+  // Highlighted rows that read are left as they are: light text on the panel, a look with no tints, "Bez tła" (it lays
+  // the tint over its own card), and every preset as it ships, at every colour theme and background.
+  for (const look of [roles(DEFAULT_CAMERA_CHAT_CONFIG), roles(applyChatColorTheme(chatPresetConfig("matrix"), "violet")), { ...mint, roleHighlight: false }, { ...mint, backdrop: "none" as const }]) {
+    assert.equal(chatTintKeepsBubble(look), false, look.skin);
+    if (look.backdrop !== "none") assert.doesNotMatch(getChatDisplayCss(look, ".p", ".l", ".r"), /\[data-role=/, look.skin);
+  }
+  for (const id of CHAT_PRESET_IDS) {
+    for (const theme of [null, ...CHAT_COLOR_THEME_IDS]) {
+      for (const backdrop of ["theme", "plain"] as const) {
+        const shipped = chatDisplayConfig({ ...(theme ? applyChatColorTheme(chatPresetConfig(id), theme) : chatPresetConfig(id)), backdrop });
+        assert.equal(chatTintKeepsBubble(shipped), false, `${id}/${theme}/${backdrop}`);
+      }
+    }
+  }
+  // A faint panel is drawn too, and a black and a white game are judged apart: white text on a lime bubble reads on
+  // the panel at 0, 49 or 50% (on a white game too), so those rows stay. Light text on a 49% panel over a white game
+  // does not read, and matrix's black bubble lifts it without hurting a black game.
+  const lime = (panelOpacity: number) => roles({ ...applyChatColorTheme(DEFAULT_CAMERA_CHAT_CONFIG, "lime"), panelOpacity, bubbleOpacity: 80 });
+  for (const panelOpacity of [0, 49, 50]) assert.equal(chatTintKeepsBubble(lime(panelOpacity)), false, `lime at ${panelOpacity}%`);
+  assert.equal(chatTintKeepsBubble(roles({ ...chatPresetConfig("matrix"), panelOpacity: 49 })), true);
+  // Dark text on a 45% white panel reads there (3.7 on a black game), so its highlighted rows stay as they are.
+  const faint = roles({ ...DEFAULT_CAMERA_CHAT_CONFIG, textColor: "#111827", bubbleColor: "#ffffff", bubbleOpacity: 80, panelColor: "#ffffff", panelOpacity: 45, panelGradient: false });
+  assert.equal(chatTintKeepsBubble(faint), false);
+  // A skewed bubble is drawn in ::before from --chat-bubble, so the tint goes there and the row stays clear: no box
+  // behind the slanted card. Where a skin hides that layer (halloween, music) there is no bubble to keep.
+  const skew = roles({ ...mint, bubbleShape: "skew" });
+  assert.equal(chatTintKeepsBubble(skew), true);
+  const skewRule = /\[data-role="moderator"\] \{ --chat-bubble: linear-gradient\(rgba\(34, 197, 94, 0\.14\), rgba\(34, 197, 94, 0\.14\)\), rgba\([^)]+\) !important; \}$/m;
+  assert.match(getChatDisplayCss(skew, ".p", ".l", ".r"), skewRule);
+  assert.match(generateStreamElementsWidget(skew).css, skewRule);
+  assert.match(getChatDisplayCss({ ...skew, backdrop: "none" }, ".p", ".l", ".r"), skewRule);
+  for (const id of ["halloween", "music"] as const) {
+    const dark = roles({ ...chatPresetConfig(id), bubbleShape: "skew", textColor: "#111827", bubbleColor: "#ffffff", bubbleOpacity: 90 });
+    assert.equal(chatTintKeepsBubble(dark), false, id);
+    assert.ok(!chatTextBackdrop(dark)?.includes("#ffffff"), `${id}: no skewed bubble is drawn`);
+    assert.doesNotMatch(getChatDisplayCss(dark, ".p", ".l", ".r"), /\[data-role=/, id);
+  }
 });
 
 test("the check warns about nicks that vanish on their card when they are not fitted, and its fix fits them", () => {

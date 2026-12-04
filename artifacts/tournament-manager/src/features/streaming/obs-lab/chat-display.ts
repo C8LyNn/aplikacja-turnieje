@@ -9,8 +9,17 @@ import { FIRST_MESSAGE_COLOR } from "./chat-decor";
 import { POINTS_MESSAGE_COLOR, chatEventNamesOnCard } from "./chat-events";
 import { CHAT_ROLE_COLORS } from "./chat-message-format";
 import type { ChatSceneId } from "./chat-scenes";
-import { CHAT_MIN_CONTRAST, chatBareCard, chatDrawnTextColors, chatForcedCard, chatTextBackdrop, chatTextIsLight, contrastRatio } from "./chat-setup-check";
-import { chatSkinSurface } from "./chat-skins";
+import {
+  CHAT_MIN_CONTRAST,
+  chatBareCard,
+  chatDrawnTextColors,
+  chatForcedCard,
+  chatTextBackdrop,
+  chatTextIsLight,
+  chatTintKeepsBubble,
+  contrastRatio,
+} from "./chat-setup-check";
+import { chatSkinHidesShapeLayer, chatSkinSurface } from "./chat-skins";
 
 /** Entries that only slide or fade in; the livelier ones become a fade when effects are toned down. */
 const GENTLE_ENTRIES: ReadonlySet<string> = new Set(["rise", "fade", "slide", "wipe"]);
@@ -19,6 +28,31 @@ export const CHAT_GENTLE_MAX_ENTRY_MS = 450;
 /** Without a background, text lighter than this (contrast with black) keeps a soft-edged shadow; mid-tones get an outline. */
 export const CHAT_SHADOWED_TEXT_CONTRAST = 9;
 /** Without a background, a dark edge under nick styles that paint their own letters (glow, gradient, rainbow, shimmer). */
+/**
+ * The tints of highlighted rows (role, first message, channel points, a highlighted word) laid over a card instead of
+ * replacing it, in the renderers' order of precedence (later rules win). Both renderers mark the rows with data-*.
+ */
+function tintsOverCard(rows: string, card: string, shown: CameraChatConfig): string[] {
+  const over = (tint: string) => cardRule(shown, `linear-gradient(${tint}, ${tint}), ${card}`, card);
+  return [
+    ...Object.entries(CHAT_ROLE_COLORS).map(([role, color]) => `${rows}[data-role="${role}"] { ${over(rgbaCss(color, 14))} }`),
+    `${rows}[data-first="1"] { ${over(rgbaCss(FIRST_MESSAGE_COLOR, 14))} }`,
+    `${rows}[data-points="1"] { ${over(rgbaCss(POINTS_MESSAGE_COLOR, 14))} }`,
+    `${rows}[data-highlight="1"] { ${over(rgbaCss(shown.highlightColor, 18))} }`,
+  ];
+}
+
+/**
+ * The declarations that lay `fill` as a row's card (`tail`: the colour of its tail, if it sets one). A skewed bubble is
+ * drawn in the row's ::before from --chat-bubble while the row itself stays clear (chat-decor), so there the fill goes
+ * into that variable: a box behind the slanted card would show two shapes. Where a skin hides that layer the row box is
+ * the card.
+ */
+function cardRule(shown: CameraChatConfig, fill: string, tail?: string): string {
+  if (shown.bubbleShape === "skew" && !chatSkinHidesShapeLayer(shown)) return `--chat-bubble: ${fill} !important;`;
+  return `background: ${fill} !important;${tail ? ` --chat-bubble: ${tail} !important;` : ""}`;
+}
+
 const NICK_EDGE = "filter: drop-shadow(0 1px 1px rgba(0,0,0,.95)) drop-shadow(0 0 2px rgba(0,0,0,.85)) !important;";
 /** Scenes that do not read well as a still picture are left out when they would stand still. */
 export const SCENES_HIDDEN_WHEN_PAUSED: ReadonlySet<ChatSceneId> = new Set<ChatSceneId>();
@@ -140,16 +174,12 @@ export function getChatDisplayCss(config: CameraChatConfig, panel: string, list:
       // instead, in the same order of precedence as the renderers use. Event rows and the header boxes get the card too.
       const bare = chatBareCard(shown);
       const card = bare.skin ? bare.color : rgbaCss(bare.color, bare.opacity);
-      const over = (tint: string) => `background: linear-gradient(${tint}, ${tint}), ${card} !important; --chat-bubble: ${card} !important;`;
       // :nth-child(n) lifts these rules over a skin's row patterns (classic washes the odd rows), which come earlier.
       const rows = `${row}:nth-child(n)`;
       // A skin that washes the card out (bubbles, sunset...) would leave the dark text on the game: the card wins.
-      if (chatForcedCard(shown)) rules.push(`${rows}:not(.chat-event) { background: ${card} !important; }`);
+      if (chatForcedCard(shown)) rules.push(`${rows}:not(.chat-event) { ${cardRule(shown, card)} }`);
       rules.push(
-        ...Object.entries(CHAT_ROLE_COLORS).map(([role, color]) => `${rows}[data-role="${role}"] { ${over(rgbaCss(color, 14))} }`),
-        `${rows}[data-first="1"] { ${over(rgbaCss(FIRST_MESSAGE_COLOR, 14))} }`,
-        `${rows}[data-points="1"] { ${over(rgbaCss(POINTS_MESSAGE_COLOR, 14))} }`,
-        `${rows}[data-highlight="1"] { ${over(rgbaCss(shown.highlightColor, 18))} }`,
+        ...tintsOverCard(rows, card, shown),
         `${row}.chat-event { background-color: ${card} !important; }`,
         ...chatEventNamesOnCard(row, bare.color, bare.opacity),
         `.chat-pinned, .chat-goal, .chat-hype { background: ${card} !important; border-radius: 8px; }`,
@@ -168,6 +198,11 @@ export function getChatDisplayCss(config: CameraChatConfig, panel: string, list:
     // kolory nicków do tła" gives the nicks the same dark edge: no colour reads on every game, an edge does. Old addresses
     // carry no namefit, so they look as before.
     rules.push(`.chat-name { ${NICK_EDGE} }`);
+  }
+  // Dark text on a light bubble over a dark panel: a highlighted row keeps the bubble under its tint, or the text would
+  // not read there. Looks whose highlighted rows read are left as they are.
+  if (chatTintKeepsBubble(shown)) {
+    rules.push(...tintsOverCard(`${row}:nth-child(n)`, rgbaCss(shown.bubbleColor, shown.bubbleOpacity), shown));
   }
   return rules.join("\n");
 }
