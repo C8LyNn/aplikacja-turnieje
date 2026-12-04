@@ -606,6 +606,15 @@ export function blendHexColors(top: string, alpha: number, bottom: string): stri
   return `#${a.map((channel, i) => Math.round(channel * alpha + b[i]! * (1 - alpha)).toString(16).padStart(2, "0")).join("")}`;
 }
 
+/**
+ * A card at an opacity (0 to 100) as nick fitting sees it: below 100% the game shows through, so it is the card over a
+ * dark and over a light game (CHAT_NICK_SOLID_OPACITY in chat-setup-check.ts); a fully opaque card is itself.
+ */
+export function chatCardOverGame(color: string, opacity: number): string[] {
+  if (opacity >= 100) return [color];
+  return [...new Set(["#000000", "#ffffff"].map((game) => blendHexColors(color, opacity / 100, game)))];
+}
+
 /** Below this contrast with what is drawn behind it a nick is hard to pick out (WCAG for bold and large text). */
 export const CHAT_NICK_MIN_CONTRAST = 3;
 

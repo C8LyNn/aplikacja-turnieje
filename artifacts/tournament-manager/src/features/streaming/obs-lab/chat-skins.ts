@@ -5,7 +5,7 @@
  * (event rows keep their own look), `.chat-name`, `.chat-text` and `.chat-mark`, so the preview, the OBS page and the
  * exported StreamElements widget draw the same skin. !important wins over the rows' inline colours.
  */
-import { type CameraChatConfig, chatFontPx, chatLineHeightPx, chatPanelBackground, fitChatNickColor } from "./camera-chat-settings";
+import { type CameraChatConfig, chatCardOverGame, chatFontPx, chatLineHeightPx, chatPanelBackground, fitChatNickColor } from "./camera-chat-settings";
 import { chatEventNamesOnCard } from "./chat-events";
 
 type SkinContext = {
@@ -73,15 +73,16 @@ const tagUses = (config: CameraChatConfig, side: "before" | "after") =>
 /**
  * Looks with no panel and dark text: event rows and the header boxes (pinned note, goal, hype meter, a minimal title)
  * stand on the card too, or their dark text would sit right on the game. The title and the event names keep their own
- * colours, fitted to the card so they read on it.
+ * colours, fitted to the card as it is drawn (below 100% the game shows through it) so they read on it.
  */
 const boxesOnCard = (row: string, config: CameraChatConfig) => {
   const color = fill(config.bubbleColor, config.bubbleOpacity);
+  const seen = chatCardOverGame(config.bubbleColor, config.bubbleOpacity);
   return [
     `${row}.chat-event { background-color: ${color} !important; }`,
-    ...chatEventNamesOnCard(row, config.bubbleColor),
+    ...chatEventNamesOnCard(row, config.bubbleColor, config.bubbleOpacity),
     `.chat-pinned, .chat-goal, .chat-hype { background: ${color} !important; border-radius: 8px; }`,
-    `.chat-header-minimal { background: ${color} !important; border-radius: 8px; padding: 3px 8px 4px; color: ${fitChatNickColor(config.headerColor, [config.bubbleColor])} !important; }`,
+    `.chat-header-minimal { background: ${color} !important; border-radius: 8px; padding: 3px 8px 4px; color: ${fitChatNickColor(config.headerColor, seen)} !important; }`,
   ];
 };
 

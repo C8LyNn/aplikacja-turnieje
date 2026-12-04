@@ -9,7 +9,7 @@ import { FIRST_MESSAGE_COLOR } from "./chat-decor";
 import { POINTS_MESSAGE_COLOR, chatEventNamesOnCard } from "./chat-events";
 import { CHAT_ROLE_COLORS } from "./chat-message-format";
 import type { ChatSceneId } from "./chat-scenes";
-import { CHAT_MIN_CONTRAST, chatDrawnTextColors, chatForcedCard, chatTextBackdrop, chatTextIsLight, contrastRatio } from "./chat-setup-check";
+import { CHAT_MIN_CONTRAST, chatBareCard, chatDrawnTextColors, chatForcedCard, chatTextBackdrop, chatTextIsLight, contrastRatio } from "./chat-setup-check";
 import { chatSkinSurface } from "./chat-skins";
 
 /** Entries that only slide or fade in; the livelier ones become a fade when effects are toned down. */
@@ -138,10 +138,8 @@ export function getChatDisplayCss(config: CameraChatConfig, panel: string, list:
       // The text stands on a card. A row's own colour (role, first message, channel points, a highlighted word) is a
       // light tint that replaces the card, so without a panel it would sit right on the game: it is laid over the card
       // instead, in the same order of precedence as the renderers use. Event rows and the header boxes get the card too.
-      const surface = chatSkinSurface(shown);
-      const solid = shown.bubbleShape === "comic" || shown.bubbleShape === "sticky";
-      const skinCard = typeof surface.card === "object" && !surface.cardAndBubble ? surface.card[0] : null;
-      const card = skinCard ?? rgbaCss(shown.bubbleColor, solid ? 100 : shown.bubbleOpacity);
+      const bare = chatBareCard(shown);
+      const card = bare.skin ? bare.color : rgbaCss(bare.color, bare.opacity);
       const over = (tint: string) => `background: linear-gradient(${tint}, ${tint}), ${card} !important; --chat-bubble: ${card} !important;`;
       // :nth-child(n) lifts these rules over a skin's row patterns (classic washes the odd rows), which come earlier.
       const rows = `${row}:nth-child(n)`;
@@ -153,7 +151,7 @@ export function getChatDisplayCss(config: CameraChatConfig, panel: string, list:
         `${rows}[data-points="1"] { ${over(rgbaCss(POINTS_MESSAGE_COLOR, 14))} }`,
         `${rows}[data-highlight="1"] { ${over(rgbaCss(shown.highlightColor, 18))} }`,
         `${row}.chat-event { background-color: ${card} !important; }`,
-        ...chatEventNamesOnCard(row, skinCard ?? shown.bubbleColor),
+        ...chatEventNamesOnCard(row, bare.color, bare.opacity),
         `.chat-pinned, .chat-goal, .chat-hype { background: ${card} !important; border-radius: 8px; }`,
       );
     }

@@ -15,6 +15,7 @@ import {
   DEFAULT_CAMERA_CHAT_CONFIG,
   blendHexColors,
   cameraChatConfigFromSearch,
+  chatCardOverGame,
   cameraChatConfigToSearch,
   fitChatNickColor,
   readableNameColor,
@@ -30,11 +31,14 @@ import {
   chatDrawnTextColors,
   chatNickBackdrop,
   chatTextBackdrop,
+  chatTintedNickBackdrop,
   checkChatSetup,
   contrastRatio,
   fixAllChatIssues,
 } from "./chat-setup-check";
 import { randomChatLook } from "./chat-quick-setup";
+import { CHAT_ROLE_COLORS, buildChatRows } from "./chat-message-format";
+import { FIRST_MESSAGE_COLOR } from "./chat-decor";
 
 afterEach(() => { cleanup(); localStorage.clear(); window.history.replaceState({}, "", "/"); });
 
@@ -286,8 +290,9 @@ test("what shows through: see-through cards, a box tag's plate, a 55% wash and t
   assert.equal(behind.length, 2, "the card over a black and over a white game");
   for (const color of TWITCH) {
     const drawn = resolveChatNameColor({ name: "x", color }, killfeed, behind);
-    // As far as the steps reach: the nick contrast on both games, else all the way to black or white.
-    assert.ok(worst([drawn], behind) >= CHAT_NICK_MIN_CONTRAST || drawn === "#000000" || drawn === "#ffffff", `${color} -> ${drawn}`);
+    // As far as the steps reach: the nick contrast on both games, else never worse than the colour it started from.
+    const start = Math.max(worst([color], behind), worst([readableNameColor(color)], behind));
+    assert.ok(worst([drawn], behind) >= Math.min(CHAT_NICK_MIN_CONTRAST, start) - 1e-9, `${color} -> ${drawn}`);
   }
   // A box tag lays its 28% black plate over the card under plain and glowing nicks; the ticket and paper clear it, and
   // gradient, rainbow and shimmer nicks paint over it.
@@ -316,16 +321,29 @@ test("what shows through: see-through cards, a box tag's plate, a 55% wash and t
   // Calm skins: the minimal title and the event names keep their colours, fitted to the card.
   const texting: CameraChatConfig = { ...applyChatColorTheme(chatPresetConfig("texting"), "violet"), headerStyle: "minimal", headerText: "LIVE", streamEvents: true };
   const title = /\.chat-header-minimal \{[^}]*color: (#[0-9a-f]{6}) !important/.exec(getChatSkinCss(texting, ".p", ".r"))![1]!;
-  assert.ok(contrastRatio(title, texting.bubbleColor) >= CHAT_NICK_MIN_CONTRAST, `title ${title} on ${texting.bubbleColor}`);
+  const textingCards = chatCardOverGame(texting.bubbleColor, texting.bubbleOpacity);
+  assert.ok(worst([title], textingCards) >= CHAT_NICK_MIN_CONTRAST, `title ${title} on ${textingCards}`);
+  // A see-through texting card (70%): the title still reads over a dark and a light game.
+  const thinTexting = { ...texting, bubbleOpacity: 70 };
+  const thinTitle = /\.chat-header-minimal \{[^}]*color: (#[0-9a-f]{6}) !important/.exec(getChatSkinCss(thinTexting, ".p", ".r"))![1]!;
+  assert.ok(worst([thinTitle], chatCardOverGame(texting.bubbleColor, 70)) >= CHAT_NICK_MIN_CONTRAST, `thin title ${thinTitle}`);
   // With no background the display leaves that title alone (no dark shadow over the card).
   const textingNone: CameraChatConfig = { ...texting, backdrop: "none" };
   assert.doesNotMatch(getChatDisplayCss(textingNone, ".p", ".l", ".r"), /\.chat-header-minimal \{/);
-  // Event names read on the card and on the banner's 34% tint of their colour over it.
-  const lower = chatPresetConfig("lowerthird");
-  for (const kind of CHAT_EVENT_KINDS) {
-    const name = new RegExp(`\\.r\\.chat-event-${kind} \\.chat-event-name \\{ color: (#[0-9a-f]{6}) !important`).exec(getChatSkinCss(lower, ".p", ".r"))![1]!;
-    const tinted = blendHexColors(CHAT_EVENT_COLORS[kind], 0.34, lower.bubbleColor);
-    assert.ok(worst([name], [lower.bubbleColor, tinted]) >= CHAT_NICK_MIN_CONTRAST, `${kind}: ${name} on ${lower.bubbleColor} / ${tinted}`);
+  // Event names read on the card as drawn and on the banner's 34% tint of their colour over it: on the calm skins' card
+  // and on the 90% card "Bez tła" gives dark text (seen over a dark and a light game).
+  const kawaii = chatDisplayConfig({ ...chatPresetConfig("kawaii"), backdrop: "none" });
+  for (const [look, css, card, opacity] of [
+    [chatPresetConfig("lowerthird"), getChatSkinCss(chatPresetConfig("lowerthird"), ".p", ".r"), chatPresetConfig("lowerthird").bubbleColor, chatPresetConfig("lowerthird").bubbleOpacity],
+    [kawaii, getChatDisplayCss(kawaii, ".p", ".l", ".r"), kawaii.bubbleColor, kawaii.bubbleOpacity],
+  ] as const) {
+    assert.ok(opacity < 100 || look.skin === "lowerthird", `${look.skin}: a see-through card`);
+    for (const kind of CHAT_EVENT_KINDS) {
+      const name = new RegExp(`\\.r\\.chat-event-${kind} \\.chat-event-name \\{ color: (#[0-9a-f]{6}) !important`).exec(css)![1]!;
+      const cards = chatCardOverGame(card, opacity);
+      const behind = cards.flatMap((under) => [under, blendHexColors(CHAT_EVENT_COLORS[kind], 0.34, under)]);
+      assert.ok(worst([name], behind) >= CHAT_NICK_MIN_CONTRAST, `${look.skin} ${kind}: ${name} on ${behind}`);
+    }
   }
   // A skin that paints a one-colour nick in the text colour keeps doing so where fitting does not reach (a thin card).
   const thin: CameraChatConfig = { ...chatPresetConfig("subtitles"), nameColorMode: "single", nameColor: "#000000", bubbleColor: "#000000", bubbleOpacity: 40 };
@@ -335,6 +353,78 @@ test("what shows through: see-through cards, a box tag's plate, a 55% wash and t
   const chrome: CameraChatConfig = { ...chatPresetConfig("chrome"), nameFit: false, nameColorMode: "single", nameColor: "#27272a" };
   assert.equal(chatNickBackdrop({ ...chrome, nameFit: true }), null);
   assert.ok(!checkChatSetup(chrome, "", chatDisplayConfig).some((issue) => issue.id === "nickContrast"));
+});
+
+test("fitting never reads worse than the colour itself, the widget fits the same, and highlighted rows fit their tint", () => {
+  // Over a dark and a light game at once: the other way finds a mid colour that reads on both.
+  const both = fitChatNickColor("#0000ff", ["#000000", "#ffffff"]);
+  assert.ok(worst([both], ["#000000", "#ffffff"]) >= CHAT_NICK_MIN_CONTRAST, both);
+  // Where nothing reaches the contrast, the result still reads at least as well as the colour it started from.
+  let seed = 11;
+  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const hex = () => `#${Math.floor(random() * 0x1000000).toString(16).padStart(6, "0")}`;
+  const pairs: [string, string[]][] = [];
+  for (let draw = 0; draw < 400; draw += 1) {
+    const color = hex();
+    const behind = draw % 2 ? [hex(), hex(), hex()] : [hex(), hex()];
+    pairs.push([color, behind]);
+    const fitted = fitChatNickColor(color, behind);
+    assert.ok(worst([fitted], behind) >= Math.min(CHAT_NICK_MIN_CONTRAST, worst([color], behind)), `${color} on ${behind} -> ${fitted}`);
+  }
+  // The StreamElements widget runs the same steps in its own script: the same colour for every pair.
+  const js = generateStreamElementsWidget(DEFAULT_CAMERA_CHAT_CONFIG).js;
+  const helpers = js.slice(js.indexOf("function luminance("), js.indexOf("function nameColor("));
+  assert.match(helpers, /function fitNick\(/);
+  const fitNick = new Function(`${helpers}\nreturn fitNick;`)() as (hex: string, behind: readonly string[]) => string;
+  for (const [color, behind] of pairs) assert.equal(fitNick(color, behind), fitChatNickColor(color, behind), `${color} on ${behind}`);
+  // A highlighted row swaps the bubble for a faint tint: on matrix after the violet theme the nick there stands on the
+  // dark panel (seen over the game) under a 14% role or first-message tint, not on the light violet bubble.
+  const matrix = chatDisplayConfig({ ...applyChatColorTheme(chatPresetConfig("matrix"), "violet"), nameFit: true, roleHighlight: true, firstTimeHighlight: true, pointsHighlight: false, highlightWords: "", nameColorMode: "user" });
+  const tinted = chatTintedNickBackdrop(matrix)!;
+  const tints = [...Object.values(CHAT_ROLE_COLORS), FIRST_MESSAGE_COLOR];
+  const panel = chatNickBackdrop({ ...matrix, messageBackground: false })!;
+  assert.deepEqual(tinted, [...new Set(panel.flatMap((under) => tints.map((tint) => blendHexColors(tint, 0.14, under))))]);
+  assert.notDeepEqual(tinted, chatNickBackdrop(matrix));
+  const now = 1_000_000;
+  const rows = buildChatRows([
+    { id: "a", name: "plain", text: "hi", color: "#ff0000", receivedAt: now },
+    { id: "b", name: "mod", text: "hi", color: "#ff0000", roles: ["moderator"], receivedAt: now },
+    { id: "c", name: "new", text: "hi", color: "#ff0000", firstMessage: true, receivedAt: now },
+  ], matrix, now);
+  assert.deepEqual(rows.map((row) => row.nameColor), [
+    resolveChatNameColor({ name: "plain", color: "#ff0000" }, matrix, chatNickBackdrop(matrix)),
+    resolveChatNameColor({ name: "mod", color: "#ff0000" }, matrix, tinted),
+    resolveChatNameColor({ name: "new", color: "#ff0000" }, matrix, tinted),
+  ]);
+  assert.ok(worst([rows[1]!.nameColor], tinted) >= CHAT_NICK_MIN_CONTRAST, rows[1]!.nameColor);
+  assert.notEqual(rows[0]!.nameColor, rows[1]!.nameColor, "a plain row fits the bubble");
+  // The widget gets both and picks by the row.
+  const widget = generateStreamElementsWidget(matrix).js;
+  assert.ok(widget.includes(`"nickBehindTinted":${JSON.stringify(tinted)}`), "tinted backdrop in the widget");
+  assert.match(widget, /const color = nameColor\(message, marked \|\| points \|\| first \|\| !!role\);/);
+  // Comic bubbles, sticky notes and a skin's own card are drawn over the tint: the same as any row; off means nothing.
+  for (const look of [chatPresetConfig("comic"), chatPresetConfig("paper"), chatPresetConfig("light")]) {
+    const fitted = { ...look, nameFit: true, roleHighlight: true };
+    assert.ok(chatNickBackdrop(fitted), `${look.skin}: a card to fit`);
+    assert.deepEqual(chatTintedNickBackdrop(fitted), chatNickBackdrop(fitted), look.skin);
+  }
+  assert.equal(chatTintedNickBackdrop({ ...matrix, nameFit: false }), null);
+  // "Bez tła" lays the tint over the card it draws, never over corkboard's notes: the nick on a broadcaster row fits the
+  // tinted card (over a dark and a light game) under its box plate, and reads there.
+  const cork = chatDisplayConfig({ ...applyChatColorTheme(chatPresetConfig("corkboard"), "graphite"), backdrop: "none", nameTag: "box", nameFit: true, roleHighlight: true, firstTimeHighlight: false, pointsHighlight: false, highlightWords: "", nameColorMode: "user" });
+  const corkCss = getChatDisplayCss(cork, ".p", ".l", ".r");
+  assert.match(corkCss, /^\.r:nth-child\(n\)\[data-role="broadcaster"\] \{ background: linear-gradient/m);
+  const corkTinted = chatTintedNickBackdrop(cork)!;
+  // Corkboard pins sticky notes: the card is solid.
+  const corkCards = chatCardOverGame(cork.bubbleColor, cork.bubbleShape === "sticky" || cork.bubbleShape === "comic" ? 100 : cork.bubbleOpacity);
+  const drawnTinted = corkCards.flatMap((under) => Object.values(CHAT_ROLE_COLORS).map((tint) => blendHexColors("#000000", 0.28, blendHexColors(tint, 0.14, under))));
+  assert.deepEqual([...corkTinted].sort(), [...new Set(drawnTinted)].sort());
+  for (const color of TWITCH) {
+    const drawn = resolveChatNameColor({ name: "x", color }, cork, corkTinted);
+    assert.ok(worst([drawn], drawnTinted) >= Math.min(CHAT_NICK_MIN_CONTRAST, worst([color], drawnTinted), worst([readableNameColor(color)], drawnTinted)), `${color} -> ${drawn}`);
+  }
+  // Light text with nothing behind it stays on the game, tinted or not.
+  assert.equal(chatTintedNickBackdrop({ ...chatPresetConfig("bubbles"), backdrop: "none", nameFit: true, roleHighlight: true }), null);
 });
 
 test("the check warns about nicks that vanish on their card when they are not fitted, and its fix fits them", () => {

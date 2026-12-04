@@ -6,7 +6,7 @@
  * Names and messages in events are viewer data: they are always inserted as text. Templates come from the site's
  * own translations and are split on placeholders, never parsed as HTML.
  */
-import { type CameraChatConfig, blendHexColors, fitChatNickColor } from "./camera-chat-settings";
+import { type CameraChatConfig, blendHexColors, chatCardOverGame, fitChatNickColor } from "./camera-chat-settings";
 
 export type ChatEventKind = "follow" | "sub" | "gift" | "cheer" | "raid" | "tip";
 export type CameraChatEventStyle = "banner" | "glow" | "compact";
@@ -412,12 +412,15 @@ export function chatConfettiPieces(): ChatConfettiPiece[] {
 
 /**
  * Event names on a card (calm skins, "Bez tła" with dark text): each kind's colour, fitted so it reads on that card and
- * on the banner style's tint of that colour over it (--chat-event-soft, 34%).
+ * on the banner style's tint of that colour over it (--chat-event-soft, 34%). A card below 100% (`opacity`) is seen
+ * over a dark and a light game, as the nicks on it are.
  */
-export function chatEventNamesOnCard(row: string, card: string): string[] {
+export function chatEventNamesOnCard(row: string, card: string, opacity = 100): string[] {
+  const cards = chatCardOverGame(card, opacity);
   return CHAT_EVENT_KINDS.map((kind) => {
     const color = CHAT_EVENT_COLORS[kind];
-    return `${row}.chat-event-${kind} .chat-event-name { color: ${fitChatNickColor(color, [card, blendHexColors(color, 0.34, card)])} !important; }`;
+    const behind = cards.flatMap((under) => [under, blendHexColors(color, 0.34, under)]);
+    return `${row}.chat-event-${kind} .chat-event-name { color: ${fitChatNickColor(color, behind)} !important; }`;
   });
 }
 

@@ -416,8 +416,8 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
   - Notki: „Bez tła” przy cieniu tekstu, wyciszone konfetti przy „Efektach”; tekst o stylu mówi, że „Efekty” i „Tło
     czatu” zostają.
 - Poprawki po przeglądzie kodu (5 potwierdzonych uwag i 6 kolejnych z dowodami z sond):
-  - Dopasowanie nicków widzi grę przez półprzezroczystą kartę lub panel (poniżej 85% krycia: karta nałożona na czarną
-    i na białą grę; `CHAT_NICK_SOLID_OPACITY`). Wcześniej karta Killfeedu 60% po motywie kolorów liczyła się jak pełna
+  - Dopasowanie nicków widzi grę przez półprzezroczystą kartę lub panel (karta nałożona na czarną i na białą grę;
+    `CHAT_NICK_SOLID_OPACITY`, po trzeciej rundzie każde krycie poniżej 100%). Wcześniej karta Killfeedu 60% po motywie kolorów liczyła się jak pełna
     i nicki ciemniały, co na ciemnej grze dawało gorszy wynik niż bez dopasowania (sonda: 341 takich przypadków → 0).
     Sprawdzenie tekstu i uwaga o nickach dalej oceniają samą kartę (od 50% jak pełna), więc nie ostrzegają przy
     zwykłym ciemnym panelu.
@@ -435,17 +435,65 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
     (także przy „Bez tła” z ciemnym tekstem).
   - Uwaga „Nicki słabo widać” nie zgłasza tęczowych nicków (stałe kolory) ani nicków, które skórka już maluje kolorem
     tekstu (`chatSkinRepaintsNick`, jedno źródło dla tej reguły).
+- Poprawki po drugiej rundzie przeglądu (5 ważnych uwag i drobiazg):
+  - Przezroczyste poświaty skórek (`wash` w tabeli, np. granat Kosmosu 55%, Ocean, Y2K) liczą się dla nicków jako
+    przyciemnienie albo rozjaśnienie panelu pod wierszami. Sprawdzenie tekstu ocenia sam panel jak dotąd, bo z poświatą
+    gotowe motywy Ocean i Y2K dostawałyby fałszywą uwagę o kontraście (4,0–4,1).
+  - Skórki Stonowane z ramkami na karcie (`boxesOnCard`) dopasowują kolor tytułu nagłówka do swojej karty, a ekran
+    „Bez tła” nie dokłada mu wtedy cienia ani drugiej karty.
+  - Skórka maluje nick kolorem tekstu tylko tam, gdzie dopasowanie nie sięga (dymek poniżej 50%); od 50% nick
+    dopasowuje się sam.
+  - Nazwy zdarzeń czytają się także na 34% odcieniu koloru zdarzenia w stylu „Baner”.
+  - Płytka ramki leży tylko pod nickiem zwykłym i świecącym (gradient, tęcza i połysk malują nick tłem); Papier ją
+    zdejmuje; Chrom maluje nick swoim metalem, więc nie ma czego dopasować ani o czym ostrzegać.
+- Poprawki po trzeciej rundzie (sonda wiersz po wierszu: 8 gier × motywy × kolory nicków z Twitcha):
+  - Tylko w pełni kryjąca karta zasłania grę (`CHAT_NICK_SOLID_OPACITY` = 100): przy karcie 90% ciemna gra
+    przyciemnia jasną kartę na tyle, że nick dopasowany do samej karty czytał się gorzej niż bez dopasowania (np. Ocean
+    z nickiem w ramce: 3,6 → 2,5). Karta „Bez tła” liczy się tak samo z kryciem dymka.
+  - Wiersze wyróżnione (słowo, punkty kanału, pierwsza wiadomość, rola) zamieniają dymek na delikatny odcień, więc ich
+    nick dopasowuje się do tego, co tam naprawdę jest (`chatTintedNickBackdrop`, `nickBehindTinted` w widżecie): panelu
+    albo gry. Komiks i karteczka, skórki z własną kartą i „Bez tła” zachowują kartę; Klasyczny zachowuje poświatę, ale
+    traci dymek. Przykład: Matrix + Fiolet, moderator z czerwonym nickiem — wcześniej ciemnoczerwony na granatowym
+    panelu (1,1), teraz jasny (≥ 3).
+  - Dopasowanie nigdy nie czyta się gorzej niż sam kolor: gdy kierunek do czerni albo bieli nie daje kontrastu 3 na
+    wszystkim, co może być za nickiem (np. karta 60% nad ciemną i nad jasną grą), próbuje drugiego kierunku (kolor
+    pośredni, np. niebieski #0000ff → #3333ff czyta się i na czarnym, i na białym), a gdy i to nie wystarcza, bierze
+    krok o najlepszym najgorszym kontraście. Wcześniej kończył na czerni albo bieli, co potrafiło pogorszyć wynik.
+    Widżet ma te same kroki (test porównuje 400 losowych par).
+  - Po przeglądzie tej rundy (3 potwierdzone uwagi, 1 odrzucona):
+    - Nazwy zdarzeń i tytuł nagłówka na karcie Stonowanych oraz na karcie „Bez tła” dopasowują się do karty tak, jak
+      jest rysowana: poniżej 100% przez nią prześwituje gra (`chatCardOverGame`, wspólne dla nicków, nazw i tytułu).
+      Wcześniej np. Kawaii bez tła miało nazwy zdarzeń z kontrastem 2,5–2,9 na karcie 90% nad ciemną grą (sonda:
+      1326 nazw, teraz 0 poniżej 3).
+    - „Bez tła”: wiersz wyróżniony ma odcień na karcie, którą rysuje ekran (`chatBareCard`, wspólne z
+      `getChatDisplayCss`), także tam, gdzie skórka ma swój wzór wierszy (karteczki Korkowej tablicy). Nick dopasowuje
+      się do tej karty z odcieniem i płytką ramki, a nie do karteczek, których tam nie ma.
+    - Odcienie wierszy (14% ról, pierwszej wiadomości i punktów, 18% wyróżnienia; tylko włączone) liczą się w tle nicka
+      na wierszach wyróżnionych. Szkło, komiks, karteczka i karta skórki rysują się nad odcieniem, więc tam nick widzi to
+      samo co w zwykłym wierszu.
+    - Odrzucona: jasny nick na średniej karcie idzie w stronę czerni, choć krok w stronę bieli też by wystarczył — tak
+      działa przyjęta reguła kierunku, a oba wyniki mają kontrast co najmniej 3.
+  - Wynik sondy: przypadki „dopasowanie pogarsza nick” na danej grze spadły z ok. 22 400 do 69. Wszystkie to Killfeed
+    (karta 60%, np. z motywem Las i nickiem w ramce albo z motywem Zachód i rolami): karta jest tam ciemna na czarnej
+    grze i jasna na białej i żaden kolor nie czyta się na obu. Licząc najgorszy przypadek przez wszystkie gry naraz, dopasowanie w podstawowych zestawach nigdy
+    nie jest gorsze.
 - Zostaje otwarte (sprzed etapu 17): sprawdzenie tekstu liczy kartę od 50% jak pełną, więc Miętowy po motywach
   Ocean, Las, Cukierki, Wiśnia i Północ ma na czarnej grze ciemny tekst na karcie 72% z kontrastem 2,4–2,9 (9 przypadków
   w sondzie). Pomogłoby mocniejsze krycie karty w tych zestawach — do decyzji właściciela.
+- Zostaje otwarte (od LIVE): wiersz wyróżniony traci dymek, więc ciemny tekst na jasnym dymku (np. Jasny dymek na
+  ciemnym panelu) stoi tam na panelu albo grze. Naprawa (odcień nałożony na dymek zamiast niego) zmieniłaby wygląd
+  starych adresów OBS — do decyzji właściciela.
 - Testy: nowy `chat-drawn.test.tsx` (tabela skórek a CSS z kryciem, jasne skórki × motywy kolorów, wymuszony tekst,
   szkło, każdy motyw bez tła, nicki dopasowane w TS i w widżecie, prześwitująca karta, płytka ramki, Kosmos, ramki
-  Stonowanych, uwaga o nickach, notki) i cztery nowe pary podglądu z widżetem w `chat-options.test.tsx`.
+  Stonowanych, uwaga o nickach, notki, dopasowanie nigdy gorsze od koloru, ten sam `fitNick` w widżecie, wiersze
+  wyróżnione z odcieniami, Korkowa tablica bez tła, nazwy zdarzeń i tytuł na prześwitującej karcie) i cztery nowe pary
+  podglądu z widżetem w `chat-options.test.tsx`.
 - Przegląd wizualny (Edge bez okna, strona OBS z próbnym czatem na jaskrawym obrazie z gry): Jasny + Fiolet i Killfeed
   + Mięta z dopasowaniem i bez, Bąbelki, ramki zdarzeń SMS-ów i Belki TV, Bilet z gradientem, Szkic z tęczą, Edytor
   z ogonkiem i skosem, szkło i Neon bez tła, Matrix po „Napraw”; po przeglądzie: Killfeed + Fiolet po „Napraw”
   z dopasowaniem i bez, Klasyczny i Bąbelki bez tła z ciemnym tekstem, SMS-y + Fiolet z nagłówkiem, Jasny z nickiem
-  w ramce, Kosmos bez tła.
+  w ramce, Kosmos bez tła; po trzeciej rundzie: Matrix + Fiolet i Miętowy + Fiolet z wyróżnionymi rolami (z
+  dopasowaniem i bez), Korkowa tablica + Grafit bez tła z rolami i nickiem w ramce.
 
 ## Kierunek następnych etapów
 

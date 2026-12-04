@@ -7,14 +7,16 @@ import {
   CHAT_NAME_PALETTES,
   CHAT_NICK_MIN_CONTRAST,
   COMMON_CHAT_BOTS,
+  chatCardOverGame,
   chatFontPx,
   blendHexColors,
   contrastRatio,
   hexToRgb,
   resolveChatNameColor,
 } from "./camera-chat-settings";
-import { CHAT_BOX_TAG_PLATE, chatBoxTagPlateDrawn, chatBubbleFilled } from "./chat-decor";
-import { CHAT_EVENT_KINDS } from "./chat-events";
+import { CHAT_BOX_TAG_PLATE, FIRST_MESSAGE_COLOR, chatBoxTagPlateDrawn, chatBubbleFilled } from "./chat-decor";
+import { CHAT_EVENT_KINDS, POINTS_MESSAGE_COLOR } from "./chat-events";
+import { CHAT_ROLE_COLORS, parseChatWordList } from "./chat-message-format";
 import { type ChatWashStop, chatSkinRepaintsNick, chatSkinSurface } from "./chat-skins";
 
 export { contrastRatio } from "./camera-chat-settings";
@@ -152,24 +154,72 @@ function nickSurface(config: CameraChatConfig, layer: Layer): string[] | null {
   if (config.nameTag === "pill" || surface.ownNick) return null;
   const forced = chatForcedCard(config);
   const solid = config.bubbleShape === "comic" || config.bubbleShape === "sticky";
-  const behind = drawnBehindText(config, layer, true) ?? (forced && layer(forced, solid ? 100 : config.bubbleOpacity, null));
-  if (!behind || !chatBoxTagPlateDrawn(config) || surface.bareNick) return behind;
+  return plated(config, drawnBehindText(config, layer, true) ?? (forced && layer(forced, solid ? 100 : config.bubbleOpacity, null)));
+}
+
+/** A box tag lays its dark plate under plain and glowing nicks, unless the skin clears it. */
+function plated(config: CameraChatConfig, behind: string[] | null): string[] | null {
+  if (!behind || !chatBoxTagPlateDrawn(config) || chatSkinSurface(config).bareNick) return behind;
   return [...new Set(behind.map((color) => blendHex("#000000", CHAT_BOX_TAG_PLATE, color)))];
 }
 
 /**
+ * The card "Bez tła" draws where the text needs one (chat-display.ts): under the rows' tints, the event rows and the
+ * header boxes. A skin's own card is opaque; else the bubble colour at its opacity (comic bubbles and sticky notes are
+ * solid).
+ */
+export function chatBareCard(config: CameraChatConfig): { color: string; opacity: number; skin: boolean } {
+  const surface = chatSkinSurface(config);
+  if (typeof surface.card === "object" && !surface.cardAndBubble) {
+    return { color: surface.card[0]!, opacity: 100, skin: true };
+  }
+  const solid = config.bubbleShape === "comic" || config.bubbleShape === "sticky";
+  return { color: config.bubbleColor, opacity: solid ? 100 : config.bubbleOpacity, skin: false };
+}
+
+/** The highlighted rows' tints that are on, as every renderer draws them: 14% role, first, points; 18% highlight. */
+function rowTints(config: CameraChatConfig): ChatWashStop[] {
+  return [
+    ...(config.roleHighlight ? Object.values(CHAT_ROLE_COLORS).map((color): ChatWashStop => [color, 0.14]) : []),
+    ...(config.firstTimeHighlight ? [[FIRST_MESSAGE_COLOR, 0.14] as const] : []),
+    ...(config.pointsHighlight ? [[POINTS_MESSAGE_COLOR, 0.14] as const] : []),
+    ...(parseChatWordList(config.highlightWords).length ? [[config.highlightColor, 0.18] as const] : []),
+  ];
+}
+
+/** `base` under any of the row tints that are on. */
+function underTints(config: CameraChatConfig, base: readonly string[]): string[] {
+  const tints = rowTints(config);
+  if (!tints.length) return [...base];
+  return [...new Set(base.flatMap((under) => tints.map(([tint, alpha]) => blendHex(tint, alpha, under))))];
+}
+
+/**
  * What the nick fits on a highlighted row (a highlighted word, channel points, a first message, a role) in every
- * renderer: such a row swaps the bubble for a faint tint over the panel, so the nick stands on the panel or the game.
- * Comic bubbles and sticky notes are drawn over that tint, a skin that paints its card keeps it, and "Bez tła" lays the
- * tint over its card: there it is the same as on any row. Classic keeps its wash on the odd rows but loses the bubble.
+ * renderer. Such a row swaps the bubble for a faint tint over the panel, so the nick stands on the tinted panel (or on
+ * the game). Comic bubbles, sticky notes, frosted glass and a skin's own card or wash are drawn over that tint, so
+ * there it is the same as on any row; classic keeps its wash on the odd rows but loses the bubble, and corkboard's
+ * notes stay. "Bez tła" lays the tint over the card it draws, whatever the skin's own row pattern would be (there it
+ * covers corkboard's notes).
  */
 export function chatTintedNickBackdrop(config: CameraChatConfig): string[] | null {
   if (!config.nameFit) return null;
   const surface = chatSkinSurface(config);
-  const keepsCard = config.bubbleShape === "comic" || config.bubbleShape === "sticky"
+  if (config.nameTag === "pill" || surface.ownNick) return null;
+  if (config.backdrop === "none") {
+    // Light text with nothing solid behind it stands on the game (with a dark edge), tinted or not.
+    if (chatTextBackdrop(config) === null && chatTextIsLight(config)) return null;
+    const card = chatBareCard(config);
+    return plated(config, underTints(config, chatCardOverGame(card.color, card.opacity)));
+  }
+  // Comic bubbles, sticky notes, frosted glass and a skin card or wash are drawn !important, over the row tint.
+  const keepsCard = config.bubbleShape === "comic" || config.bubbleShape === "sticky" || config.bubbleShape === "glass"
     || (surface.card !== undefined && !surface.cardAndBubble);
-  if (config.backdrop === "none" || keepsCard) return chatNickBackdrop(config);
-  return nickSurface({ ...config, messageBackground: false }, seeThrough);
+  if (keepsCard) return chatNickBackdrop(config);
+  const base = drawnBehindText({ ...config, messageBackground: false }, seeThrough, true);
+  if (!base) return null;
+  // Classic's odd rows and corkboard's notes keep what they draw (!important); the other rows show the tint.
+  return plated(config, [...new Set([...(surface.cardAndBubble ? base : []), ...underTints(config, base)])]);
 }
 
 /** What the nick colours fit (resolveChatNameColor) in every renderer: null unless "Dopasuj do tła" is on. */
