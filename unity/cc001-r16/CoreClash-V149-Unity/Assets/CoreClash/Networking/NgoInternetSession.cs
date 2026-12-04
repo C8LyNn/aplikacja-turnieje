@@ -37,6 +37,26 @@ namespace CoreClash.Networking
             link.InternetPending(hosting);_ = RunAsync(hosting,value,ticket);return true;
         }
         bool Current(int ticket)=>!destroyed&&operation.IsCurrent(ticket);
+        // Two copies of the game on one computer share one saved anonymous sign-in, and the service
+        // refuses the same player twice in one game (the guest got "session conflict"). A second
+        // copy signs in under a profile of its own: "--cc-network-profile name", or by itself when
+        // another copy of the game is already running on this computer. Players on two computers
+        // are two players anyway and use the default profile.
+        static string Profile()
+        {
+            try {
+                string[] args=Environment.GetCommandLineArgs();
+                for(int i=0;i+1<args.Length;i++)if(args[i]=="--cc-network-profile"){
+                    var name=new System.Text.StringBuilder();
+                    foreach(char c in args[i+1])if(name.Length<30&&(c>='a'&&c<='z'||c>='A'&&c<='Z'||c>='0'&&c<='9'||c=='-'||c=='_'))name.Append(c);
+                    return name.ToString();
+                }
+                if(Application.platform==RuntimePlatform.WindowsPlayer)
+                    using(var me=System.Diagnostics.Process.GetCurrentProcess())
+                        if(System.Diagnostics.Process.GetProcessesByName(me.ProcessName).Length>1)return "second";
+            } catch(Exception){}
+            return "";
+        }
         async Task RunAsync(bool hosting,string value,int ticket)
         {
             ISession acquired=null;
@@ -44,7 +64,11 @@ namespace CoreClash.Networking
                 if(!Guid.TryParse(Application.cloudProjectId,out var project)||project==Guid.Empty)
                     throw new InternetSetupException("Internet play needs a linked Unity Cloud project. Link this project and enable Authentication, Lobby and Relay, then rebuild. LAN is ready to use.");
                 link.InternetStatus("Connecting to Unity Gaming Services…");
-                if(UnityServices.State!=ServicesInitializationState.Initialized)await UnityServices.InitializeAsync();
+                if(UnityServices.State!=ServicesInitializationState.Initialized){
+                    var setup=new InitializationOptions();string profile=Profile();
+                    if(profile.Length>0){setup.SetProfile(profile);Debug.Log("CC_NET_INTERNET_PROFILE "+profile);}
+                    await UnityServices.InitializeAsync(setup);
+                }
                 if(!Current(ticket))return;
                 if(!AuthenticationService.Instance.IsSignedIn)await AuthenticationService.Instance.SignInAnonymouslyAsync();
                 if(!Current(ticket))return;
@@ -102,7 +126,11 @@ namespace CoreClash.Networking
         }
         static string FriendlyError(Exception error)
         {
-            if(error is InternetSetupException)return error.Message;
+            if(error is InternetSetupException||error is LinkFailedException)return error.Message;
+            // The game's services answered (there is a game, or a game code was taken), but the link the
+            // match runs over was never made: a firewall, an antivirus or the network lets the game
+            // reach web addresses and not the relay (outgoing TCP 37000-37100).
+            if(error is RelayUnreachableException)return "The connection for the match could not be made. If this keeps happening, a firewall, an antivirus or the network is blocking it.";
             if(error is SessionException sessionError){
                 // MPS 2.2.4's LobbyConverter drops both these reasons and their inner exceptions.
                 // Match only the observed Lobby details, then keep the ordinary typed-error path.
@@ -122,10 +150,16 @@ namespace CoreClash.Networking
                     if(lobby.Reason==Unity.Services.Lobbies.LobbyExceptionReason.InvalidJoinCode)return OnlineServiceError.InvalidCode;
                 }
             }
+            // No answer from the game's services at all: no Internet, or the game is not let out.
+            if(Unreachable(error)||Unreachable(error.InnerException))return "The game server could not be reached. Check your Internet connection, and that no firewall or antivirus is blocking the game.";
             return "Could not connect to the Internet game. Check your connection and game code, then try again. LAN is also available.";
         }
+        static bool Unreachable(Exception error)=>error!=null&&!(error is SessionException)&&
+            (error is RequestFailedException||error is ServicesInitializationException||error is System.Net.WebException||error is System.Net.Http.HttpRequestException||error is System.Net.Sockets.SocketException);
         void OnDestroy(){destroyed=true;CancelAndLeave();}
         sealed class InternetSetupException:Exception{public InternetSetupException(string message):base(message){}}
+        sealed class RelayUnreachableException:Exception{}
+        sealed class LinkFailedException:Exception{public LinkFailedException(string message):base(message){}}
 
         sealed class SessionNetworkHandler:INetworkHandler
         {
@@ -140,10 +174,26 @@ namespace CoreClash.Networking
                 if(!owner.Current(ticket))return;
                 try {
                     if((configuration.Role==NetworkRole.Host)!=hosting||!link.StartRelayNetwork(configuration))throw new InvalidOperationException("Relay transport could not start.");
-                    float deadline=Time.realtimeSinceStartup+30;
-                    while(owner.Current(ticket)&&!link.HasFailed&&(hosting?!link.TransportRunning:!link.TransportConnected)&&Time.realtimeSinceStartup<deadline)await Task.Yield();
+                    // A host's game "runs" as soon as it starts; whether it can reach the relay is
+                    // known only when the relay has answered. Until 2026-12-04 a host whose network
+                    // let nothing out to the relay still showed a game code - which nobody could join.
+                    float began=Time.realtimeSinceStartup,deadline=began+30;bool relayUp=false;
+                    while(owner.Current(ticket)&&!link.HasFailed&&Time.realtimeSinceStartup<deadline)
+                    {
+                        if(!relayUp&&link.RelayEstablished){relayUp=true;Debug.Log("CC_NET_RELAY_UP role="+(hosting?"host":"client")+" afterMs="+Mathf.RoundToInt((Time.realtimeSinceStartup-began)*1000));}
+                        if(hosting?relayUp:link.TransportConnected)break;
+                        await Task.Yield();
+                    }
                     if(!owner.Current(ticket)){await owner.StopTransportAsync();return;}
-                    if(link.HasFailed||(!hosting&&!link.TransportConnected))throw new TimeoutException("Relay connection timed out.");
+                    relayUp|=link.RelayEstablished;
+                    if(!(hosting?relayUp:link.TransportConnected))
+                    {
+                        // The relay never answered: something between this computer and it. Otherwise the
+                        // session knows what went wrong (the host refused, the host is gone) and has said so.
+                        if(!relayUp)throw new RelayUnreachableException();
+                        if(link.HasFailed&&!string.IsNullOrEmpty(link.FailureMessage))throw new LinkFailedException(link.FailureMessage);
+                        throw new TimeoutException("Relay connection timed out.");
+                    }
                 } catch(Exception e){
                     // Return the session handle to RunAsync even when NGO fails, so it can release its cloud membership.
                     Failure=e;await owner.StopTransportAsync();
