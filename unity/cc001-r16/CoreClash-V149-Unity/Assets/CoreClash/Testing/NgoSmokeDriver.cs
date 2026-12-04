@@ -41,6 +41,10 @@ namespace CoreClash.Testing
         // guest a link that broke in the middle of a match. "--cc-network-rejoin" (guest): after such a
         // loss, once the game is back on its first screen, the guest joins the same game again.
         int kickTurn,rejoins;bool kicked,rejoin,wasInMatch;float rejoinAt=-1;
+        // The host gone for good in the middle of a match. "--cc-network-leave N": the host leaves the
+        // game at turn N the way the panel's Disconnect button does. "--cc-network-watch-loss": the
+        // guest does not try to come back - it reports what it is told and how its screen looks.
+        int leaveTurn;bool watchLoss;float lossAt=-1;
         // Pictures of the same-Wi-Fi screens. "--cc-network-panels <folder>" (no game started): the
         // join tab with its empty list, then the create tab, then quit. A smoke host started with
         // "--cc-network-lan" and "--cc-network-shots" also shows its waiting panel before the guest comes.
@@ -121,6 +125,8 @@ namespace CoreClash.Testing
             if(options.TryGetValue("turns",out var turnsValue)&&int.TryParse(turnsValue,out var wantedTurns))turns=Mathf.Clamp(wantedTurns,0,60);
             gestures=options.ContainsKey("gestures");rejoin=options.ContainsKey("rejoin");
             if(options.TryGetValue("kick",out var kickValue)&&int.TryParse(kickValue,out var kickAt))kickTurn=Mathf.Max(0,kickAt);
+            if(options.TryGetValue("leave",out var leaveValue)&&int.TryParse(leaveValue,out var leaveAt))leaveTurn=Mathf.Max(0,leaveAt);
+            watchLoss=options.ContainsKey("watch-loss");
             if(options.TryGetValue("shots",out var shotsValue)&&System.IO.Path.IsPathRooted(shotsValue)){shots=shotsValue;System.IO.Directory.CreateDirectory(shots);}
             if(options.TryGetValue("blocked",out var blockedValue))NgoGameSession.TestRelayPort=ushort.TryParse(blockedValue,out var blockedPort)&&blockedPort>1?blockedPort:(ushort)9;
             if(options.TryGetValue("address",out var addressValue))address=addressValue;
@@ -140,6 +146,16 @@ namespace CoreClash.Testing
             if(panelAt>0&&Time.unscaledTime>=panelAt){panelAt=-1;Picture("lan-panel");}
             if(host&&!printedInternetCode&&link.UsingInternet&&OnlineJoinAddress.TryParse(link.Internet?.Code,out var code)){printedInternetCode=true;Debug.Log("CC_NET_INTERNET_SMOKE_CODE "+code);}
             if(Time.unscaledTime>deadline){passed=true;Debug.LogError("CC_NET_SMOKE_FAIL timeout role="+(host?"host":"client")+" status="+link.Status);return;}
+            // The host has gone quiet and the guest is still in the match: what does its board say?
+            if(watchLoss&&!host&&wasInMatch&&!app.IsSetup&&!link.IsConnected&&shots.Length>0)Picture("host-silent");
+            // The guest lost the host for good: what is it told, and where is it left?
+            if(watchLoss&&!host&&wasInMatch&&!link.IsConnected&&app.IsSetup)
+            {
+                if(lossAt<0){lossAt=Time.unscaledTime;Debug.Log("CC_NET_SMOKE_LOST told=\""+link.FailureMessage+"\"");}
+                if(shots.Length>0&&Time.unscaledTime>=lossAt+1.5f)Picture("host-gone");
+                if(Time.unscaledTime>=lossAt+3.5f){passed=true;Debug.Log("CC_NET_SMOKE_PASS role=client lost=True told=\""+link.FailureMessage+"\" shown=\""+CoreClash.Presentation.NetworkText.Show(link.FailureMessage)+"\"");}
+                return;
+            }
             // The guest lost the host in the middle of a match: back on the first screen it joins again.
             if(rejoin&&!host&&wasInMatch&&!link.IsConnected&&!link.NeedsRecovery&&link.CanStart&&app.IsSetup)
             {
@@ -207,6 +223,12 @@ namespace CoreClash.Testing
                 passed=true;
                 Debug.Log("CC_NET_SMOKE_PASS role="+(host?"host":"client")+" turns="+state.turnNumber+" balls="+state.balls.Count+" living="+state.balls.Count(b=>!b.dead)+" snapshots="+link.ReceivedSnapshots+" rejected="+link.RejectedLocalIntents+" rejoins="+rejoins);
                 return;
+            }
+            if(host&&leaveTurn>0&&state.turnNumber>=leaveTurn&&state.phase==MatchPhase.Aiming&&link.IsConnected)
+            {
+                Debug.Log("CC_NET_SMOKE_LEAVE turn="+state.turnNumber);
+                app.ReturnToSetup();passed=true;
+                Debug.Log("CC_NET_SMOKE_PASS role=host left=True");return;
             }
             if(host&&kickTurn>0&&!kicked&&state.turnNumber>=kickTurn&&state.phase==MatchPhase.Aiming&&link.IsConnected)
             {

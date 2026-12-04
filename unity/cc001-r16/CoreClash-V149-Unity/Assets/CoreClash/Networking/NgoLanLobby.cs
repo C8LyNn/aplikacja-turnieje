@@ -22,6 +22,8 @@ namespace CoreClash.Networking
         // A same-Wi-Fi game: this computer's address on the network, which Player 2 can type when
         // the list of games stays empty (a firewall that hides the list does not stop a direct join).
         string lanAddress="";
+        // Which version of the game this is (BuildStamp): the team checks here that everybody has the same file.
+        string buildLabel="";
         float nextAdvertisement,copiedUntil;
         Vector2 scroll;
         GUIStyle fieldStyle;
@@ -40,6 +42,9 @@ namespace CoreClash.Networking
         void Start()
         {
             manager=UnityEngine.Object.FindAnyObjectByType<NetworkManager>();
+#if !UNITY_WEBGL
+            if(Application.platform!=RuntimePlatform.Android){buildLabel=BuildStamp.Read(Application.streamingAssetsPath);if(buildLabel.Length>0)Debug.Log("CC_BUILD "+buildLabel);}
+#endif
             var settings=Resources.Load<TextAsset>("Data/network-settings");
             if(settings!=null){try{internetBrowserUrl=JsonUtility.FromJson<BrowserSettings>(settings.text)?.browserGameUrl??internetBrowserUrl;}catch(ArgumentException){}}
             if(string.IsNullOrEmpty(internetBrowserUrl)&&Application.platform==RuntimePlatform.WebGLPlayer)internetBrowserUrl=Application.absoluteURL;
@@ -139,7 +144,8 @@ namespace CoreClash.Networking
                 if(Draw.Button(new Rect(x+28+half,top,half,44),Lang.T("SAME WI-FI / LAN","TA SAMA SIEĆ WI-FI"),Draw.Pink,!internetMode)){internetMode=false;advanced=false;notice="";scroll=Vector2.zero;}
                 top+=58;
             }
-            var view=new Rect(x+20,top,width-40,Mathf.Max(34,modal.yMax-top-16));
+            if(buildLabel.Length>0)Draw.Text(new Rect(x+20,modal.yMax-25,width-40,18),Lang.T("Version ","Wersja ")+buildLabel+Lang.T(" · the same for both players"," · u obu osób ta sama"),11,Draw.Muted);
+            var view=new Rect(x+20,top,width-40,Mathf.Max(34,modal.yMax-top-(buildLabel.Length>0?32:16)));
             int rooms=0;
 #if !UNITY_WEBGL
             if(discovery!=null)rooms=discovery.Rooms.Count;

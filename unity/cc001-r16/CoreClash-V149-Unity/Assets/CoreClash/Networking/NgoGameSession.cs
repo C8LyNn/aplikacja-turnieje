@@ -14,6 +14,16 @@ namespace CoreClash.Networking
     public sealed class NgoGameSession : MonoBehaviour,IUnityNetworkLink
     {
         const string FullRoomReason="This game already has a Player 2. Choose another room.";
+        // What a guest is told when the host has left the game on purpose (the Disconnect button, the
+        // window closed). Until 2026-12-04 it read that as a broken link and was promised a match that waits.
+        public const string HostEndedReason="The host has ended the game.";
+        static bool HostEnded(string reason)=>!string.IsNullOrEmpty(reason)&&(reason==HostEndedReason||reason.IndexOf("host shutting down",StringComparison.OrdinalIgnoreCase)>=0);
+        // A link with nothing on it is given up after this long (the transport's own limit is 30 s):
+        // when the other side's program dies in a game over the Internet, nothing else tells this side.
+        public const int LinkTimeoutMs=12000;
+        // The guest: has the host gone quiet? Then the board says "waiting for connection" (LinkSilence).
+        readonly LinkSilence silence=new LinkSilence();
+        bool silentShown;
         [SerializeField] NetworkManager manager;
         [SerializeField] UnityTransport transport;
         CoreClashApp app;
@@ -39,7 +49,7 @@ namespace CoreClash.Networking
         string status="Choose Create Game or Join Game",lastError="";
         public bool IsAuthority=>hostRole&&manager!=null&&manager.IsServer;
         // Connected: the host has its guest; the guest has heard from the host - the room, or a match.
-        public bool IsConnected=>!failed&&manager!=null&&manager.IsListening&&bridge!=null&&bridge.IsSpawned&&(IsAuthority?seat.Connected.HasValue:manager.IsConnectedClient&&(lobbyKnown||ReceivedSnapshots>0));
+        public bool IsConnected=>!failed&&manager!=null&&manager.IsListening&&bridge!=null&&bridge.IsSpawned&&(IsAuthority?seat.Connected.HasValue:manager.IsConnectedClient&&(lobbyKnown||ReceivedSnapshots>0)&&!silence.Silent(Time.unscaledTime));
         public int LocalOwner=>hostRole?0:1;
         public string Status=>status;
         public int ReceivedSnapshots {get;private set;}
@@ -87,7 +97,7 @@ namespace CoreClash.Networking
             if(nm==null)nm=new GameObject("Core Clash NGO NetworkManager").AddComponent<NetworkManager>();
             if(nm.NetworkConfig==null)nm.NetworkConfig=new NetworkConfig();
             var utp=nm.GetComponent<UnityTransport>();if(utp==null)utp=nm.gameObject.AddComponent<UnityTransport>();
-            utp.UseWebSockets=true;utp.MaxPayloadSize=4096;utp.MaxSendQueueSize=1024*1024;utp.MaxPacketQueueSize=PacketQueue;utp.SetConnectionData("127.0.0.1",7777,"0.0.0.0");
+            utp.UseWebSockets=true;utp.MaxPayloadSize=4096;utp.MaxSendQueueSize=1024*1024;utp.MaxPacketQueueSize=PacketQueue;utp.DisconnectTimeoutMS=LinkTimeoutMs;utp.SetConnectionData("127.0.0.1",7777,"0.0.0.0");
             // 150: W24, a session starts in a room (MatchLobby). A game of an older build expects the match
             // at once, so the two refuse each other at the door instead of waiting for one another.
             // 151: frames of motion between whole states, and the state's text packed without a wrapper.
@@ -121,6 +131,19 @@ namespace CoreClash.Networking
             if(lag>=0&&lag+1<args.Length){var parts=args[lag+1].Split(',');float.TryParse(parts[0],System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out lagMean);if(parts.Length>1)float.TryParse(parts[1],System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out lagJitter);Debug.Log("CC_NET_TEST_LAG mean="+lagMean+" jitter="+lagJitter);}
         }
         void Start(){BindCallbacks();}
+        // The host closes the game's window with a guest in the game. The word to the guest has to
+        // leave this computer before the program does, and a program that is quitting sends nothing
+        // more (tried: the guest got a closed link and no reason). So the game leaves the session
+        // as the Disconnect button would, and quits a moment later; a second try to quit is never held.
+        void OnEnable(){Application.wantsToQuit+=Quitting;}
+        void OnDisable(){Application.wantsToQuit-=Quitting;}
+        bool quitHeld;
+        bool Quitting()
+        {
+            if(quitHeld||!hostRole||intentionalDisconnect||manager==null||!manager.IsServer||!manager.IsListening||!seat.Connected.HasValue)return true;
+            quitHeld=true;Disconnect();StartCoroutine(QuitWhenTold());return false;
+        }
+        System.Collections.IEnumerator QuitWhenTold(){float until=Time.realtimeSinceStartup+.3f;while(Time.realtimeSinceStartup<until)yield return null;Application.Quit();}
         void BindCallbacks()
         {
             if(manager==null)manager=UnityEngine.Object.FindAnyObjectByType<NetworkManager>();
@@ -136,7 +159,7 @@ namespace CoreClash.Networking
             if(Application.platform==RuntimePlatform.WebGLPlayer||Application.platform==RuntimePlatform.Android){SetStatus("Create the game on Windows; this device can join as Player 2.");return false;}
             if(!LanEndpoint.TryNormalize(hostAddress,port,out hostAddress)){SetStatus("Use a valid host address and gameplay port.");return false;}
             if(!CanStart)return false;
-            ResetSession(true);transport.UseWebSockets=true;transport.UseEncryption=false;transport.MaxPacketQueueSize=PacketQueue;transport.SetConnectionData(true,hostAddress,port,LanEndpoint.ListenAddress(thisComputerOnly));
+            ResetSession(true);transport.UseWebSockets=true;transport.UseEncryption=false;transport.MaxPacketQueueSize=PacketQueue;transport.DisconnectTimeoutMS=LinkTimeoutMs;transport.SetConnectionData(true,hostAddress,port,LanEndpoint.ListenAddress(thisComputerOnly));
             OpenRoom();app.BeginNetworkLobby(this);BindCallbacks();
             if(!manager.StartHost()){FailConnection("The game could not be created. Try Create Game again.");return false;}
             SetStatus("HOST P1 · WebSocket :"+port+" · waiting for P2");Debug.Log("CC_NET_HOST_READY port="+port+" listen="+(thisComputerOnly?"this-computer":"network"));return true;
@@ -145,7 +168,7 @@ namespace CoreClash.Networking
         {
             if(!CanStart)return false;
             if(!LanEndpoint.TryNormalize(hostAddress,port,out hostAddress)){SetStatus("Use a valid host IP or paste an invitation.");return false;}
-            ResetSession(false);transport.UseWebSockets=true;transport.UseEncryption=false;transport.MaxPacketQueueSize=PacketQueue;transport.SetConnectionData(true,hostAddress.Trim(),port);
+            ResetSession(false);transport.UseWebSockets=true;transport.UseEncryption=false;transport.MaxPacketQueueSize=PacketQueue;transport.DisconnectTimeoutMS=LinkTimeoutMs;transport.SetConnectionData(true,hostAddress.Trim(),port);
             OpenRoom();app.BeginNetworkLobby(this);BindCallbacks();SetStatus("Joining the game as Player 2…");connectDeadline=Time.unscaledTime+20;
             if(!manager.StartClient()){FailConnection("The connection could not start. Choose a game and try again.");return false;}return true;
         }
@@ -154,7 +177,7 @@ namespace CoreClash.Networking
             hostRole=hosting;internetMode=false;seat.Reset();wishKnown=false;lobby=null;lobbyShown=null;lobbyKnown=false;choiceJson=null;pendingIntent=failed=recoveryPending=intentionalDisconnect=false;pendingSequence=0;authority=null;bridge=null;connectDeadline=0;
             adapter=new NetworkGameStateAdapter();assembler=new NgoSnapshotAssembler();ReceivedSnapshots=AcceptedRemoteIntents=RejectedRemoteIntents=AcceptedLocalIntents=RejectedLocalIntents=LastAppliedRevision=LastReceivedEvents=0;
             plan.Reset();motionSerial=0;sentFull=sentFullBytes=sentMotion=sentMotionBytes=0;sentSince=-1f;lastSentTrace=lastFullAt=0;ReceivedMotionFrames=0;
-            lastHostTraceAt=lastClientTraceAt=-1f;skippedSnapshotRevisions=0;lastError="";
+            lastHostTraceAt=lastClientTraceAt=-1f;skippedSnapshotRevisions=0;lastError="";silence.Reset();silentShown=false;
         }
         internal void InternetPending(bool hosting)
         {
@@ -171,7 +194,7 @@ namespace CoreClash.Networking
             ResetSession(hosting);internetMode=true;
             var relay=configuration.RelayServerData;
             if(TestRelayPort!=0)relay.Endpoint=relay.Endpoint.WithPort(TestRelayPort);
-            transport.UseWebSockets=true;transport.UseEncryption=false;transport.MaxPacketQueueSize=PacketQueue;
+            transport.UseWebSockets=true;transport.UseEncryption=false;transport.MaxPacketQueueSize=PacketQueue;transport.DisconnectTimeoutMS=LinkTimeoutMs;
             // A host over the Internet only connects outwards: its one listening socket is kept to
             // this computer, so that Windows has nothing to ask its firewall about (NgoRelayHostDriver).
             if(hosting)NgoRelayHostDriver.Arm(transport,relay);else transport.SetRelayServerData(relay);
@@ -223,6 +246,7 @@ namespace CoreClash.Networking
             else if(id==manager.LocalClientId){
                 Debug.LogWarning("CC_NET_DISCONNECT_DETAIL "+manager.DisconnectReason);
                 string message=ReceivedSnapshots>0||lobbyKnown?"Connection to the host was lost. You can join again or play locally.":"Could not join the game. Check that the host is still running and try again.";
+                if(HostEnded(manager.DisconnectReason))message=HostEndedReason;
                 FailConnection(manager.DisconnectReason==FullRoomReason?FullRoomReason:message);
             }
         }
@@ -333,6 +357,7 @@ namespace CoreClash.Networking
         public void ReceiveLobby(string json)
         {
             if(IsAuthority||failed||json==null||json.Length>MatchLobby.MaxWire)return;
+            silence.Heard(Time.unscaledTime);
             LobbyState state=null;try{state=JsonUtility.FromJson<LobbyState>(json);}catch(ArgumentException){}
             if(!MatchLobby.Admit(state,app.Catalog))return;
             bool first=!lobbyKnown,fromMatch=lobbyShown!=null&&lobbyShown.inMatch;lobbyShown=state;lobbyKnown=true;
@@ -440,6 +465,7 @@ namespace CoreClash.Networking
         {
             if(IsAuthority||failed)return;
             if(Late(()=>ReceiveChunk(revision,index,count,payload)))return;
+            silence.Heard(Time.unscaledTime);
             // The state of a match counts only while the room says a match is on.
             if(!lobbyKnown||!lobbyShown.inMatch)return;
             try{
@@ -471,6 +497,7 @@ namespace CoreClash.Networking
         {
             if(IsAuthority||failed)return;
             if(Late(()=>ReceiveMotion(payload)))return;
+            silence.Heard(Time.unscaledTime);
             if(!lobbyKnown||!lobbyShown.inMatch||ReceivedSnapshots==0)return;
             if(!MotionWire.TryDecode(payload,motionIn))return;
             ReceivedMotionFrames++;app.ReceiveNetworkMotion(motionIn);
@@ -478,6 +505,12 @@ namespace CoreClash.Networking
         void LateUpdate()
         {
             while(lagged.Count>0&&lagged.Peek().at<=Time.unscaledTime){lagRunning=true;try{lagged.Dequeue().run();}finally{lagRunning=false;}}
+            // A trace of the host going quiet and coming back (the board follows IsConnected by itself).
+            if(!hostRole&&!failed&&manager!=null&&manager.IsConnectedClient)
+            {
+                bool quiet=silence.Silent(Time.unscaledTime);
+                if(quiet!=silentShown){silentShown=quiet;Debug.Log(quiet?"CC_NET_HOST_SILENT seconds="+silence.For(Time.unscaledTime).ToString("0.0",System.Globalization.CultureInfo.InvariantCulture):"CC_NET_HOST_BACK");}
+            }
             if(shotSentAt>=0)
             {
                 var seen=app.Simulation.State;
@@ -541,7 +574,13 @@ namespace CoreClash.Networking
         }
         void SetStatus(string value){status=value;app?.SetNetworkNotice(value);}
         void FailConnection(string message){failed=true;pendingIntent=false;recoveryPending=true;connectDeadline=0;lastError=message;SetStatus(message);Internet?.CancelAndLeave();Debug.LogWarning("CC_LAN_CONNECTION_FAILED "+message);}
-        public void Disconnect(){lobby=null;lobbyShown=null;lobbyKnown=false;intentionalDisconnect=true;recoveryPending=false;connectDeadline=0;Internet?.CancelAndLeave();if(manager!=null&&manager.IsListening&&!manager.ShutdownInProgress)manager.Shutdown();failed=true;pendingIntent=false;SetStatus("Disconnected");}
+        // The host leaves on purpose: its guest is told so in so many words before the link goes down.
+        void TellGuestTheHostEnded()
+        {
+            if(!hostRole||manager==null||!manager.IsServer||!manager.IsListening||manager.ShutdownInProgress||!seat.Connected.HasValue)return;
+            try{manager.DisconnectClient(seat.Connected.Value,HostEndedReason);}catch(Exception e){Debug.LogWarning("CC_NET_HOST_END_NOTICE "+e.GetType().Name);}
+        }
+        public void Disconnect(){intentionalDisconnect=true;TellGuestTheHostEnded();lobby=null;lobbyShown=null;lobbyKnown=false;recoveryPending=false;connectDeadline=0;Internet?.CancelAndLeave();if(manager!=null&&manager.IsListening&&!manager.ShutdownInProgress)manager.Shutdown();failed=true;pendingIntent=false;SetStatus("Disconnected");}
         void OnDestroy()
         {
             Internet?.CancelAndLeave();if(manager==null)return;manager.ConnectionApprovalCallback-=Approve;manager.OnClientConnectedCallback-=Connected;manager.OnClientDisconnectCallback-=Disconnected;manager.OnTransportFailure-=TransportFailed;

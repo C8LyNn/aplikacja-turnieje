@@ -36,7 +36,8 @@ namespace CoreClash.Presentation
             new Line("Disconnected","Disconnected.","Rozłączono."),
             // Something went wrong.
             new Line("Player 2 disconnected. Waiting for a player to rejoin.","Player 2 has lost the connection. The match waits - they can join this same game again.","Gracz 2 stracił połączenie. Mecz czeka - może dołączyć do tej samej gry jeszcze raz."),
-            new Line("Connection to the host was lost. You can join again or play locally.","The connection to the host was lost. Join the same game again - the match waits for you.","Połączenie z gospodarzem zostało przerwane. Dołącz do tej samej gry jeszcze raz - mecz na ciebie czeka."),
+            new Line("Connection to the host was lost. You can join again or play locally.","The connection to the host was lost. If the host still has the game open, join it again - the match waits for you.","Połączenie z gospodarzem zostało przerwane. Jeśli gospodarz ma nadal otwartą grę, dołącz do niej jeszcze raz - mecz na ciebie czeka."),
+            new Line("The host has ended the game.","The host has ended the game. Create a new game or join another.","Gospodarz zakończył grę. Załóż nową grę albo dołącz do innej."),
             new Line("Could not join the game. Check that the host is still running and try again.","Could not join. Check that the host still has the game open, then try again.","Nie udało się dołączyć. Sprawdź, czy gospodarz ma otwartą grę, i spróbuj ponownie."),
             new Line("This game already has a Player 2. Choose another room.","This game already has a second player. Choose another one.","Ta gra ma już drugiego gracza. Wybierz inną."),
             new Line("This game already has two players. Ask the host to create another game.","This game already has two players. Ask the host to create another one.","Ta gra ma już dwóch graczy. Poproś gospodarza, żeby założył nową."),
