@@ -114,15 +114,16 @@ namespace CoreClash.Networking
             manager.OnClientDisconnectCallback-=Disconnected;manager.OnClientDisconnectCallback+=Disconnected;
             manager.OnTransportFailure-=TransportFailed;manager.OnTransportFailure+=TransportFailed;
         }
-        public bool Host(string hostAddress,ushort port)
+        // thisComputerOnly: a test with both players on one computer. A game a player creates is for the network.
+        public bool Host(string hostAddress,ushort port,bool thisComputerOnly=false)
         {
             if(Application.platform==RuntimePlatform.WebGLPlayer||Application.platform==RuntimePlatform.Android){SetStatus("Create the game on Windows; this device can join as Player 2.");return false;}
             if(!LanEndpoint.TryNormalize(hostAddress,port,out hostAddress)){SetStatus("Use a valid host address and gameplay port.");return false;}
             if(!CanStart)return false;
-            ResetSession(true);transport.UseWebSockets=true;transport.UseEncryption=false;transport.MaxPacketQueueSize=PacketQueue;transport.SetConnectionData(true,hostAddress,port,hostAddress=="127.0.0.1"?"127.0.0.1":"0.0.0.0");
+            ResetSession(true);transport.UseWebSockets=true;transport.UseEncryption=false;transport.MaxPacketQueueSize=PacketQueue;transport.SetConnectionData(true,hostAddress,port,LanEndpoint.ListenAddress(thisComputerOnly));
             OpenRoom();app.BeginNetworkLobby(this);BindCallbacks();
             if(!manager.StartHost()){FailConnection("The game could not be created. Try Create Game again.");return false;}
-            SetStatus("HOST P1 · WebSocket :"+port+" · waiting for P2");Debug.Log("CC_NET_HOST_READY port="+port);return true;
+            SetStatus("HOST P1 · WebSocket :"+port+" · waiting for P2");Debug.Log("CC_NET_HOST_READY port="+port+" listen="+(thisComputerOnly?"this-computer":"network"));return true;
         }
         public bool Join(string hostAddress,ushort port)
         {

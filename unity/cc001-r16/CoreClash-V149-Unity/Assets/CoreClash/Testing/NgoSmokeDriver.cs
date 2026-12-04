@@ -29,10 +29,32 @@ namespace CoreClash.Testing
         // a drag on the board - so what the game itself does when a shot is released is exercised too
         // (a guest: the flash at once, no second drag while the shot is on its way).
         bool gestures,dragging;int pointerId=700,released;
+        // "--cc-network-lan" (host): the game listens for the network, as one created from the menu
+        // does. Without it a smoke host listens on this computer only, so routine test runs open
+        // nothing to the network.
         // "--cc-network-kick N" (host): at turn N the host ends the guest's connection once - for the
         // guest a link that broke in the middle of a match. "--cc-network-rejoin" (guest): after such a
         // loss, once the game is back on its first screen, the guest joins the same game again.
         int kickTurn,rejoins;bool kicked,rejoin,wasInMatch;float rejoinAt=-1;
+        // Pictures of the same-Wi-Fi screens. "--cc-network-panels <folder>" (no game started): the
+        // join tab with its empty list, then the create tab, then quit. A smoke host started with
+        // "--cc-network-lan" and "--cc-network-shots" also shows its waiting panel before the guest comes.
+        float panelAt=-1;
+        System.Collections.IEnumerator PanelPictures(string folder)
+        {
+            System.IO.Directory.CreateDirectory(folder);
+            var panel=GetComponent<NgoLanLobby>();
+            float until=Time.realtimeSinceStartup+3.5f;while(Time.realtimeSinceStartup<until)yield return null;
+            foreach(var shot in new[]{("panel-join-wifi",true),("panel-create-wifi",false)})
+            {
+                panel.OpenForTest(shot.Item2,false);
+                until=Time.realtimeSinceStartup+2.5f;while(Time.realtimeSinceStartup<until)yield return null;
+                string path=System.IO.Path.Combine(folder,shot.Item1+".png");ScreenCapture.CaptureScreenshot(path);
+                until=Time.realtimeSinceStartup+1.5f;while(Time.realtimeSinceStartup<until)yield return null;
+            }
+            Debug.Log("CC_NET_PANEL_PICTURES done");
+            Application.Quit(0);
+        }
         System.Collections.IEnumerator Drag(float aim)
         {
             dragging=true;
@@ -78,6 +100,7 @@ namespace CoreClash.Testing
                 if(options.ContainsKey("ccSmoke")&&LanJoinAddress.TryParse(Application.absoluteURL,out var invitedHost,out var invitedPort)){options["smoke"]="1";options["join"]="1";options["address"]=invitedHost;options["port"]=invitedPort.ToString();observeInvitation=true;}
                 else if(options.ContainsKey("ccSmoke")&&OnlineJoinAddress.TryParse(Application.absoluteURL,out _)){options["smoke"]="1";options["join"]="1";observeInvitation=true;}
             }
+            if(options.TryGetValue("panels",out var panelFolder)&&System.IO.Path.IsPathRooted(panelFolder)){Application.runInBackground=true;StartCoroutine(PanelPictures(panelFolder));return;}
             enabledSmoke=options.ContainsKey("smoke");host=options.ContainsKey("host");
             if(!enabledSmoke||!host&&!options.ContainsKey("join"))return;
             // Each side brings its own deck to the room (its Player 1 deck). The decks of the older
@@ -97,14 +120,16 @@ namespace CoreClash.Testing
             if(observeInvitation){started=true;deadline=Time.unscaledTime+90;Debug.Log("CC_NET_SMOKE_OBSERVE_INVITATION");return;}
             var manager=UnityEngine.Object.FindAnyObjectByType<Unity.Netcode.NetworkManager>();
             if(options.ContainsKey("internet"))started=host?link.Internet.Create("Core Clash crossplay test"):link.Internet.Join(options.TryGetValue("code",out var code)?code:"");
-            else started=manager!=null&&manager.IsListening|| (host?link.Host(address,port):link.Join(address,port));deadline=Time.unscaledTime+90;
+            else started=manager!=null&&manager.IsListening|| (host?link.Host(address,port,!options.ContainsKey("lan")):link.Join(address,port));deadline=Time.unscaledTime+90;
             if(rounds>1)deadline=Time.unscaledTime+170;
+            if(host&&started&&options.ContainsKey("lan")&&shots.Length>0){GetComponent<NgoLanLobby>().OpenForTest(false,false);panelAt=Time.unscaledTime+3f;}
             if(turns>0)deadline=Time.unscaledTime+90+turns*9;
             Debug.Log("CC_NET_AUTOSTART role="+(host?"host":"client")+" smoke="+enabledSmoke+" started="+started);
         }
         void Update()
         {
             if(!started||!enabledSmoke||passed)return;
+            if(panelAt>0&&Time.unscaledTime>=panelAt){panelAt=-1;Picture("lan-panel");}
             if(host&&!printedInternetCode&&link.UsingInternet&&OnlineJoinAddress.TryParse(link.Internet?.Code,out var code)){printedInternetCode=true;Debug.Log("CC_NET_INTERNET_SMOKE_CODE "+code);}
             if(Time.unscaledTime>deadline){passed=true;Debug.LogError("CC_NET_SMOKE_FAIL timeout role="+(host?"host":"client")+" status="+link.Status);return;}
             // The guest lost the host in the middle of a match: back on the first screen it joins again.

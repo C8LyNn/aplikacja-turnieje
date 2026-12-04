@@ -19,6 +19,9 @@ namespace CoreClash.Networking
         NetworkManager manager;
         bool open,joinTab,advanced,internetMode=true,hostServicesAttempted,wasConnected;
         string roomName="My Core Clash Game",invitation="",manualHost="",manualPort="7777",notice="",joinUrl="",webStatus="";
+        // A same-Wi-Fi game: this computer's address on the network, which Player 2 can type when
+        // the list of games stays empty (a firewall that hides the list does not stop a direct join).
+        string lanAddress="";
         float nextAdvertisement,copiedUntil;
         Vector2 scroll;
         GUIStyle fieldStyle;
@@ -78,15 +81,17 @@ namespace CoreClash.Networking
         {
             hostServicesAttempted=true;nextAdvertisement=0;
             try{publisher=new LanDiscoveryPublisher();}catch(Exception e){notice=Lang.T("Game is running; LAN broadcast is unavailable.","Gra działa, ale ogłaszanie w sieci lokalnej jest niedostępne.");Debug.LogWarning("CC_LAN_ADVERT_ERROR "+e.Message);}
+            string hostIp=null;
+            try{hostIp=LanNativeAddress.SelectPrivateIPv4();}catch(Exception e){Debug.LogWarning("CC_LAN_ADDRESS_UNAVAILABLE "+e.Message);}
+            lanAddress=hostIp==null?"":hostIp+":"+GamePort();
             try{
-                string hostIp=LanNativeAddress.SelectPrivateIPv4();
                 string webRoot=Path.Combine(Path.GetDirectoryName(Application.dataPath)??"","WebRoot");
                 webServer=new LanStaticHttpServer(webRoot);
                 if(hostIp!=null){joinUrl=LanJoinAddress.Create(hostIp,webServer.Port,GamePort());webStatus=Lang.T("Open this invitation on another device on the same Wi-Fi / LAN.","Otwórz to zaproszenie na innym urządzeniu w tej samej sieci Wi-Fi / LAN.");Debug.Log("CC_LAN_JOIN_URL "+joinUrl);}
                 else webStatus=Lang.T("Connect this PC to a private Wi-Fi / LAN to generate a browser invitation.","Podłącz ten komputer do prywatnej sieci Wi-Fi / LAN, żeby utworzyć zaproszenie do przeglądarki.");
             }catch(Exception e){webStatus=Lang.T("Browser invitation unavailable: include the WebRoot folder beside the game. Native players can still use Join Game.","Zaproszenie do przeglądarki niedostępne: obok gry musi być folder WebRoot. Gracze z aplikacją nadal mogą dołączyć do gry.");Debug.LogWarning("CC_LAN_HTTP_UNAVAILABLE "+e.Message);}
         }
-        void StopHostServices(){publisher?.Dispose();publisher=null;webServer?.Dispose();webServer=null;joinUrl="";webStatus="";hostServicesAttempted=false;}
+        void StopHostServices(){publisher?.Dispose();publisher=null;webServer?.Dispose();webServer=null;joinUrl="";webStatus="";lanAddress="";hostServicesAttempted=false;}
 #endif
         void OnDestroy()
         {
@@ -97,6 +102,8 @@ namespace CoreClash.Networking
         }
         static string DefaultRoomName=>Lang.T("My Core Clash Game","Moja gra Core Clash");
         public void OpenCreate(){open=true;joinTab=false;advanced=false;scroll=Vector2.zero;}
+        // For pictures of the panel in a test run: which tab, and Internet or the same Wi-Fi.
+        internal void OpenForTest(bool join,bool internet){open=true;joinTab=join;internetMode=internet;advanced=false;notice="";scroll=Vector2.zero;}
         public void OpenJoin(){open=true;joinTab=true;advanced=false;scroll=Vector2.zero;}
         public void Close(){open=false;if(app!=null)app.SetExternalModal(false);}
         // CoreClashApp wraps the lobby with its logical safe-area GUI matrix exactly once.
@@ -137,7 +144,7 @@ namespace CoreClash.Networking
 #if !UNITY_WEBGL
             if(discovery!=null)rooms=discovery.Rooms.Count;
 #endif
-            float contentHeight=active?570:joinTab?(internetMode?450:490+rooms*72):450;
+            float contentHeight=active?720:joinTab?(internetMode?450:560+rooms*72):470;
             if(advanced)contentHeight+=330;
             scroll=Draw.ScrollView(view,scroll,new Rect(0,0,view.width-20,contentHeight));float w=view.width-22;
             if(active)RenderActive(w);else if(joinTab)RenderJoin(w);else RenderCreate(w);
@@ -160,8 +167,8 @@ namespace CoreClash.Networking
             roomName=Field(new Rect(0,156,width,44),roomName,LanDiscoveryProtocol.MaxNameLength);
             bool valid=LanDiscoveryProtocol.ValidName(string.IsNullOrWhiteSpace(roomName)?DefaultRoomName:roomName.Trim());
             if(Draw.Button(new Rect(0,216,width,46),Lang.T("CREATE GAME","STWÓRZ GRĘ"),Draw.Cyan,false,app.IsSetup&&link.CanStart&&valid,15))CreateGame();
-            Draw.Text(new Rect(0,276,width,105),notice.Length>0?notice:app.IsSetup?(internetMode?Lang.T("Internet play uses a private game code. Player 2 can join from Windows, Android or a browser.","Gra przez Internet używa prywatnego kodu. Gracz 2 może dołączyć z Windows, Androida albo przeglądarki."):Lang.T("Player 2 can join from Available Games or open your browser invitation.","Gracz 2 może dołączyć z listy dostępnych gier albo otworzyć twoje zaproszenie w przeglądarce.")):Lang.T("Return to Match Setup to create a new game.","Wróć na ekran główny, żeby założyć nową grę."),13,notice.Length>0?Draw.Gold:Draw.Muted);
-            RenderAdvanced(width,388);
+            Draw.Text(new Rect(0,276,width,internetMode?105:125),notice.Length>0?notice:app.IsSetup?(internetMode?Lang.T("Internet play uses a private game code. Player 2 can join from Windows, Android or a browser.","Gra przez Internet używa prywatnego kodu. Gracz 2 może dołączyć z Windows, Androida albo przeglądarki."):Lang.T("Player 2 joins from the list of games on the same Wi-Fi. Windows may ask whether to let the game through its firewall: allow it, or other computers will not reach your game. Without that, choose INTERNET - no firewall stands in its way.","Gracz 2 dołącza z listy gier w tej samej sieci Wi-Fi. Windows może zapytać, czy przepuścić grę przez zaporę: zezwól, inaczej inne komputery nie połączą się z twoją grą. Bez tej zgody wybierz INTERNET - tam zapora nie przeszkadza.")):Lang.T("Return to Match Setup to create a new game.","Wróć na ekran główny, żeby założyć nową grę."),13,notice.Length>0?Draw.Gold:Draw.Muted);
+            RenderAdvanced(width,internetMode?388:408);
 #endif
         }
         void RenderJoin(float width)
@@ -180,7 +187,12 @@ namespace CoreClash.Networking
 #else
                 Draw.Text(new Rect(0,y,width,34),Lang.T("AVAILABLE LAN GAMES","GRY W TWOJEJ SIECI"),17,Draw.Pink,TextAnchor.MiddleLeft,true);y+=45;
                 List<LanRoom> rooms=discovery==null?new List<LanRoom>():discovery.Rooms;
-                if(rooms.Count==0){Draw.Text(new Rect(0,y,width,72),discovery==null?Lang.T("Looking for games… Paste a LAN invitation below, or use Advanced.","Szukam gier… Wklej zaproszenie poniżej albo użyj opcji zaawansowanych."):Lang.T("Searching your local network…\nThe host should create a LAN game on the same Wi-Fi.","Przeszukuję sieć lokalną…\nGospodarz powinien założyć grę w tym samym Wi-Fi."),13,Draw.Muted);y+=84;}
+                if(rooms.Count==0)
+                {
+                    Draw.Text(new Rect(0,y,width,40),discovery==null?Lang.T("Looking for games…","Szukam gier…"):Lang.T("Searching your network… The host creates a game on the same Wi-Fi.","Przeszukuję sieć… Gospodarz zakłada grę w tym samym Wi-Fi."),13,Draw.Muted);y+=44;
+                    // The list needs this computer's firewall to let the game listen; a direct join does not.
+                    Draw.Text(new Rect(0,y,width,84),Lang.T("No game in sight? The Windows firewall of this computer may be hiding the list. Type the address the host sees on its screen below - or play over the INTERNET, where no firewall stands in the way.","Nie widać gry? Zapora Windows na tym komputerze może ukrywać listę. Wpisz poniżej adres, który gospodarz widzi na swoim ekranie - albo zagrajcie przez INTERNET, tam zapora nie przeszkadza."),12,Draw.Muted);y+=90;
+                }
                 foreach(var room in rooms){
                     Draw.Surface(new Rect(0,y,width,64),Draw.PanelLight);
                     Draw.Text(new Rect(10,y+6,width-105,27),room.Name,15,Theme.Text,TextAnchor.MiddleLeft,true);
@@ -189,9 +201,10 @@ namespace CoreClash.Networking
                     y+=72;
                 }
 #endif
-                Draw.Text(new Rect(0,y,width,25),Lang.T("PASTE A LAN INVITATION","WKLEJ ZAPROSZENIE"),11,Draw.Muted,TextAnchor.MiddleLeft,true);y+=32;
+                Draw.Text(new Rect(0,y,width,25),Lang.T("THE GAME'S ADDRESS OR AN INVITATION","ADRES GRY ALBO ZAPROSZENIE"),11,Draw.Muted,TextAnchor.MiddleLeft,true);y+=32;
                 invitation=Field(new Rect(0,y,width,44),invitation,2048);y+=57;
-                bool valid=LanJoinAddress.TryParse(invitation,out var invitedHost,out var invitedPort);
+                // An invitation link, or simply the address the host shows: 192.168.1.23:7777.
+                bool valid=LanJoinAddress.TryParse(invitation,out var invitedHost,out var invitedPort)||LanEndpoint.TryParseAddress(invitation,DefaultGamePort,out invitedHost,out invitedPort);
                 if(Draw.Button(new Rect(0,y,width,44),Lang.T("JOIN LAN GAME","DOŁĄCZ DO GRY W SIECI"),Draw.Pink,false,app.IsSetup&&link.CanStart&&valid))JoinGame(invitedHost,invitedPort);y+=57;
             }
             if(!app.IsSetup){Draw.Text(new Rect(0,y,width,42),Lang.T("Return to Match Setup to join a new game.","Wróć na ekran główny, żeby dołączyć do nowej gry."),12,Draw.Muted);y+=47;}
@@ -220,12 +233,19 @@ namespace CoreClash.Networking
                         Draw.Text(new Rect(0,301,width,78),Lang.T("Player 2 chooses Internet and enters this code. A published browser game URL enables a shareable Internet link.","Gracz 2 wybiera Internet i wpisuje ten kod. Po podaniu adresu gry w przeglądarce można też wysłać link."),13,Draw.Muted);bottom=396;
                     }
                 }else{
-                    Draw.Text(new Rect(0,149,width,60),Lang.T("Player 2 can choose LAN in the app or open this browser invitation on the same Wi-Fi.","Gracz 2 może wybrać sieć lokalną w aplikacji albo otworzyć to zaproszenie w przeglądarce w tym samym Wi-Fi."),13,Draw.Muted);
+                    Draw.Text(new Rect(0,149,width,44),Lang.T("Player 2 chooses JOIN GAME and SAME WI-FI: your game is in the list there.","Gracz 2 wybiera DOŁĄCZ DO GRY i TA SAMA SIEĆ WI-FI: twoja gra jest tam na liście."),13,Draw.Muted);
+                    Draw.Text(new Rect(0,196,width,24),Lang.T("THIS GAME'S ADDRESS","ADRES TEJ GRY"),11,Draw.Muted,TextAnchor.MiddleLeft,true);
+                    Field(new Rect(0,224,width,44),lanAddress.Length>0?lanAddress:Lang.T("This computer is on no home network","Ten komputer nie jest w sieci domowej"),64);
+                    if(Draw.Button(new Rect(0,280,width,44),Time.unscaledTime<copiedUntil?Lang.T("COPIED","SKOPIOWANO"):Lang.T("COPY THE ADDRESS","KOPIUJ ADRES"),Draw.Cyan,false,lanAddress.Length>0)){GUIUtility.systemCopyBuffer=lanAddress;copiedUntil=Time.unscaledTime+2;}
+                    // The firewall of THIS computer decides whether other computers reach the game.
+                    Draw.Text(new Rect(0,336,width,100),Lang.T("Player 2 cannot see the game or cannot get in? The Windows firewall of this computer must let the game through (Windows asks once; \"Allow access\"). If the list stays empty on the other side, Player 2 types this address. Without the firewall's leave, play over the INTERNET.","Gracz 2 nie widzi gry albo nie może wejść? Zapora Windows na tym komputerze musi przepuścić grę (Windows pyta raz; „Zezwalaj na dostęp”). Jeśli lista po drugiej stronie jest pusta, Gracz 2 wpisuje ten adres. Bez zgody zapory zagrajcie przez INTERNET."),12,Draw.Gold);
+                    bottom=444;
+                    // A browser on the same Wi-Fi can join too, when the game was packed with its web page.
                     if(!string.IsNullOrEmpty(joinUrl)){
-                        Field(new Rect(0,224,width,44),joinUrl,2048);
-                        if(Draw.Button(new Rect(0,280,width,44),Time.unscaledTime<copiedUntil?Lang.T("LINK COPIED","LINK SKOPIOWANY"):Lang.T("COPY LAN JOIN LINK","KOPIUJ LINK DO GRY W SIECI"),Draw.Cyan)){GUIUtility.systemCopyBuffer=joinUrl;copiedUntil=Time.unscaledTime+2;}
+                        Field(new Rect(0,444,width,44),joinUrl,2048);
+                        if(Draw.Button(new Rect(0,500,width,44),Lang.T("COPY THE BROWSER LINK","KOPIUJ LINK DLA PRZEGLĄDARKI"),Draw.Cyan)){GUIUtility.systemCopyBuffer=joinUrl;copiedUntil=Time.unscaledTime+2;}
+                        bottom=558;
                     }
-                    Draw.Text(new Rect(0,339,width,70),webStatus.Length>0?webStatus:Lang.T("Preparing the browser invitation…","Przygotowuję zaproszenie do przeglądarki…"),12,Draw.Muted);bottom=424;
                 }
             }
             if(!listening||(!hosting&&!link.IsConnected)){
@@ -257,7 +277,7 @@ namespace CoreClash.Networking
         void CreateGame()
         {
             roomName=string.IsNullOrWhiteSpace(roomName)?DefaultRoomName:roomName.Trim();notice="";
-            bool started=internetMode?link.Internet!=null&&link.Internet.Create(roomName):link.Host("127.0.0.1",DefaultGamePort);
+            bool started=internetMode?link.Internet!=null&&link.Internet.Create(roomName):link.Host("127.0.0.1",DefaultGamePort,false);
             if(started){open=true;scroll=Vector2.zero;}else notice=Lang.T("The game could not be created. Return to Match Setup and try again.","Nie udało się założyć gry. Wróć na ekran główny i spróbuj ponownie.");
         }
         void JoinInternet(){if(link.Internet!=null&&link.Internet.Join(invitation)){open=true;joinTab=true;scroll=Vector2.zero;notice="";}else notice=Lang.T("The Internet connection could not start. Check the code and try again.","Nie udało się połączyć przez Internet. Sprawdź kod i spróbuj ponownie.");}
