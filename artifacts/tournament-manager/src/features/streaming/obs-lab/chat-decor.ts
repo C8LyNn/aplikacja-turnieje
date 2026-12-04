@@ -378,6 +378,14 @@ function chatCardCss(config: CameraChatConfig, row: string): string[] {
   }
 }
 
+/** How dark the plate of a box nick tag is (nick fitting sees it too). */
+export const CHAT_BOX_TAG_PLATE = 0.28;
+
+/** The box tag's plate is drawn under plain and glowing nicks; the other styles paint the nick with a background image. */
+export function chatBoxTagPlateDrawn(config: Pick<CameraChatConfig, "nameTag" | "nameStyle">): boolean {
+  return config.nameTag === "box" && (config.nameStyle === "plain" || config.nameStyle === "glow");
+}
+
 /** Nick tags; the renderers set --chat-name (the nick colour) and --chat-name-bg (a readable version of it). */
 function chatNameTagCss(config: Pick<CameraChatConfig, "nameTag">): string[] {
   const solid = "-webkit-background-clip: border-box; background-clip: border-box; filter: none;";
@@ -385,7 +393,7 @@ function chatNameTagCss(config: Pick<CameraChatConfig, "nameTag">): string[] {
     case "pill":
       return [`.chat-name { display: inline-block; padding: 0 .5em; border-radius: 999px; background: var(--chat-name-bg); color: #0b1020 !important; -webkit-text-fill-color: #0b1020; text-shadow: none; line-height: 1.45; ${solid} }`];
     case "box":
-      return [`.chat-name { display: inline-block; padding: 0 .4em; border: 1.5px solid var(--chat-name); border-radius: 4px; background: rgba(0,0,0,.28); -webkit-text-fill-color: var(--chat-name); line-height: 1.35; ${solid} }`];
+      return [`.chat-name { display: inline-block; padding: 0 .4em; border: 1.5px solid var(--chat-name); border-radius: 4px; background: rgba(0,0,0,${CHAT_BOX_TAG_PLATE}); -webkit-text-fill-color: var(--chat-name); line-height: 1.35; ${solid} }`];
     case "bracket":
       return [".chat-name::before { content: \"[\"; opacity: .7; }", ".chat-name::after { content: \"]\"; opacity: .7; }"];
     case "prompt":

@@ -130,7 +130,8 @@ test("every new option survives the Browser Source URL", () => {
 test("an address made by the previous version keeps its settings and look", () => {
   const legacy = "layout=right&ratio=16%3A9&cw=640&chatw=32&belowh=150&messages=5&font=large&density=normal&opacity=72&radius=22&gap=0&padding=12&anchor=bottom&position=bottom-right&inset=14&fit=1&avatars=0&borders=1&msgbg=1&fade=1&anim=1&animstyle=pop&animdur=300";
   const config = cameraChatConfigFromSearch(legacy);
-  assert.deepEqual(config, { ...DEFAULT_CAMERA_CHAT_CONFIG, layout: "right", fontSize: "large", animationStyle: "pop", animationDurationMs: 300 });
+  // Nick colours are not fitted to the background in an address made before that setting (new setups have it on).
+  assert.deepEqual(config, { ...DEFAULT_CAMERA_CHAT_CONFIG, layout: "right", fontSize: "large", animationStyle: "pop", animationDurationMs: 300, nameFit: false });
   const { css } = generateStreamElementsWidget(config);
   assert.match(css, /font-size: 16px/);
   assert.match(css, /line-height: 20px/);
@@ -403,6 +404,10 @@ const PARITY_CONFIGS: Array<[string, CameraChatConfig]> = [
   }],
   ["ocean look with gentle effects and no background", { ...chatPresetConfig("ocean"), maxMessages: 10, effects: "gentle", backdrop: "none" }],
   ["terminal look standing still on a plain background", { ...chatPresetConfig("terminal"), maxMessages: 10, effects: "still", backdrop: "plain" }],
+  ["light look, viewers' colours fitted to the white card", { ...chatPresetConfig("light"), maxMessages: 10, nameColorMode: "user" }],
+  ["texting look, a pastel palette fitted to the grey bubble", { ...chatPresetConfig("texting"), maxMessages: 10, nameColorMode: "palette", namePalette: "pastel" }],
+  ["killfeed after the mint colours, one nick colour fitted", { ...applyChatColorTheme(chatPresetConfig("killfeed"), "mint"), maxMessages: 10, nameColorMode: "single" }],
+  ["dark panel, viewers' colours fitted after the readable lift", { ...DEFAULT_CAMERA_CHAT_CONFIG, maxMessages: 10, panelOpacity: 90, panelColor: "#1e293b" }],
 ];
 
 for (const [label, config] of PARITY_CONFIGS) {
@@ -601,7 +606,8 @@ test("the preview applies the rules: hidden, truncated, highlighted, emote-only,
   assert.deepEqual(shape.map((row) => row.name), ["NightOwl:", "PixelMaja:", "Evil:", "AdaQ:", "Bartek_TV:"]);
   assert.equal(shape[0]!.text, "Hej  see [link]", "the emote is an image between the two text parts");
   assert.deepEqual(shape[0]!.emotes, [`Kappa@${EMOTE_URL}`]);
-  assert.equal(shape[0]!.color, "rgb(118, 118, 255)", "dark Twitch blue is lifted");
+  // Lifted for the dark panel, then fitted to what shows through it (72%: from a black to a white game).
+  assert.equal(shape[0]!.color, "rgb(145, 145, 255)", "dark Twitch blue is lifted");
   assert.deepEqual(shape[1]!.flags, ["emote-only"]);
   assert.equal(shape[2]!.text, "BadEmote <img src=x onerror=al…");
   assert.deepEqual(shape[3]!.flags, ["highlight", "action"]);

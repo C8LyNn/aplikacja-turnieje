@@ -6,7 +6,7 @@
  * Names and messages in events are viewer data: they are always inserted as text. Templates come from the site's
  * own translations and are split on placeholders, never parsed as HTML.
  */
-import type { CameraChatConfig } from "./camera-chat-settings";
+import { type CameraChatConfig, blendHexColors, fitChatNickColor } from "./camera-chat-settings";
 
 export type ChatEventKind = "follow" | "sub" | "gift" | "cheer" | "raid" | "tip";
 export type CameraChatEventStyle = "banner" | "glow" | "compact";
@@ -410,6 +410,17 @@ export function chatConfettiPieces(): ChatConfettiPiece[] {
 
 // --- CSS ------------------------------------------------------------------------------------------------------------
 
+/**
+ * Event names on a card (calm skins, "Bez tła" with dark text): each kind's colour, fitted so it reads on that card and
+ * on the banner style's tint of that colour over it (--chat-event-soft, 34%).
+ */
+export function chatEventNamesOnCard(row: string, card: string): string[] {
+  return CHAT_EVENT_KINDS.map((kind) => {
+    const color = CHAT_EVENT_COLORS[kind];
+    return `${row}.chat-event-${kind} .chat-event-name { color: ${fitChatNickColor(color, [card, blendHexColors(color, 0.34, card)])} !important; }`;
+  });
+}
+
 function rgba(hex: string, alpha: number): string {
   const value = Number.parseInt(hex.slice(1), 16);
   return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
@@ -425,7 +436,9 @@ export function getChatEventCss(
 ): string {
   const rules: string[] = [];
   if (config.showReplies) {
-    rules.push(`.chat-reply { display: block; overflow: hidden; margin-bottom: 1px; font-size: .78em; line-height: 1.35; opacity: .72; white-space: nowrap; text-overflow: ellipsis; }`);
+    // In the text colour: without one the line took the page's colour, near-white in the preview and black in the widget.
+    // Full strength, like that near-white, so the default look stays as it was.
+    rules.push(`.chat-reply { display: block; overflow: hidden; margin-bottom: 1px; color: ${config.textColor}; font-size: .78em; line-height: 1.35; opacity: .72; white-space: nowrap; text-overflow: ellipsis; }`);
     rules.push(`.chat-reply-name { font-weight: 800; }`);
   }
   if (!config.streamEvents) return rules.join("\n");

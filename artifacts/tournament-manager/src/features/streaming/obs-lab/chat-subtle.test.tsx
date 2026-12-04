@@ -153,14 +153,16 @@ test("skins paint the look's own colours, so a colour change and the check's fix
 
 test("skin marks give way to the streamer's nick options and keep the rows the same height everywhere", () => {
   const css = (id: (typeof SUBTLE)[number], change: Partial<CameraChatConfig> = {}) => getChatSkinCss({ ...chatPresetConfig(id), ...change }, ".p", ".r");
-  // A one-colour nick that would vanish on the painted card or paper takes the text colour.
+  // Without "Dopasuj do tła" a one-colour nick that would vanish on the painted card or paper takes the text colour
+  // (with it the renderers fit the colour itself, see chat-drawn.test.tsx).
   for (const id of ["subtitles", "killfeed", "texting", "ticket", "sketch", "airmail"] as const) {
-    const look = chatPresetConfig(id);
+    const look = { ...chatPresetConfig(id), nameFit: false };
     const fallback = `.chat-name { color: ${look.textColor} !important; -webkit-text-fill-color: ${look.textColor} !important; }`;
-    assert.ok(!css(id).includes(fallback), `${id}: its own nick colour reads`);
+    assert.ok(!css(id, { nameFit: false }).includes(fallback), `${id}: its own nick colour reads`);
     const behind = id === "airmail" ? look.panelColor : look.bubbleColor;
-    assert.ok(css(id, { nameColor: behind, nameColorMode: "single" }).includes(fallback), `${id}: a nick in the card colour takes the text colour`);
-    assert.ok(!css(id, { nameColor: behind, nameColorMode: "user" }).includes(fallback), `${id}: viewers' own colours stay`);
+    assert.ok(css(id, { nameFit: false, nameColor: behind, nameColorMode: "single" }).includes(fallback), `${id}: a nick in the card colour takes the text colour`);
+    assert.ok(!css(id, { nameFit: false, nameColor: behind, nameColorMode: "user" }).includes(fallback), `${id}: viewers' own colours stay`);
+    assert.ok(!css(id, { nameColor: behind, nameColorMode: "single" }).includes(fallback), `${id}: a fitted nick keeps its hue`);
   }
   // Teletext keeps a gradient panel under its colour strip.
   const teletext: CameraChatConfig = { ...chatPresetConfig("teletext"), panelGradient: true, panelColor2: "#1d4ed8" };

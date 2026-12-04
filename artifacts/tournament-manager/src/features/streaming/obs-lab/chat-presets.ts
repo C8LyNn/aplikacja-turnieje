@@ -409,6 +409,8 @@ function basePresetConfig(id: ChatPresetId): CameraChatConfig {
         bubbleColor: "#1e293b",
         bubbleOpacity: 88,
         bubbleRadius: 18,
+        // The skin draws see-through bubbles, so the text carries its own shadow (the scene adds one only with it).
+        textShadow: "soft",
         showAvatars: true,
         readableNames: true,
         fadeOldMessages: false,

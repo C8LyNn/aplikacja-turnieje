@@ -12,7 +12,7 @@ import {
   CHAT_EFFECTS_LEVELS,
   rgbaCss,
 } from "./camera-chat-settings";
-import { chatDisplayConfig } from "./chat-display";
+import { chatDisplayConfig, chatFrameAnimated } from "./chat-display";
 import {
   type ChatPresetCategory,
   type ChatPresetId,
@@ -40,8 +40,10 @@ import {
 
 type ConfigUpdate = (update: (current: CameraChatConfig) => CameraChatConfig) => void;
 
-/** Extras that move; the effects setting stills them. */
+/** Extras that move; the effects setting stills them (a frame only when it is an animated one). */
 const QUICK_MOVING_EXTRAS: readonly QuickExtraId[] = ["snow", "hearts", "sparkles", "frame", "burst", "confetti"];
+const quickExtraMoves = (extra: QuickExtraId, config: CameraChatConfig) =>
+  extra === "frame" ? chatFrameAnimated(config.frameStyle) : quickExtraOn(extra, config);
 /** Extras that "Bez tła" hides: the frame and the particles drawn on the panel. */
 const QUICK_BACKDROP_EXTRAS: readonly QuickExtraId[] = ["snow", "hearts", "sparkles", "frame"];
 
@@ -512,7 +514,7 @@ export function ChatQuickSetup({ config, update, width, height, copied, onCopyUr
               );
             })}
           </div>
-          {config.effects !== "full" && QUICK_MOVING_EXTRAS.some((extra) => quickExtraOn(extra, config)) && (
+          {config.effects !== "full" && QUICK_MOVING_EXTRAS.some((extra) => quickExtraMoves(extra, config)) && (
             <ChatDisplayNote kind="effects" text={t("obsLab.dodatki_wyciszone")} testId="quick-display" update={update} />
           )}
           {config.backdrop === "none" && QUICK_BACKDROP_EXTRAS.some((extra) => quickExtraOn(extra, config)) && (

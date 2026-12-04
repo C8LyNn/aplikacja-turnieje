@@ -143,7 +143,7 @@ export function randomChatLook(
   const look = applyChatPresetKeepingPlacement(current, pick(pool.length ? pool : CHAT_PRESET_IDS));
   if (random() < 0.5) return look;
   const themed = applyChatColorTheme(look, pick(CHAT_COLOR_THEME_IDS));
-  return checkChatSetup(themed, "", chatDisplayConfig).some((issue) => issue.id === "contrast") ? look : themed;
+  return checkChatSetup(themed, "", chatDisplayConfig).some((issue) => issue.id === "contrast" || issue.id === "nickContrast") ? look : themed;
 }
 
 // --- One-click extras ---------------------------------------------------------------------------------------------

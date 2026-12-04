@@ -2,9 +2,22 @@
  * The settings check of the chat configurator: common problems (unreadable text, a header that cannot show, events
  * with nothing picked...) each with a one-click fix. Pure functions, shared by the configurator and the tests.
  */
-import { type CameraChatConfig, COMMON_CHAT_BOTS, chatFontPx, hexToRgb } from "./camera-chat-settings";
-import { chatBubbleFilled } from "./chat-decor";
+import {
+  type CameraChatConfig,
+  CHAT_NAME_PALETTES,
+  CHAT_NICK_MIN_CONTRAST,
+  COMMON_CHAT_BOTS,
+  chatFontPx,
+  blendHexColors,
+  contrastRatio,
+  hexToRgb,
+  resolveChatNameColor,
+} from "./camera-chat-settings";
+import { CHAT_BOX_TAG_PLATE, chatBoxTagPlateDrawn, chatBubbleFilled } from "./chat-decor";
 import { CHAT_EVENT_KINDS } from "./chat-events";
+import { type ChatWashStop, chatSkinRepaintsNick, chatSkinSurface } from "./chat-skins";
+
+export { contrastRatio } from "./camera-chat-settings";
 
 export type ChatSetupIssueId =
   | "contrast"
@@ -18,7 +31,8 @@ export type ChatSetupIssueId =
   | "soundSilent"
   | "goalDone"
   | "bigEmotes"
-  | "bots";
+  | "bots"
+  | "nickContrast";
 
 export type ChatSetupIssue = {
   id: ChatSetupIssueId;
@@ -32,26 +46,165 @@ export type ChatSetupIssue = {
 /** Below this contrast between text and background the chat is hard to read on stream (WCAG AA). */
 export const CHAT_MIN_CONTRAST = 4.5;
 
-function luminance(hex: string): number {
-  const [r, g, b] = hexToRgb(hex).map((channel) => {
-    const share = channel / 255;
-    return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+/**
+ * How a card or panel of some opacity reads, given what lies under it (null: the game). The text check counts anything
+ * from 50% as solid (asSolid); nick fitting sees the game through any layer below CHAT_NICK_SOLID_OPACITY (seeThrough).
+ */
+type Layer = (colors: readonly string[], opacity: number, under: readonly string[] | null) => string[];
+const asSolid: Layer = (colors) => [...colors];
+
+/** Only a fully opaque card or panel hides the game for nick fitting: even 10% of a dark game shows through a light card. */
+export const CHAT_NICK_SOLID_OPACITY = 100;
+/** The game under a see-through layer, from its darkest to its brightest. */
+const GAME = ["#000000", "#ffffff"] as const;
+
+const blendHex = blendHexColors;
+
+/** A gradient wash as one colour and opacity: its stops averaged (by how much each one covers). */
+function meanWash(stops: readonly ChatWashStop[]): ChatWashStop | null {
+  const cover = stops.reduce((sum, [, alpha]) => sum + alpha, 0);
+  if (!cover) return null;
+  const rgb = [0, 1, 2].map((i) => Math.round(stops.reduce((sum, [color, alpha]) => sum + hexToRgb(color)[i]! * alpha, 0) / cover));
+  return [`#${rgb.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`, cover / stops.length];
 }
 
-export function contrastRatio(a: string, b: string): number {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (light + 0.05) / (dark + 0.05);
-}
+const seeThrough: Layer = (colors, opacity, under) => opacity >= CHAT_NICK_SOLID_OPACITY
+  ? [...colors]
+  : [...new Set(colors.flatMap((color) => (under ?? GAME).map((back) => blendHex(color, opacity / 100, back))))];
 
-/** The colours behind the text, or null when the chat is see-through (the game shows through). */
-export function chatTextBackdrop(config: CameraChatConfig): string[] | null {
-  // Comic bubbles and sticky notes are always a solid card in the bubble colour.
+/** The bubble the settings describe as a card behind the text, or null (none, too see-through, or frosted glass). */
+function settingsCard(config: CameraChatConfig, under: readonly string[] | null = null, layer: Layer = asSolid): string[] | null {
+  // Comic bubbles and sticky notes are always a solid card in the bubble colour; frosted glass is a white haze.
   if (config.bubbleShape === "comic" || config.bubbleShape === "sticky") return [config.bubbleColor];
-  if (chatBubbleFilled(config) && config.bubbleOpacity >= 50) return [config.bubbleColor];
-  if (config.panelOpacity >= 50) return config.panelGradient ? [config.panelColor, config.panelColor2] : [config.panelColor];
-  return null;
+  if (config.bubbleShape === "glass") return null;
+  return chatBubbleFilled(config) && config.bubbleOpacity >= 50 ? layer([config.bubbleColor], config.bubbleOpacity, under) : null;
+}
+
+function drawnPanel(config: CameraChatConfig, layer: Layer = asSolid): string[] | null {
+  const surface = chatSkinSurface(config);
+  if (config.backdrop === "none" || surface.panel === "clear") return null;
+  if (surface.panel) return [...surface.panel];
+  if (config.panelOpacity < 50) return null;
+  return layer(config.panelGradient ? [config.panelColor, config.panelColor2] : [config.panelColor], config.panelOpacity, null);
+}
+
+/** `washes`: count a see-through skin wash over the panel (the nicks do; the text check judges the panel itself). */
+function drawnBehindText(config: CameraChatConfig, layer: Layer, washes: boolean): string[] | null {
+  const surface = chatSkinSurface(config);
+  const panel = drawnPanel(config, layer);
+  const card = settingsCard(config, panel, layer);
+  if (surface.card === "bubble") return config.bubbleOpacity >= 50 ? layer([config.bubbleColor], config.bubbleOpacity, panel) : panel;
+  if (surface.card === "clear") {
+    // The wash tints the panel under the rows (over the game it is see-through: nothing solid). A gradient wash counts
+    // as its average over the row, where the text runs.
+    const wash = washes && surface.wash ? meanWash(surface.wash) : null;
+    const rows = panel && wash ? [...new Set(panel.map((color) => blendHex(wash[0], wash[1], color)))] : panel;
+    // Classic washes the odd rows only: the even ones keep the bubble.
+    if (!surface.cardAndBubble || !card) return rows;
+    return rows ? [...card, ...rows] : null;
+  }
+  if (surface.card) {
+    if (!surface.cardAndBubble) return [...surface.card];
+    // Corkboard: every third note is the bubble; with no bubble those rows stand on the panel.
+    const rest = card ?? panel;
+    return rest ? [...surface.card, ...rest] : null;
+  }
+  return card ?? panel;
+}
+
+/**
+ * The colours behind the message text as drawn, or null when the game shows through. A theme skin may paint its own
+ * card or panel over what the settings say (chatSkinSurface), so the check, its fix and "Bez tła" judge what is seen.
+ * This is the look before "Bez tła" lays a card under dark text on a washed skin (chatForcedCard).
+ */
+export function chatTextBackdrop(config: CameraChatConfig): string[] | null {
+  return drawnBehindText(config, asSolid, false);
+}
+
+/** The colours the message text is drawn in: the setting, unless the skin paints the text its own colours. */
+export function chatDrawnTextColors(config: CameraChatConfig): string[] {
+  return [...(chatSkinSurface(config).text ?? [config.textColor])];
+}
+
+/** Light enough to read on black (the game under "Bez tła"): such text gets a shadow there, darker text a card. */
+export function chatTextIsLight(config: CameraChatConfig): boolean {
+  return Math.min(...chatDrawnTextColors(config).map((color) => contrastRatio(color, "#000000"))) >= CHAT_MIN_CONTRAST;
+}
+
+/**
+ * The card "Bez tła" lays under dark text on a skin that only washes its rows (chatDisplayConfig picks its colour and
+ * getChatDisplayCss draws it), for the drawn look; null otherwise.
+ */
+export function chatForcedCard(shown: CameraChatConfig): string[] | null {
+  return shown.backdrop === "none" && chatSkinSurface(shown).card === "clear" && !chatTextIsLight(shown) ? [shown.bubbleColor] : null;
+}
+
+/**
+ * What is drawn right behind the nick: the card or the panel, with the game showing through a see-through one (from
+ * black to white) and a box tag's dark plate on top; null on the game or on a label of its own (pill tag, a skin's label).
+ */
+export function chatNickSurface(config: CameraChatConfig): string[] | null {
+  return nickSurface(config, seeThrough);
+}
+
+function nickSurface(config: CameraChatConfig, layer: Layer): string[] | null {
+  const surface = chatSkinSurface(config);
+  if (config.nameTag === "pill" || surface.ownNick) return null;
+  const forced = chatForcedCard(config);
+  const solid = config.bubbleShape === "comic" || config.bubbleShape === "sticky";
+  const behind = drawnBehindText(config, layer, true) ?? (forced && layer(forced, solid ? 100 : config.bubbleOpacity, null));
+  if (!behind || !chatBoxTagPlateDrawn(config) || surface.bareNick) return behind;
+  return [...new Set(behind.map((color) => blendHex("#000000", CHAT_BOX_TAG_PLATE, color)))];
+}
+
+/**
+ * What the nick fits on a highlighted row (a highlighted word, channel points, a first message, a role) in every
+ * renderer: such a row swaps the bubble for a faint tint over the panel, so the nick stands on the panel or the game.
+ * Comic bubbles and sticky notes are drawn over that tint, a skin that paints its card keeps it, and "Bez tła" lays the
+ * tint over its card: there it is the same as on any row. Classic keeps its wash on the odd rows but loses the bubble.
+ */
+export function chatTintedNickBackdrop(config: CameraChatConfig): string[] | null {
+  if (!config.nameFit) return null;
+  const surface = chatSkinSurface(config);
+  const keepsCard = config.bubbleShape === "comic" || config.bubbleShape === "sticky"
+    || (surface.card !== undefined && !surface.cardAndBubble);
+  if (config.backdrop === "none" || keepsCard) return chatNickBackdrop(config);
+  return nickSurface({ ...config, messageBackground: false }, seeThrough);
+}
+
+/** What the nick colours fit (resolveChatNameColor) in every renderer: null unless "Dopasuj do tła" is on. */
+export function chatNickBackdrop(config: CameraChatConfig): string[] | null {
+  return config.nameFit ? chatNickSurface(config) : null;
+}
+
+/** Twitch's own default nick colours: what viewers' colours mostly are. */
+const SAMPLE_VIEWER_COLORS = [
+  "#ff0000", "#0000ff", "#008000", "#b22222", "#ff7f50", "#9acd32", "#ff4500", "#2e8b57",
+  "#daa520", "#d2691e", "#5f9ea0", "#1e90ff", "#ff69b4", "#8a2be2", "#00ff7f",
+];
+
+/** Nick colours as they are drawn without fitting: one colour, the palette, or sample viewer colours. */
+function sampleNickColors(config: CameraChatConfig): string[] {
+  if (config.nameColorMode === "single") return [config.nameColor];
+  if (config.nameColorMode === "palette") return [...CHAT_NAME_PALETTES[config.namePalette]];
+  return SAMPLE_VIEWER_COLORS.map((color) => resolveChatNameColor({ name: "", color }, config));
+}
+
+/**
+ * Behind text a skin paints in its own colours: the card when the text stands on the bubble, else the panel, in black
+ * or white, whichever reads better with those colours.
+ */
+function repaintBehindText(
+  current: CameraChatConfig,
+  texts: readonly string[],
+  drawn: (config: CameraChatConfig) => CameraChatConfig,
+): CameraChatConfig {
+  const color = Math.min(...texts.map((text) => contrastRatio(text, "#000000")))
+    >= Math.min(...texts.map((text) => contrastRatio(text, "#ffffff"))) ? "#000000" : "#ffffff";
+  const shown = drawn(current);
+  const surface = chatSkinSurface(shown);
+  const onBubble = surface.card === "bubble" ? shown.bubbleOpacity >= 50 : !surface.card && settingsCard(shown) !== null;
+  return onBubble ? { ...current, bubbleColor: color } : { ...current, panelColor: color, panelColor2: color };
 }
 
 /** White or near-black, whichever reads better on the backdrop. */
@@ -72,22 +225,27 @@ export function checkChatSetup(
 ): ChatSetupIssue[] {
   const issues: ChatSetupIssue[] = [];
   const config = drawn(saved);
-  const backdrop = chatTextBackdrop(config);
+  const behindText = (look: CameraChatConfig) => chatTextBackdrop(look) ?? chatForcedCard(look);
+  const backdrop = behindText(config);
   if (backdrop) {
-    const ratio = Math.min(...backdrop.map((color) => contrastRatio(config.textColor, color)));
+    const texts = chatDrawnTextColors(config);
+    const ratio = Math.min(...texts.flatMap((text) => backdrop.map((color) => contrastRatio(text, color))));
     if (ratio < CHAT_MIN_CONTRAST || config.textOpacity < 60) {
       issues.push({
         id: "contrast",
         level: "warn",
         values: { ratio: ratio.toFixed(1) },
         fix: (current) => {
+          // A skin that paints the text its own colours keeps them: what is behind the text changes instead.
+          const forced = chatSkinSurface(current).text;
+          if (forced) return repaintBehindText({ ...current, textOpacity: Math.max(current.textOpacity, 90) }, forced, drawn);
           // The better of white and near-black on what is drawn behind the text now; the other one when the better one
           // changes what is drawn and still fails (with no background, light text loses the card and gets a shadow).
-          const best = readableTextColor(chatTextBackdrop(drawn(current)) ?? backdrop);
+          const best = readableTextColor(behindText(drawn(current)) ?? backdrop);
           const candidates = best === "#ffffff" ? ["#ffffff", "#111827"] : ["#111827", "#ffffff"];
           const withText = (textColor: string) => ({ ...current, textColor, textOpacity: Math.max(current.textOpacity, 90) });
           const readable = candidates.find((textColor) => {
-            const behind = chatTextBackdrop(drawn(withText(textColor)));
+            const behind = behindText(drawn(withText(textColor)));
             return !behind || Math.min(...behind.map((color) => contrastRatio(textColor, color))) >= CHAT_MIN_CONTRAST;
           });
           return withText(readable ?? best);
@@ -96,6 +254,18 @@ export function checkChatSetup(
     }
   } else if (config.textShadow === "none") {
     issues.push({ id: "transparent", level: "warn", fix: (current) => ({ ...current, textShadow: "outline" }) });
+  }
+  // Nicks on a card or panel they barely stand out from (light viewer colours on a light card, a theme's nick colour on
+  // its own bubble): a quarter of them or more below the nick contrast. Not when the skin already paints them in the
+  // text colour, nor rainbow nicks (their colours are fixed, fitting would not change them). Like the text, judged on
+  // the card itself: the game showing through a see-through one is left to the fitting.
+  const nickBehind = nickSurface(config, asSolid);
+  if (!config.nameFit && nickBehind && config.nameStyle !== "rainbow" && !chatSkinRepaintsNick(config)) {
+    const colors = sampleNickColors(config);
+    const weak = colors.filter((color) => Math.min(...nickBehind.map((back) => contrastRatio(color, back))) < CHAT_NICK_MIN_CONTRAST);
+    if (weak.length * 4 >= colors.length) {
+      issues.push({ id: "nickContrast", level: "warn", fix: (current) => ({ ...current, nameFit: true }) });
+    }
   }
   const fontPx = chatFontPx(config);
   if (fontPx < 12) {

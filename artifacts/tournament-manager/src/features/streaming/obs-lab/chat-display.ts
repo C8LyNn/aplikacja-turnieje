@@ -6,10 +6,11 @@
  */
 import { type CameraChatConfig, CHAT_TEXT_SHADOWS, rgbaCss } from "./camera-chat-settings";
 import { FIRST_MESSAGE_COLOR } from "./chat-decor";
-import { POINTS_MESSAGE_COLOR } from "./chat-events";
+import { POINTS_MESSAGE_COLOR, chatEventNamesOnCard } from "./chat-events";
 import { CHAT_ROLE_COLORS } from "./chat-message-format";
 import type { ChatSceneId } from "./chat-scenes";
-import { CHAT_MIN_CONTRAST, chatTextBackdrop, contrastRatio } from "./chat-setup-check";
+import { CHAT_MIN_CONTRAST, chatDrawnTextColors, chatForcedCard, chatTextBackdrop, chatTextIsLight, contrastRatio } from "./chat-setup-check";
+import { chatSkinSurface } from "./chat-skins";
 
 /** Entries that only slide or fade in; the livelier ones become a fade when effects are toned down. */
 const GENTLE_ENTRIES: ReadonlySet<string> = new Set(["rise", "fade", "slide", "wipe"]);
@@ -21,6 +22,27 @@ export const CHAT_SHADOWED_TEXT_CONTRAST = 9;
 const NICK_EDGE = "filter: drop-shadow(0 1px 1px rgba(0,0,0,.95)) drop-shadow(0 0 2px rgba(0,0,0,.85)) !important;";
 /** Scenes that do not read well as a still picture are left out when they would stand still. */
 export const SCENES_HIDDEN_WHEN_PAUSED: ReadonlySet<ChatSceneId> = new Set<ChatSceneId>();
+
+/** Light enough to read on black: such text gets a shadow on the game, darker text a card. */
+const lightText = chatTextIsLight;
+
+/** The card for dark text with no background: the panel colour, else the bubble colour, else white, whichever reads. */
+function cardForDarkText(config: CameraChatConfig, texts: readonly string[] = chatDrawnTextColors(config)): string {
+  const reads = (color: string) => Math.min(...texts.map((text) => contrastRatio(text, color))) >= CHAT_MIN_CONTRAST;
+  return [config.panelColor, config.bubbleColor].find(reads) ?? "#ffffff";
+}
+
+/** Fitted nicks with nothing solid behind the light text: they stand on the game and get a dark edge (not on a pill tag
+ *  or a skin's own nick plate, which carry their own surface). */
+export function chatNickOnGame(shown: CameraChatConfig): boolean {
+  return shown.nameFit && shown.nameTag !== "pill" && !chatSkinSurface(shown).ownNick
+    && chatTextBackdrop(shown) === null && lightText(shown);
+}
+
+/** Frame styles that move (a solid or gradient frame stands still anyway). */
+export function chatFrameAnimated(frameStyle: CameraChatConfig["frameStyle"]): boolean {
+  return frameStyle !== "none" && frameStyle !== "solid" && frameStyle !== "gradient";
+}
 
 /** The look as it is drawn. Pure; applying it twice gives the same result. */
 export function chatDisplayConfig(config: CameraChatConfig): CameraChatConfig {
@@ -37,17 +59,19 @@ export function chatDisplayConfig(config: CameraChatConfig): CameraChatConfig {
     shown.panelAnimation = "none";
     shown.ambient = "none";
     shown.showBorders = false;
-    // Nothing solid behind the text any more: light text gets a strong shadow (an outline when it is only medium light,
-    // such as orange or grey), dark text a card in the panel colour (the theme's text was already readable on it).
+    // Nothing solid behind the text any more (a see-through skin wash or frosted glass counts as nothing): light text
+    // gets a strong shadow (an outline when it is only medium light, such as orange or grey), dark text a card in the
+    // panel colour (the theme's text was already readable on it), else in a colour it reads on.
     if (chatTextBackdrop(shown) === null) {
-      const light = contrastRatio(shown.textColor, "#000000");
-      if (light >= CHAT_MIN_CONTRAST) {
+      if (lightText(shown)) {
+        const light = Math.min(...chatDrawnTextColors(shown).map((color) => contrastRatio(color, "#000000")));
         if (shown.textShadow !== "outline") shown.textShadow = light >= CHAT_SHADOWED_TEXT_CONTRAST ? "strong" : "outline";
         shown.textOpacity = Math.max(shown.textOpacity, 90);
       } else {
+        const card = cardForDarkText(shown);
         shown.messageBackground = true;
-        if (shown.bubbleShape === "outline" || shown.bubbleShape === "underline") shown.bubbleShape = "rounded";
-        shown.bubbleColor = shown.panelColor;
+        if (shown.bubbleShape === "outline" || shown.bubbleShape === "underline" || shown.bubbleShape === "glass") shown.bubbleShape = "rounded";
+        shown.bubbleColor = card;
         shown.bubbleOpacity = 90;
       }
     }
@@ -99,30 +123,53 @@ export function getChatDisplayCss(config: CameraChatConfig, panel: string, list:
       `${panel} { background: transparent !important; box-shadow: none !important; border-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; -webkit-mask: none !important; mask: none !important; }`,
       ".chat-emblem, .chat-divider { display: none !important; }",
     );
-    if (chatTextBackdrop(shown) === null) {
+    // Light text with nothing solid behind it stands on the game with a shadow; anything else stands on a card (dark
+    // text always got one above).
+    if (chatTextBackdrop(shown) === null && lightText(shown)) {
       // The dark shadow must win over a skin's own glow on the text (chalkboard, amber terminal, horror). The pinned
       // note, the goal, the hype meter and event rows are text on the game too.
       if (shown.textShadow !== "none") {
         rules.push(`.chat-text, .chat-pinned, .chat-goal-top, .chat-hype, .chat-event-body { text-shadow: ${CHAT_TEXT_SHADOWS[shown.textShadow]} !important; }`);
       }
-      // Plain nicks take the text shadow; styled ones paint their own letters, so they get a dark edge over the game.
-      if (shown.nameStyle !== "plain") rules.push(`.chat-name { ${NICK_EDGE} }`);
+      // A dark edge under every nick: styled nicks paint their own letters and some skins give plain ones a glow in
+      // their own colour (neon, Halloween, amber terminal), which would replace the text shadow.
+      rules.push(`.chat-name { ${NICK_EDGE} }`);
     } else {
       // The text stands on a card. A row's own colour (role, first message, channel points, a highlighted word) is a
       // light tint that replaces the card, so without a panel it would sit right on the game: it is laid over the card
       // instead, in the same order of precedence as the renderers use. Event rows and the header boxes get the card too.
+      const surface = chatSkinSurface(shown);
       const solid = shown.bubbleShape === "comic" || shown.bubbleShape === "sticky";
-      const card = rgbaCss(shown.bubbleColor, solid ? 100 : shown.bubbleOpacity);
+      const skinCard = typeof surface.card === "object" && !surface.cardAndBubble ? surface.card[0] : null;
+      const card = skinCard ?? rgbaCss(shown.bubbleColor, solid ? 100 : shown.bubbleOpacity);
       const over = (tint: string) => `background: linear-gradient(${tint}, ${tint}), ${card} !important; --chat-bubble: ${card} !important;`;
+      // :nth-child(n) lifts these rules over a skin's row patterns (classic washes the odd rows), which come earlier.
+      const rows = `${row}:nth-child(n)`;
+      // A skin that washes the card out (bubbles, sunset...) would leave the dark text on the game: the card wins.
+      if (chatForcedCard(shown)) rules.push(`${rows}:not(.chat-event) { background: ${card} !important; }`);
       rules.push(
-        ...Object.entries(CHAT_ROLE_COLORS).map(([role, color]) => `${row}[data-role="${role}"] { ${over(rgbaCss(color, 14))} }`),
-        `${row}[data-first="1"] { ${over(rgbaCss(FIRST_MESSAGE_COLOR, 14))} }`,
-        `${row}[data-points="1"] { ${over(rgbaCss(POINTS_MESSAGE_COLOR, 14))} }`,
-        `${row}[data-highlight="1"] { ${over(rgbaCss(shown.highlightColor, 18))} }`,
+        ...Object.entries(CHAT_ROLE_COLORS).map(([role, color]) => `${rows}[data-role="${role}"] { ${over(rgbaCss(color, 14))} }`),
+        `${rows}[data-first="1"] { ${over(rgbaCss(FIRST_MESSAGE_COLOR, 14))} }`,
+        `${rows}[data-points="1"] { ${over(rgbaCss(POINTS_MESSAGE_COLOR, 14))} }`,
+        `${rows}[data-highlight="1"] { ${over(rgbaCss(shown.highlightColor, 18))} }`,
         `${row}.chat-event { background-color: ${card} !important; }`,
+        ...chatEventNamesOnCard(row, skinCard ?? shown.bubbleColor),
         `.chat-pinned, .chat-goal, .chat-hype { background: ${card} !important; border-radius: 8px; }`,
       );
     }
+    // The minimal header title is drawn in its own colour, so it gets a shadow or a card by that colour (the calm skins
+    // that lay it on their card already fit its colour there).
+    if (shown.headerStyle === "minimal" && !chatSkinSurface(shown).boxesOnCard) {
+      const light = contrastRatio(shown.headerColor, "#000000");
+      rules.push(light >= CHAT_MIN_CONTRAST
+        ? `.chat-header-minimal { text-shadow: ${CHAT_TEXT_SHADOWS[light >= CHAT_SHADOWED_TEXT_CONTRAST ? "strong" : "outline"]} !important; }`
+        : `.chat-header-minimal { background: ${rgbaCss(cardForDarkText(shown, [shown.headerColor]), 90)} !important; border-radius: 8px; padding: 3px 8px 4px; }`);
+    }
+  } else if (chatNickOnGame(shown)) {
+    // With a background that leaves light text on the game (see-through skins such as bubbles, a faint panel), "Dopasuj
+    // kolory nicków do tła" gives the nicks the same dark edge: no colour reads on every game, an edge does. Old addresses
+    // carry no namefit, so they look as before.
+    rules.push(`.chat-name { ${NICK_EDGE} }`);
   }
   return rules.join("\n");
 }

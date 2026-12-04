@@ -5,12 +5,15 @@
  * (event rows keep their own look), `.chat-name`, `.chat-text` and `.chat-mark`, so the preview, the OBS page and the
  * exported StreamElements widget draw the same skin. !important wins over the rows' inline colours.
  */
-import { type CameraChatConfig, chatFontPx, chatLineHeightPx, chatPanelBackground } from "./camera-chat-settings";
+import { type CameraChatConfig, chatFontPx, chatLineHeightPx, chatPanelBackground, fitChatNickColor } from "./camera-chat-settings";
+import { chatEventNamesOnCard } from "./chat-events";
 
 type SkinContext = {
   panel: string;
   /** A message row (not an event row). */
   card: string;
+  /** Any row, event rows included. */
+  row: string;
   config: CameraChatConfig;
 };
 
@@ -38,15 +41,49 @@ const contrast = (a: string, b: string) => {
   return (light + 0.05) / (dark + 0.05);
 };
 
-/** A one-colour nick that would vanish on the card or paper the skin paints (after a colour theme) takes the text colour. */
-const nickOn = (config: CameraChatConfig, behind: string) =>
-  config.nameColorMode === "single" && contrast(config.nameColor, behind) < 3
+/** Skins that paint the card or paper the nick stands on in a settings colour (the bubble, or the panel in airmail). */
+const NICK_ON_SKINS: Readonly<Record<string, "bubbleColor" | "panelColor">> = {
+  subtitles: "bubbleColor", killfeed: "bubbleColor", texting: "bubbleColor", ticket: "bubbleColor", sketch: "bubbleColor",
+  airmail: "panelColor",
+};
+
+/**
+ * A one-colour nick that would vanish on the card or paper the skin paints (after a colour theme) takes the text colour.
+ * With "Dopasuj do tła" the renderers already fit the nick colour to the card, keeping its hue. The settings check
+ * reads this too: such a nick is drawn in the text colour, so it does not count as a weak nick.
+ */
+export function chatSkinRepaintsNick(config: CameraChatConfig): boolean {
+  const behind = NICK_ON_SKINS[config.skin];
+  if (!behind || config.nameColorMode !== "single" || contrast(config.nameColor, config[behind]) >= 3) return false;
+  // "Dopasuj do tła" takes over only where it reaches the card or paper (from 50%, like the nick surface).
+  const fitted = config.nameFit && (behind === "bubbleColor"
+    ? config.bubbleOpacity >= 50
+    : config.backdrop !== "none" && config.panelOpacity >= 50);
+  return !fitted;
+}
+const nickOn = (config: CameraChatConfig) =>
+  chatSkinRepaintsNick(config)
     ? [`.chat-name { color: ${config.textColor} !important; -webkit-text-fill-color: ${config.textColor} !important; }`]
     : [];
 
 /** Nick tags that draw their own marks before or after the nick; a skin's glyph there would replace one of them. */
 const tagUses = (config: CameraChatConfig, side: "before" | "after") =>
   config.nameTag === "bracket" || (side === "before" && config.nameTag === "prompt");
+
+/**
+ * Looks with no panel and dark text: event rows and the header boxes (pinned note, goal, hype meter, a minimal title)
+ * stand on the card too, or their dark text would sit right on the game. The title and the event names keep their own
+ * colours, fitted to the card so they read on it.
+ */
+const boxesOnCard = (row: string, config: CameraChatConfig) => {
+  const color = fill(config.bubbleColor, config.bubbleOpacity);
+  return [
+    `${row}.chat-event { background-color: ${color} !important; }`,
+    ...chatEventNamesOnCard(row, config.bubbleColor),
+    `.chat-pinned, .chat-goal, .chat-hype { background: ${color} !important; border-radius: 8px; }`,
+    `.chat-header-minimal { background: ${color} !important; border-radius: 8px; padding: 3px 8px 4px; color: ${fitChatNickColor(config.headerColor, [config.bubbleColor])} !important; }`,
+  ];
+};
 
 /** Ticket notches: a half circle cut out of each side of the card. */
 const ticketNotches =
@@ -390,7 +427,7 @@ const SKINS = {
   subtitles: ({ card, config }) => [
     `${card} { align-self: center !important; max-width: 100%; justify-content: center !important; text-align: center !important; background: ${fill(config.bubbleColor, config.bubbleOpacity)} !important; border-radius: 2px !important; padding: 2px 10px !important; }`,
     `.chat-name { font-size: .8em; letter-spacing: .05em; }`,
-    ...nickOn(config, config.bubbleColor),
+    ...nickOn(config),
   ],
   linework: ({ card }) => [
     `${card} { background: rgba(0,0,0,.22) !important; }`,
@@ -400,29 +437,34 @@ const SKINS = {
     `${card} { align-self: flex-end !important; max-width: 100%; background: ${fill(config.bubbleColor, config.bubbleOpacity)} !important; border-radius: 2px !important; padding-top: 3px !important; padding-bottom: 3px !important; }`,
     ...(tagUses(config, "after") ? [] : [`.chat-name::after { content: "\\25B8"; margin-left: .45em; opacity: .75; }`]),
     `.chat-emblem, .chat-divider { display: none !important; }`,
-    ...nickOn(config, config.bubbleColor),
+    ...nickOn(config),
   ],
-  lowerthird: ({ card, config }) => [
+  lowerthird: ({ card, row, config }) => [
     `${card} { background: ${fill(config.bubbleColor, config.bubbleOpacity)} !important; border-left: 6px solid #b91c1c !important; border-radius: 0 !important; }`,
+    ...boxesOnCard(row, config),
     `.chat-name { background: #b91c1c !important; color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; border-radius: 0 !important; padding: 0 .55em !important; letter-spacing: .04em; }`,
     `.chat-text { font-weight: 600; }`,
   ],
-  texting: ({ card, config }) => [
+  texting: ({ card, row, config }) => [
     `${card} { background: ${fill(config.bubbleColor, config.bubbleOpacity)} !important; filter: drop-shadow(0 1px 1px rgba(0,0,0,.18)); }`,
+    ...boxesOnCard(row, config),
     `${card}::before { border-color: ${fill(config.bubbleColor, config.bubbleOpacity)} transparent transparent transparent !important; }`,
     `.chat-name { font-size: .76em; font-weight: 600 !important; }`,
-    ...nickOn(config, config.bubbleColor),
+    ...nickOn(config),
   ],
-  ticket: ({ card, config }) => [
+  ticket: ({ card, row, config }) => [
     `${card} { background: ${fill(config.bubbleColor, config.bubbleOpacity)} !important; padding-left: 16px !important; padding-right: 16px !important; -webkit-mask: ${ticketNotches}; mask: ${ticketNotches}; }`,
-    `.chat-name { border-width: 0 1.5px 0 0 !important; border-style: dashed !important; border-radius: 0 !important; background: transparent !important; padding-right: .6em !important; margin-right: .4em !important; }`,
+    // Only the tag's fill goes: a gradient, rainbow or shimmer nick paints its letters with a background image.
+    `.chat-name { border-width: 0 1.5px 0 0 !important; border-style: dashed !important; border-radius: 0 !important; background-color: transparent !important; padding-right: .6em !important; margin-right: .4em !important; }`,
+    ...boxesOnCard(row, config),
     `.chat-emblem, .chat-divider { display: none !important; }`,
-    ...nickOn(config, config.bubbleColor),
+    ...nickOn(config),
   ],
-  sketch: ({ card, config }) => [
+  sketch: ({ card, row, config }) => [
     `${card} { background: ${fill(config.bubbleColor, config.bubbleOpacity)} !important; border: 2px solid #334155 !important; border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px !important; }`,
-    `.chat-name { background: transparent !important; border-radius: 12px 3px 10px 4px / 4px 10px 3px 12px !important; }`,
-    ...nickOn(config, config.bubbleColor),
+    `.chat-name { background-color: transparent !important; border-radius: 12px 3px 10px 4px / 4px 10px 3px 12px !important; }`,
+    ...boxesOnCard(row, config),
+    ...nickOn(config),
   ],
   quotes: ({ panel, config }) => [
     `${panel} { background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,0) 85%) !important; }`,
@@ -447,7 +489,9 @@ const SKINS = {
   editor: ({ panel, card, config }) => [
     `${panel} { counter-reset: chat-line; }`,
     `${card} { counter-increment: chat-line; border-radius: 0 !important; }`,
-    `${card}::before { content: counter(chat-line); flex: none; min-width: 1.6em; text-align: right; color: #858585; font-size: ${chatFontPx(config)}px; line-height: ${chatLineHeightPx(config)}px; }`,
+    // The bubble shapes draw in ::before too (tail, skewed card, tape): the counter takes the place back as plain text.
+    `${card}::before { content: counter(chat-line); flex: none; min-width: 1.6em; text-align: right; color: #858585; font-size: ${chatFontPx(config)}px; line-height: ${chatLineHeightPx(config)}px; position: static !important; inset: auto !important; width: auto !important; height: auto !important; margin: 0 !important; transform: none !important; border: 0 !important; background: none !important; box-shadow: none !important; z-index: auto !important; }`,
+    ...(config.bubbleShape === "skew" ? [`${card} { background: var(--chat-bubble, transparent) !important; }`] : []),
     ...(tagUses(config, "after") ? [] : [`.chat-name::after { content: " ="; color: #d4d4d4; }`]),
     `.chat-text::before, .chat-text::after { content: "\\""; color: #ce9178; }`,
   ],
@@ -483,7 +527,7 @@ const SKINS = {
   airmail: ({ panel, config }) => [
     `${panel} { border: 7px solid transparent !important; background: linear-gradient(${fill(config.panelColor, config.panelOpacity)}, ${fill(config.panelColor, config.panelOpacity)}) padding-box, repeating-linear-gradient(-45deg, #dc2626 0 10px, ${config.panelColor} 10px 16px, #1d4ed8 16px 26px, ${config.panelColor} 26px 32px) border-box !important; }`,
     `.chat-name { font-style: italic; }`,
-    ...nickOn(config, config.panelColor),
+    ...nickOn(config),
   ],
   desktop: ({ panel, card, config }) => [
     `${panel} { border: 2px solid !important; border-color: #ffffff #404040 #404040 #ffffff !important; border-radius: 0 !important; }`,
@@ -492,6 +536,98 @@ const SKINS = {
   ],
 } satisfies Record<string, Skin>;
 
+/**
+ * What a skin paints instead of what the settings describe, so the settings check, "Bez tła" and the nick colours judge
+ * the look as it is drawn. `card`: the card behind the message text in fixed colours, "clear" for a see-through wash the
+ * game shows through, "bubble" when the skin paints the bubble colour whatever the bubble switches say. `panel`: the
+ * panel it paints. `text`: the colours it paints the message text in. `ownNick`: the nick sits on a label of its own or
+ * is painted in the skin's own colours (nothing to fit). A skin that paints a card or a panel with !important must be
+ * listed here (a test keeps this in step with the CSS).
+ */
+export type ChatSkinSurface = {
+  card?: readonly string[] | "clear" | "bubble";
+  /** Some rows keep the bubble (corkboard: every third note; classic: the even rows, the odd ones are only washed). */
+  cardAndBubble?: boolean;
+  panel?: readonly string[] | "clear";
+  text?: readonly string[];
+  ownNick?: boolean;
+  /** The skin clears or replaces a nick tag's fill (a box tag's dark plate), so the nick stands right on the card. */
+  bareNick?: boolean;
+  /**
+   * A "clear" card's wash over the panel: each colour of its gradient with its opacity (0 for transparent stops). The
+   * game shows through it, but over a panel it tints what the text stands on (space: navy at 55%).
+   */
+  wash?: readonly ChatWashStop[];
+  /** The skin lays the event rows and the header boxes (the minimal title too) on its card itself. */
+  boxesOnCard?: boolean;
+};
+
+/** One colour of a skin's see-through wash and how strongly it covers what is under it (0 to 1). */
+export type ChatWashStop = readonly [color: string, alpha: number];
+
+const SKIN_SURFACES: { readonly [id in keyof typeof SKINS]?: ChatSkinSurface } = {
+  classic: { card: "clear", cardAndBubble: true, wash: [["#ffffff", 0.04]] },
+  light: { card: ["#ffffff"], panel: ["#eef2f7"] },
+  // Its highlighter stroke replaces a box tag's plate under the nick.
+  paper: { bareNick: true },
+  clear: { panel: "clear" },
+  blueprint: { card: "clear", wash: [["#ffffff", 0.03]] },
+  corkboard: { card: ["#bbf7d0", "#fbcfe8"], cardAndBubble: true },
+  rainbow: { card: ["#11111c"] },
+  cyberpunk: { card: ["#fcee0a"], ownNick: true },
+  synthwave: { card: "clear", wash: [["#f472b6", 0.2], ["#22d3ee", 0.06]] },
+  fps: { card: "clear", wash: [["#ef4444", 0.28], ["#000000", 0]] },
+  matrix: { text: ["#86efac", "#dcfce7"] },
+  steampunk: { card: "clear", wash: [["#b87333", 0.2], ["#000000", 0.28]] },
+  dragon: { card: "clear", wash: [["#ef4444", 0.28], ["#f97316", 0.08]] },
+  samurai: { card: "clear", wash: [["#dc2626", 0.14], ["#000000", 0]] },
+  western: { card: "clear", wash: [["#e9c46a", 0.13]] },
+  bubbles: { card: "clear", wash: [["#ffffff", 0.28], ["#7dd3fc", 0.12]] },
+  candy: { card: ["#2e1065"] },
+  coffee: { card: ["#fffaf2", "#f6e7d3"] },
+  cottoncandy: { card: ["#fce7f3", "#e0f2fe"] },
+  lilac: { card: "clear", wash: [["#d8b4fe", 0.15]] },
+  unicorn: { card: ["#1f1238"] },
+  y2k: { card: "clear", wash: [["#ffffff", 0.36], ["#ffffff", 0.09], ["#ffffff", 0.03]] },
+  peach: { card: ["#ffe4cc"] },
+  aurora: { card: "clear", wash: [["#ffffff", 0.05]] },
+  hologram: { card: "clear", wash: [["#67e8f9", 0.17], ["#f0abfc", 0.16], ["#fde68a", 0.13]] },
+  lavalamp: { card: "clear", wash: [["#fb923c", 0.17]] },
+  // Paints every nick in its own white-to-grey metal.
+  chrome: { card: ["#52525b", "#27272a", "#18181b"], ownNick: true },
+  neonwaves: { card: ["#020617"] },
+  ocean: { card: "clear", text: ["#e0f2fe"], wash: [["#7dd3fc", 0.18], ["#0e7490", 0.28]] },
+  forest: { card: "clear", wash: [["#65a30d", 0.16], ["#000000", 0]] },
+  // A 55% wash: the game shows through it (no card; "Bez tła" keeps the shadow), but it darkens a panel under it.
+  space: { card: "clear", wash: [["#0f172a", 0.55]] },
+  sunset: { card: "clear", wash: [["#fb923c", 0.26], ["#ec4899", 0.12]] },
+  desert: { card: "clear", wash: [["#fcd34d", 0.1]] },
+  volcano: { card: "clear", wash: [["#ef4444", 0.32], ["#000000", 0.22]] },
+  jungle: { card: "clear", wash: [["#22c55e", 0.15]] },
+  winter: { card: "clear", wash: [["#e0f2fe", 0.15], ["#bae6fd", 0.05]] },
+  christmas: { card: ["#2a0a0a"] },
+  autumn: { card: "clear", wash: [["#ea580c", 0.22], ["#ca8a04", 0.08]] },
+  newyear: { card: "clear", wash: [["#fde68a", 0.13], ["#000000", 0]] },
+  // White at 88%: over a dark game it is light grey.
+  summer: { card: ["#ffffff", "#e0e0e0"] },
+  carnival: { card: "clear", wash: [["#fde047", 0.15], ["#ec4899", 0.15]] },
+  textonly: { panel: "clear" },
+  subtitles: { card: "bubble" },
+  linework: { card: "clear", wash: [["#000000", 0.22]] },
+  killfeed: { card: "bubble" },
+  lowerthird: { card: "bubble", ownNick: true, boxesOnCard: true },
+  texting: { card: "bubble", boxesOnCard: true },
+  ticket: { card: "bubble", bareNick: true, boxesOnCard: true },
+  sketch: { card: "bubble", bareNick: true, boxesOnCard: true },
+  quotes: { panel: "clear" },
+  desktop: { card: "bubble", ownNick: true },
+};
+
+/** What the look's skin paints over the card, the panel, the text or the nick (empty without a skin that does). */
+export function chatSkinSurface(config: Pick<CameraChatConfig, "skin">): ChatSkinSurface {
+  return config.skin === "none" ? {} : SKIN_SURFACES[config.skin] ?? {};
+}
+
 export type ChatSkinId = "none" | keyof typeof SKINS;
 
 export const CHAT_SKIN_IDS: readonly ChatSkinId[] = ["none", ...(Object.keys(SKINS) as (keyof typeof SKINS)[])];
@@ -499,7 +635,7 @@ export const CHAT_SKIN_IDS: readonly ChatSkinId[] = ["none", ...(Object.keys(SKI
 /** The skin's rules for a renderer (`panel` and `row` are its selectors); event rows keep their own look. */
 export function getChatSkinCss(config: CameraChatConfig, panel: string, row: string): string {
   if (config.skin === "none") return "";
-  const rules = SKINS[config.skin]({ panel, card: `${row}:not(.chat-event)`, config });
+  const rules = SKINS[config.skin]({ panel, card: `${row}:not(.chat-event)`, row, config });
   rules.push(`@media (prefers-reduced-motion: reduce) { ${panel}, .chat-mark, .chat-text::after { animation: none !important; } }`);
   return rules.join("\n");
 }

@@ -29,7 +29,7 @@ import { FIRST_MESSAGE_COLOR } from "./chat-decor";
 import { POINTS_MESSAGE_COLOR } from "./chat-events";
 import { CHAT_ROLE_COLORS } from "./chat-message-format";
 import { CHAT_PRESET_IDS, chatPresetConfig } from "./chat-presets";
-import { CHAT_GENTLE_MAX_ENTRY_MS, CHAT_SHADOWED_TEXT_CONTRAST, SCENES_HIDDEN_WHEN_PAUSED, chatDisplayConfig, getChatDisplayCss } from "./chat-display";
+import { CHAT_GENTLE_MAX_ENTRY_MS, CHAT_SHADOWED_TEXT_CONTRAST, SCENES_HIDDEN_WHEN_PAUSED, chatDisplayConfig, chatNickOnGame, getChatDisplayCss } from "./chat-display";
 import { CHAT_MIN_CONTRAST, chatTextBackdrop, checkChatSetup, contrastRatio, fixAllChatIssues } from "./chat-setup-check";
 import { CHAT_SCENARIO_IDS, applyChatPresetKeepingPlacement, chatScenarioConfig, randomChatLook } from "./chat-quick-setup";
 
@@ -72,7 +72,10 @@ test("full + theme draws a look as it is; any other setting tones it down once a
   for (const id of CHAT_PRESET_IDS) {
     const look = chatPresetConfig(id);
     assert.equal(chatDisplayConfig(look), look, `${id} is drawn as it is`);
-    assert.equal(getChatDisplayCss(look, ".p", ".l", ".r"), "", `${id} gets no extra CSS`);
+    // Only fitted nicks that stand on the game get their dark edge ("Dopasuj kolory nicków do tła", not a toning down).
+    const css = getChatDisplayCss(look, ".p", ".l", ".r");
+    if (chatNickOnGame(look)) assert.match(css, /^\.chat-name \{ filter: drop-shadow\([^}]*\}$/,`${id}: only the fitted nick edge`);
+    else assert.equal(css, "", `${id} gets no extra CSS`);
     for (const effects of CHAT_EFFECTS_LEVELS) {
       for (const backdrop of CHAT_BACKDROPS) {
         const shown = chatDisplayConfig({ ...look, effects, backdrop, ignoredUsers: "bot" });
@@ -149,14 +152,16 @@ test("no background: only the messages over the game, each still readable on its
     if (shown.bubbleColor !== look.bubbleColor || shown.messageBackground !== look.messageBackground) {
       carded += 1;
       assert.ok(darkText, `${id}: only dark text gets a card`);
-      assert.deepEqual([shown.messageBackground, shown.bubbleColor, shown.bubbleOpacity], [true, look.panelColor, 90], `${id}: a card in the panel colour`);
+      // The panel colour (the theme's text read on it), else the bubble colour, else white: the first the text reads on.
+      const card = [look.panelColor, look.bubbleColor].find((color) => contrastRatio(look.textColor, color) >= CHAT_MIN_CONTRAST) ?? "#ffffff";
+      assert.deepEqual([shown.messageBackground, shown.bubbleColor, shown.bubbleOpacity], [true, card, 90], `${id}: a card the text reads on`);
     } else if (chatTextBackdrop(shown) === null) {
       shadowed += 1;
       assert.ok(!darkText, `${id}: see-through text is light`);
       assert.ok(["strong", "outline"].includes(shown.textShadow), `${id}: see-through text has a strong shadow`);
       if (contrastRatio(shown.textColor, "#000000") < CHAT_SHADOWED_TEXT_CONTRAST) assert.equal(shown.textShadow, "outline", `${id}: medium-light text is outlined`);
       const nickEdge = /\.chat-name \{ filter: drop-shadow\(/.test(getChatDisplayCss({ ...look, backdrop: "none" }, ".p", ".l", ".r"));
-      assert.equal(nickEdge, shown.nameStyle !== "plain", `${id}: a styled nick gets a dark edge, a plain one takes the text shadow`);
+      assert.ok(nickEdge, `${id}: every nick gets a dark edge (a skin's own glow would replace the text shadow)`);
     }
   }
   assert.ok(carded >= 5 && shadowed >= 20, `cards ${carded}, shadows ${shadowed}`);
@@ -283,10 +288,10 @@ test("no background with dark text: coloured rows, event rows and the header box
   const css = gateFor(own);
   const over = (tint: string) => `background: linear-gradient(${tint}, ${tint}), ${card} !important;`;
   const rules = [
-    ...Object.entries(CHAT_ROLE_COLORS).map(([role, color]) => `ROW[data-role="${role}"] { ${over(rgbaCss(color, 14))}`),
-    `ROW[data-first="1"] { ${over(rgbaCss(FIRST_MESSAGE_COLOR, 14))}`,
-    `ROW[data-points="1"] { ${over(rgbaCss(POINTS_MESSAGE_COLOR, 14))}`,
-    `ROW[data-highlight="1"] { ${over(rgbaCss(own.highlightColor, 18))}`,
+    ...Object.entries(CHAT_ROLE_COLORS).map(([role, color]) => `ROW:nth-child(n)[data-role="${role}"] { ${over(rgbaCss(color, 14))}`),
+    `ROW:nth-child(n)[data-first="1"] { ${over(rgbaCss(FIRST_MESSAGE_COLOR, 14))}`,
+    `ROW:nth-child(n)[data-points="1"] { ${over(rgbaCss(POINTS_MESSAGE_COLOR, 14))}`,
+    `ROW:nth-child(n)[data-highlight="1"] { ${over(rgbaCss(own.highlightColor, 18))}`,
   ];
   const at = rules.map((rule) => css.indexOf(rule));
   assert.ok(at.every((index) => index >= 0), "a rule for each row colour");
@@ -317,13 +322,20 @@ test("no background with dark text: coloured rows, event rows and the header box
 });
 
 test("the check's contrast fix aims at what is drawn: with no background it clears in one click", () => {
-  for (const [panelColor, panelColor2] of [["#4b5563", "#ffffff"], ["#1f2937", "#f9fafb"]] as const) {
-    const own: CameraChatConfig = { ...DEFAULT_CAMERA_CHAT_CONFIG, panelOpacity: 80, panelGradient: true, panelColor, panelColor2, textColor: "#333333", backdrop: "none" };
+  // With no background dark text gets a card it reads on: the panel colour when it reads, else the bubble, else white.
+  for (const [panelColor, card] of [["#4b5563", "#ffffff"], ["#1f2937", "#ffffff"], ["#f9fafb", "#f9fafb"]] as const) {
+    const own: CameraChatConfig = { ...DEFAULT_CAMERA_CHAT_CONFIG, panelOpacity: 80, panelColor, textColor: "#333333", backdrop: "none" };
+    assert.equal(chatDisplayConfig(own).bubbleColor, card, panelColor);
+    assert.deepEqual(checkChatSetup(own, "", chatDisplayConfig).filter((issue) => issue.id === "contrast"), [], `${panelColor}: nothing to fix`);
+  }
+  // A card that stays (a comic bubble) is judged as drawn and fixed in one click.
+  for (const bubbleColor of ["#4b5563", "#1f2937"]) {
+    const own: CameraChatConfig = { ...DEFAULT_CAMERA_CHAT_CONFIG, bubbleShape: "comic", bubbleColor, textColor: "#333333", backdrop: "none" };
     const issues = checkChatSetup(own, "", chatDisplayConfig);
-    assert.ok(issues.some((issue) => issue.id === "contrast"), `${panelColor}: dark text on the drawn card`);
+    assert.ok(issues.some((issue) => issue.id === "contrast"), `${bubbleColor}: dark text on the drawn card`);
     const fixed = fixAllChatIssues(own, issues);
     assert.equal(fixed.backdrop, "none", "the fix keeps the setting");
-    assert.deepEqual(checkChatSetup(fixed, "", chatDisplayConfig).map((issue) => issue.id).filter((id) => id === "contrast"), [], `${panelColor}: fixed with ${fixed.textColor}`);
+    assert.deepEqual(checkChatSetup(fixed, "", chatDisplayConfig).map((issue) => issue.id).filter((id) => id === "contrast"), [], `${bubbleColor}: fixed with ${fixed.textColor}`);
   }
   // On a drawn card the fix still picks the better of white and near-black.
   for (const [bubbleColor, textColor] of [["#f8fafc", "#111827"], ["#1e293b", "#ffffff"]] as const) {

@@ -20,6 +20,7 @@ function issueText(issue: ChatSetupIssue): string {
     case "goalDone": return t("obsLab.spr_cel_osiagniety", values);
     case "bigEmotes": return t("obsLab.spr_duze_emotki");
     case "bots": return t("obsLab.spr_boty");
+    case "nickContrast": return t("obsLab.spr_nicki_kontrast");
   }
 }
 

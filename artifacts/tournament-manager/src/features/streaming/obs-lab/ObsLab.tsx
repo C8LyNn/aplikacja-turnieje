@@ -16,7 +16,7 @@ import {
 } from "@/components/tool-ui";
 import { FitPreview, usePreviewMaxHeight } from "./FitPreview";
 import { checkChatSetup } from "./chat-setup-check";
-import { chatDisplayConfig } from "./chat-display";
+import { chatDisplayConfig, chatFrameAnimated } from "./chat-display";
 import { type ChatOrnament, CHAT_ORNAMENTS, chatOrnamentGlyph } from "./chat-ornaments";
 
 function ornamentLabel(ornament: ChatOrnament): string {
@@ -418,7 +418,9 @@ export function ObsLab() {
   const chatOnly = config.layout === "chat";
   const beside = config.layout === "right" || config.layout === "left";
   const stacked = config.layout === "below" || config.layout === "above";
-  const frameAnimated = !["none", "solid", "gradient"].includes(config.frameStyle);
+  const frameAnimated = chatFrameAnimated(config.frameStyle);
+  // The look as drawn, for notes where "Efekty" or "Tło czatu" override a setting.
+  const shownConfig = chatDisplayConfig(config);
   const frameTwoColours = ["gradient", "flow", "rotate"].includes(config.frameStyle);
 
   useEffect(() => {
@@ -999,6 +1001,9 @@ export function ObsLab() {
           )}
           <ColorField label={t("obsLab.kolor_tekstu")} value={config.textColor} onChange={(textColor) => patchConfig({ textColor })} />
           <ToolRange label={t("obsLab.krycie_tekstu")} value={config.textOpacity} suffix="%" min={10} max={100} onChange={(textOpacity) => patchConfig({ textOpacity })} />
+          {(shownConfig.textShadow !== config.textShadow || shownConfig.textOpacity !== config.textOpacity) && (
+            <ChatDisplayNote kind="backdrop" text={t("obsLab.bez_tla_cien")} testId="chat-display-backdrop-text" update={setConfig} />
+          )}
           <FieldLabel label={t("obsLab.cien_tekstu")}>
             <ToolSelect value={config.textShadow} onChange={(event) => patchConfig({ textShadow: event.target.value as CameraChatTextShadow })}>
               <option value="none">{t("obsLab.brak")}</option>
@@ -1021,6 +1026,12 @@ export function ObsLab() {
           {config.nameColorMode === "user" && (
             <ToolToggle label={t("obsLab.czytelne_kolory_nickow")} description={t("obsLab.rozjasnia_zbyt_ciemne_kolory_widzow")} checked={config.readableNames} onChange={(readableNames) => patchConfig({ readableNames })} />
           )}
+          <ToolToggle
+            label={t("obsLab.dopasuj_nicki_do_tla")}
+            description={t("obsLab.dopasuj_nicki_do_tla_opis")}
+            checked={config.nameFit}
+            onChange={(nameFit) => patchConfig({ nameFit })}
+          />
           {config.nameColorMode !== "single" && (
             <FieldLabel label={t("obsLab.paleta_kolorow_nickow")} hint={t("obsLab.dla_widzow_bez_wlasnego_koloru")}>
               <ToolSelect value={config.namePalette} onChange={(event) => patchConfig({ namePalette: event.target.value as CameraChatNamePalette })}>
@@ -1470,6 +1481,9 @@ export function ObsLab() {
           <ToolToggle label={t("obsLab.pasek_hype")} description={t("obsLab.pasek_hype_opis")} checked={config.hypeMeter} onChange={(hypeMeter) => patchConfig({ hypeMeter })} />
           {config.hypeMeter && (
             <ToolRange label={t("obsLab.wiadomosci_do_pelnego_paska")} value={config.hypeTarget} min={5} max={200} step={5} onChange={(hypeTarget) => patchConfig({ hypeTarget })} />
+          )}
+          {config.eventConfetti && !shownConfig.eventConfetti && (
+            <ChatDisplayNote kind="effects" text={t("obsLab.konfetti_wyciszone")} testId="chat-display-effects-goal" update={setConfig} />
           )}
           <ToolToggle
             label={t("obsLab.konfetti_przy_zdarzeniach")}

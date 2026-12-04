@@ -2,6 +2,7 @@ import {
   type CameraChatConfig,
   CHAT_MOTION_PRESETS,
   CHAT_NAME_PALETTES,
+  CHAT_NICK_MIN_CONTRAST,
   CHAT_TEXT_SHADOWS,
   chatOverlayPlacement,
   chatOverlaySize,
@@ -65,6 +66,7 @@ import { CHAT_SOUND_RECIPES, CHAT_TICK_GAP_MS } from "./chat-sound";
 import { chatOrnamentGlyph } from "./chat-ornaments";
 import { chatSceneLevelThresholds } from "./chat-scenes";
 import { chatDisplayConfig, getChatDisplayCss } from "./chat-display";
+import { chatNickBackdrop, chatTintedNickBackdrop } from "./chat-setup-check";
 
 /** The widget's markup; particles and the header box (texts escaped) sit in the panel before the message list. */
 function widgetHtml(config: CameraChatConfig, labels: ChatEventLabels): string {
@@ -271,6 +273,9 @@ const settings = ${scriptJson({
     nameColorMode: config.nameColorMode,
     nameColor: config.nameColor,
     readableNames: config.readableNames,
+    // What the nick colours fit ("Dopasuj do tła"), worked out here from the look; null when they are left as they are.
+    nickBehind: chatNickBackdrop(config),
+    nickBehindTinted: chatTintedNickBackdrop(config),
     accentBar: config.accentBar,
     showBadges: config.showBadges,
     showEmotes: config.showEmotes,
@@ -385,11 +390,55 @@ function readable(hex) {
     return Math.round(channel + (255 - channel) * mix).toString(16).padStart(2, "0");
   }).join("");
 }
-function nameColor(message) {
-  if (settings.nameColorMode === "single") return settings.nameColor;
+// Nick colours fitted to the card behind them: the same steps as fitChatNickColor in camera-chat-settings.ts.
+function luminance(hex) {
+  const value = parseInt(hex.slice(1), 16);
+  const lin = [(value >> 16) & 255, (value >> 8) & 255, value & 255].map(function (channel) {
+    const share = channel / 255;
+    return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+function contrast(a, b) {
+  const x = luminance(a);
+  const y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+function worstOn(color, behind) {
+  return Math.min.apply(null, behind.map(function (back) { return contrast(color, back); }));
+}
+function lightBehind(behind) {
+  return worstOn("#000000", behind) >= worstOn("#ffffff", behind);
+}
+function fitNick(hex, behind) {
+  let best = hex;
+  let bestWorst = worstOn(hex, behind);
+  if (bestWorst >= ${CHAT_NICK_MIN_CONTRAST}) return hex;
+  const first = lightBehind(behind) ? 0 : 255;
+  const targets = [first, 255 - first];
+  const value = parseInt(hex.slice(1), 16);
+  const rgb = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+  for (let way = 0; way < targets.length; way += 1) {
+    const target = targets[way];
+    for (let step = 1; step <= 20; step += 1) {
+      const color = "#" + rgb.map(function (channel) {
+        return Math.round(channel + (target - channel) * (step / 20)).toString(16).padStart(2, "0");
+      }).join("");
+      const reads = worstOn(color, behind);
+      if (reads >= ${CHAT_NICK_MIN_CONTRAST}) return color;
+      if (reads > bestWorst) { best = color; bestWorst = reads; }
+    }
+  }
+  return best;
+}
+function nameColor(message, tinted) {
+  const behind = tinted ? settings.nickBehindTinted : settings.nickBehind;
+  const fit = function (color) { return behind ? fitNick(color, behind) : color; };
+  if (settings.nameColorMode === "single") return fit(settings.nameColor);
   const own = settings.nameColorMode === "user" ? hexColor(message.color) : "";
-  if (!own) return nameColors[hash(message.name.toLowerCase()) % nameColors.length];
-  return settings.readableNames ? readable(own) : own;
+  if (!own) return fit(nameColors[hash(message.name.toLowerCase()) % nameColors.length]);
+  if (behind && lightBehind(behind)) return fitNick(own, behind);
+  return fit(settings.readableNames ? readable(own) : own);
 }
 // Images only from https addresses of the chat CDNs; nothing a viewer types is ever parsed as HTML.
 function safeImage(value) {
@@ -845,21 +894,23 @@ function buildRow(message) {
   if (message.event) return buildEventRow(message);
   const row = document.createElement("div");
   row.className = "se-message";
-  const color = nameColor(message);
+  const role = settings.roleHighlight ? roleOf(message.roles) : null;
+  const points = settings.pointsHighlight && message.pointsMessage === true;
+  const first = settings.firstTimeHighlight && message.firstMessage === true;
+  const marked = highlighted(message.text);
+  // These rows swap the bubble for a faint tint: the nick fits what is under that.
+  const color = nameColor(message, marked || points || first || !!role);
   const parts = textParts(shownText(withoutMention(message.text, message.reply)), message.emotes);
   const onlyEmotes = parts.some(function (part) { return part.kind === "emote"; })
     && parts.every(function (part) { return part.kind === "emote" || !part.text.trim(); });
   if (settings.emoteOnlyLarge && onlyEmotes) row.classList.add("se-emote-only");
-  const role = settings.roleHighlight ? roleOf(message.roles) : null;
-  const points = settings.pointsHighlight && message.pointsMessage === true;
-  const first = settings.firstTimeHighlight && message.firstMessage === true;
   if (points) row.dataset.points = "1";
   if (first) row.dataset.first = "1";
   // Outline / underline shapes draw a line in the name colour.
   if (settings.bubbleShape === "outline") row.style.border = "1.5px solid " + rgba(color, 0.7);
   if (settings.bubbleShape === "underline") row.style.borderBottom = "2px solid " + color;
   // Precedence: highlighted word, channel-points highlight, first message, role, then the plain bubble.
-  if (highlighted(message.text)) {
+  if (marked) {
     row.classList.add("se-highlight");
     row.dataset.highlight = "1";
   } else if (points || first || role) {
