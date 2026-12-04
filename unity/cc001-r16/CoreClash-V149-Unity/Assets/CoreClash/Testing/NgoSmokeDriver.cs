@@ -22,6 +22,11 @@ namespace CoreClash.Testing
         // two shots long), plays the next map from the result, ends that one too, and the guest asks
         // for the room. "--cc-network-shots <folder>" keeps a picture of each screen on the way.
         int round,rounds=1,baseLocal,baseRemote,baseRejected,stage;
+        // What the counters show before a match's checks. The host counts from the moment it starts a
+        // match, not from the moment it notices the match has begun: the guest sends its forged shot as
+        // soon as the new match reaches it, and on 2026-12-04 the host refused it one frame before it
+        // looked - the refusal fell before the count and the second match of a run waited for it for ever.
+        void CountFromNow(){baseLocal=link.AcceptedLocalIntents;baseRemote=link.AcceptedRemoteIntents;baseRejected=link.RejectedRemoteIntents;}
         // "--cc-network-turns N": after the room both sides go on shooting - a ball from their deck
         // in a spread of directions - until turn N, so the match grows to the size of a real one.
         int turns,playSequence,seenRejected;float nextShot;bool plainNext;
@@ -45,9 +50,11 @@ namespace CoreClash.Testing
             System.IO.Directory.CreateDirectory(folder);
             var panel=GetComponent<NgoLanLobby>();
             float until=Time.realtimeSinceStartup+3.5f;while(Time.realtimeSinceStartup<until)yield return null;
-            foreach(var shot in new[]{("panel-join-wifi",true),("panel-create-wifi",false)})
+            string blocked=CoreClash.Presentation.NetworkText.Show("The connection for the match could not be made. If this keeps happening, a firewall, an antivirus or the network is blocking it.");
+            string unreachable=CoreClash.Presentation.NetworkText.Show("The game server could not be reached. Check your Internet connection, and that no firewall or antivirus is blocking the game.");
+            foreach(var shot in new[]{("panel-join-wifi",true,false,""),("panel-create-wifi",false,false,""),("panel-create-internet-blocked",false,true,blocked),("panel-join-internet-blocked",true,true,blocked),("panel-join-internet-unreachable",true,true,unreachable)})
             {
-                panel.OpenForTest(shot.Item2,false);
+                panel.OpenForTest(shot.Item2,shot.Item3,shot.Item4);
                 until=Time.realtimeSinceStartup+2.5f;while(Time.realtimeSinceStartup<until)yield return null;
                 string path=System.IO.Path.Combine(folder,shot.Item1+".png");ScreenCapture.CaptureScreenshot(path);
                 until=Time.realtimeSinceStartup+1.5f;while(Time.realtimeSinceStartup<until)yield return null;
@@ -115,6 +122,7 @@ namespace CoreClash.Testing
             gestures=options.ContainsKey("gestures");rejoin=options.ContainsKey("rejoin");
             if(options.TryGetValue("kick",out var kickValue)&&int.TryParse(kickValue,out var kickAt))kickTurn=Mathf.Max(0,kickAt);
             if(options.TryGetValue("shots",out var shotsValue)&&System.IO.Path.IsPathRooted(shotsValue)){shots=shotsValue;System.IO.Directory.CreateDirectory(shots);}
+            if(options.TryGetValue("blocked",out var blockedValue))NgoGameSession.TestRelayPort=ushort.TryParse(blockedValue,out var blockedPort)&&blockedPort>1?blockedPort:(ushort)9;
             if(options.TryGetValue("address",out var addressValue))address=addressValue;
             if(options.TryGetValue("port",out var portValue)&&ushort.TryParse(portValue,out var number))port=number;
             if(observeInvitation){started=true;deadline=Time.unscaledTime+90;Debug.Log("CC_NET_SMOKE_OBSERVE_INVITATION");return;}
@@ -160,7 +168,7 @@ namespace CoreClash.Testing
                 if(!room.guest.present)return;
                 Picture(room.host.ready&&room.guest.ready?"lobby-ready":"lobby");
                 if(!room.Seat(link.LocalOwner).ready){link.LobbySetReady(true);Debug.Log("CC_NET_SMOKE_READY role="+(host?"host":"client"));}
-                else if(host&&link.LobbyCanStart){nextLobbyStep=Time.unscaledTime+1.2f;if(shots.Length==0||System.IO.File.Exists(System.IO.Path.Combine(shots,"host-lobby-ready.png"))){bool begun=link.LobbyStart();Debug.Log("CC_NET_SMOKE_LOBBY_START started="+begun);}}
+                else if(host&&link.LobbyCanStart){nextLobbyStep=Time.unscaledTime+1.2f;if(shots.Length==0||System.IO.File.Exists(System.IO.Path.Combine(shots,"host-lobby-ready.png"))){CountFromNow();bool begun=link.LobbyStart();Debug.Log("CC_NET_SMOKE_LOBBY_START started="+begun);}}
                 return;
             }
             if(app.IsSetup)return;
@@ -169,7 +177,7 @@ namespace CoreClash.Testing
             {
                 // A new match of the session: the checks start again, from what the counters show now.
                 round=room.round;sent=spoofSent=duplicateSent=false;stage=0;
-                baseLocal=link.AcceptedLocalIntents;baseRemote=link.AcceptedRemoteIntents;baseRejected=link.RejectedRemoteIntents;
+                if(!host)CountFromNow();
                 Debug.Log("CC_NET_SMOKE_ROUND role="+(host?"host":"client")+" round="+round+" map="+state.mapId+" decks="+state.players[0].deckId+"/"+state.players[1].deckId);
             }
             if(stage>0){AfterMatch(state,room);return;}
@@ -241,7 +249,7 @@ namespace CoreClash.Testing
                 Picture("result-"+round);
                 if(Time.unscaledTime<stageAt+4f)return;
                 stage=3;
-                if(round==1&&host){string before=state.mapId;bool again=link.LobbyRematch(true);Debug.Log("CC_NET_SMOKE_NEXT_MAP started="+again+" from="+before+" to="+app.Simulation.State.mapId+" score="+room.host.wins+":"+room.guest.wins);}
+                if(round==1&&host){string before=state.mapId;CountFromNow();bool again=link.LobbyRematch(true);Debug.Log("CC_NET_SMOKE_NEXT_MAP started="+again+" from="+before+" to="+app.Simulation.State.mapId+" score="+room.host.wins+":"+room.guest.wins);}
                 if(round>=2&&!host){stage=4;stageAt=Time.unscaledTime;link.LobbyReturn();Debug.Log("CC_NET_SMOKE_ASK_LOBBY");}
                 if(round>=2&&host){stage=4;stageAt=Time.unscaledTime;}
             }

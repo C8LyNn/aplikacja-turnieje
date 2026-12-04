@@ -103,7 +103,7 @@ namespace CoreClash.Networking
         static string DefaultRoomName=>Lang.T("My Core Clash Game","Moja gra Core Clash");
         public void OpenCreate(){open=true;joinTab=false;advanced=false;scroll=Vector2.zero;}
         // For pictures of the panel in a test run: which tab, and Internet or the same Wi-Fi.
-        internal void OpenForTest(bool join,bool internet){open=true;joinTab=join;internetMode=internet;advanced=false;notice="";scroll=Vector2.zero;}
+        internal void OpenForTest(bool join,bool internet,string say=""){open=true;joinTab=join;internetMode=internet;advanced=false;notice=say??"";scroll=Vector2.zero;}
         public void OpenJoin(){open=true;joinTab=true;advanced=false;scroll=Vector2.zero;}
         public void Close(){open=false;if(app!=null)app.SetExternalModal(false);}
         // CoreClashApp wraps the lobby with its logical safe-area GUI matrix exactly once.

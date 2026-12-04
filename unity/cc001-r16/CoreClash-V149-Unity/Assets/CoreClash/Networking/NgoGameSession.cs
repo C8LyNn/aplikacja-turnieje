@@ -4,6 +4,8 @@ using CoreClash.Core;
 using CoreClash.Presentation;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
+using Unity.Networking.Transport;
+using Unity.Networking.Transport.Relay;
 using Unity.Services.Multiplayer;
 using UnityEngine;
 
@@ -58,6 +60,20 @@ namespace CoreClash.Networking
         internal bool TransportRunning=>manager!=null&&manager.IsListening;
         internal bool HasFailed=>failed;
         public string FailureMessage=>lastError;
+        // The link to the relay is up: the relay has answered this side. A host's game is "running"
+        // the moment it starts, long before that - only this says the relay can be reached at all.
+        internal bool RelayEstablished
+        {
+            get
+            {
+                if(manager==null||transport==null||!manager.IsListening)return false;
+                try{var driver=transport.GetNetworkDriver();return driver.IsCreated&&driver.GetRelayConnectionStatus()==RelayConnectionStatus.Established;}
+                catch(Exception){return false;}
+            }
+        }
+        // Test only (the network smoke's "--cc-network-blocked"): the relay is looked for on a port
+        // where nothing answers, as behind a firewall or a network that lets only web traffic out.
+        internal static ushort TestRelayPort;
 
         // Packets the transport keeps between two updates, each way (its default is 128). Once, in a
         // test match with both copies drawing 240 frames a second and the host stalling for half a
@@ -153,13 +169,19 @@ namespace CoreClash.Networking
             if(configuration.Role!=NetworkRole.Host&&configuration.Role!=NetworkRole.Client)return false;
             if(hosting&&(Application.platform==RuntimePlatform.WebGLPlayer||Application.platform==RuntimePlatform.Android))return false;
             ResetSession(hosting);internetMode=true;
-            transport.UseWebSockets=true;transport.UseEncryption=false;transport.MaxPacketQueueSize=PacketQueue;transport.SetRelayServerData(configuration.RelayServerData);
+            var relay=configuration.RelayServerData;
+            if(TestRelayPort!=0)relay.Endpoint=relay.Endpoint.WithPort(TestRelayPort);
+            transport.UseWebSockets=true;transport.UseEncryption=false;transport.MaxPacketQueueSize=PacketQueue;
+            // A host over the Internet only connects outwards: its one listening socket is kept to
+            // this computer, so that Windows has nothing to ask its firewall about (NgoRelayHostDriver).
+            if(hosting)NgoRelayHostDriver.Arm(transport,relay);else transport.SetRelayServerData(relay);
             // MPS calls this handler instead of its default NGO handler. Prepare authority before the one NGO start.
             OpenRoom();app.BeginNetworkLobby(this);BindCallbacks();
             SetStatus(hosting?"HOST P1 · Internet Relay · waiting for P2":"Joining Internet Relay as Player 2…");
             if(!hosting)connectDeadline=Time.unscaledTime+35;
-            bool started=hosting?manager.StartHost():manager.StartClient();
-            if(started)Debug.Log("CC_NET_RELAY_STARTED role="+(hosting?"host":"client")+" protocol=wss");
+            bool started;
+            try{started=hosting?manager.StartHost():manager.StartClient();}finally{NgoRelayHostDriver.Disarm();}
+            if(started)Debug.Log("CC_NET_RELAY_STARTED role="+(hosting?"host":"client")+" protocol=wss port="+relay.Endpoint.Port+(hosting?" listen="+(NgoRelayHostDriver.Used?"this-computer":"network"):""));
             return started;
         }
         internal void StopInternetTransport()
