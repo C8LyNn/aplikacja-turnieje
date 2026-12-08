@@ -148,6 +148,19 @@ export function chatAmbientParticles(config: Pick<CameraChatConfig, "ambient" | 
   });
 }
 
+/**
+ * Where each particle stands when motion is reduced (`prefers-reduced-motion`, e.g. Windows animation effects off): the
+ * renderers stop the particles, so snow, hearts, rain... would stay where they start, outside the panel, and the effect
+ * would show nothing. Those are spread over the panel instead (an even golden-ratio spread, so no random numbers move
+ * the particles of the moving look); particles that already start inside (sparkles, stars...) keep their place (null).
+ */
+export function chatAmbientStillTops(config: Pick<CameraChatConfig, "ambient" | "ambientDensity" | "ambientColor">): (string | null)[] {
+  return chatAmbientParticles(config).map((particle, index) => {
+    const top = Number.parseFloat(particle.style.top);
+    return top >= 0 && top <= 100 ? null : `${round(6 + 86 * ((index * 0.6180339887 + 0.21) % 1))}%`;
+  });
+}
+
 /** A particle's inline style as CSS text (the widget writes it into its HTML; the preview sets the same values). */
 export function ambientStyleText(particle: AmbientParticle): string {
   return Object.entries(particle.style)
@@ -206,6 +219,13 @@ export function getChatDecorCss(config: CameraChatConfig, panel: string, row: st
       "@keyframes chat-amb-wander { 0%, 100% { transform: translate(0, 0); opacity: .2; } 25% { transform: translate(14px, -10px); opacity: 1; } 50% { transform: translate(-6px, -20px); opacity: .4; } 75% { transform: translate(-14px, -6px); opacity: .9; } }",
       "@keyframes chat-amb-petal { 0% { top: -8%; transform: translateX(0) rotate(0deg); } 50% { transform: translateX(18px) rotate(200deg); } 100% { top: 108%; transform: translateX(-10px) rotate(400deg); } }",
     );
+    // With motion reduced the renderers stop the particles: those that start outside the panel stand still on it, and
+    // fog (its faintness comes only from its animation) keeps about the faintness it has when it moves.
+    const still = chatAmbientStillTops(config)
+      .map((top, index) => top && `.chat-ambient > .chat-amb:nth-child(${index + 1}) { top: ${top} !important; }`)
+      .filter(Boolean);
+    if (config.ambient === "fog") still.push(".chat-amb-fog { opacity: .3; }");
+    if (still.length) rules.push(`@media (prefers-reduced-motion: reduce) { ${still.join(" ")} }`);
   }
   const scene = getChatSceneCss(config, panel, row);
   if (scene) rules.push(scene);

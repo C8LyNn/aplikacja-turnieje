@@ -506,6 +506,21 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
   w ramce, Kosmos bez tła; po trzeciej rundzie: Matrix + Fiolet i Miętowy + Fiolet z wyróżnionymi rolami (z
   dopasowaniem i bez), Korkowa tablica + Grafit bez tła z rolami i nickiem w ramce.
 
+### Poprawka 2026-12-08 — efekt w tle przy ograniczonym ruchu (błąd z LIVE)
+
+- Zgłoszenie streamera: „Śnieg” w tle czatu nic nie pokazuje, „Iskierki” dają gwiazdki, reszta nic. Przyczyna: przy
+  `prefers-reduced-motion: reduce` (w Windows wyłączone „Efekty animacji” albo „Dopasuj dla uzyskania najlepszej
+  wydajności”; Edge, Chrome i źródło przeglądarki OBS biorą to z systemu) oba renderery zatrzymują cząsteczki,
+  a śnieg, serduszka, bąbelki, konfetti, deszcz, płatki, liście, piksele, kod, iskry i nuty startują poza panelem —
+  zostawały tam (0 z 16 widocznych). Iskierki, gwiazdy, świetliki i mgła startują w panelu.
+- Naprawa (sam CSS w `getChatDecorCss`, więc podgląd, strona OBS i widżet SE): przy ograniczonym ruchu cząsteczki
+  startujące poza panelem stoją rozłożone po nim (`chatAmbientStillTops`, równy rozkład bez nowych losowań), a mgła
+  ma krycie ok. 0,3 jak w ruchu zamiast 1. Ruchu nadal nie ma; przy zwykłym ruchu nic się nie zmienia (stare adresy
+  OBS). Sprawdzone w Edge bez okna: 16 z 16 cząsteczek w każdym z 15 efektów. Test `chat-ambient-still.test.ts`
+  (każdy efekt × gęstość 4/16/40 w obu rendererach, reguły tylko w bloku ograniczonego ruchu, przypięte cząsteczki).
+- Do decyzji właściciela: czy strona OBS ma w ogóle słuchać tego ustawienia Windows. Teraz przy wyłączonych animacjach
+  w systemie cały czat na streamie stoi (wejścia wiadomości, emotki, sceny, efekty).
+
 ## Kierunek następnych etapów
 
 1. **Animacja tekstu wiadomości:** wejście znakami/słowami, maska reveal,
