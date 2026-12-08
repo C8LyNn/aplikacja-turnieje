@@ -32,7 +32,7 @@ biblioteki profili czy symulatora.
   i uwzględniana w samodzielnym eksporcie SE.
 - Animacja dotyczy tylko nowych wiadomości, bez powtarzania animacji
   już istniejących dymków po moderacji lub dojściu kolejnych wpisów.
-- `prefers-reduced-motion` wyłącza animacje, zachowując tekst.
+- `prefers-reduced-motion` wyłączało animacje, zachowując tekst (tak było do 2026-12-08, zob. „Poprawka 2026-12-08”).
 - Kontrolka `Testuj serię 4 wiadomości` pozwala ocenić zróżnicowanie
   ruchu zamiast uruchamiać niezależny efekt całej sceny.
 
@@ -77,7 +77,7 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
   w kolorze odznaki, także przy ukrytych odznakach; wyróżnione słowo ma pierwszeństwo.
 - Motywy: Neon (poświata), Bąbelki (puls), E-sport (błysk + role), Klasyczny ciemny (role),
   Terminal (maszyna do pisania).
-- `prefers-reduced-motion` wyłącza efekt i odsłanianie (tekst od razu widoczny).
+- `prefers-reduced-motion` wyłączało efekt i odsłanianie (tak było do 2026-12-08, zob. „Poprawka 2026-12-08”); dziś robi to „Efekty: Bez ruchu”.
 - `chat-options.test.tsx` porównuje podgląd i widget SE także dla ról, efektu i czasów odsłaniania.
 
 ## Zrealizowany etap 4 — położenie, ramka i ruch czatu (2026-11-26)
@@ -159,7 +159,7 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
 - **Pasek hype** (`hype`, `hypemax`): napełnia się, gdy czat się rozkręca (ostatnie 20 s; wiadomość = 1,
   zdarzenie = 5); pełny pasek pulsuje.
 - **Konfetti przy zdarzeniach** (`confetti`): 14 drobinek przelatuje przez nowy wiersz zdarzenia (stały układ,
-  ten sam w obu renderach; wyłączone przy `prefers-reduced-motion`).
+  ten sam w obu renderach; wyłączone przy „Efekty: Delikatne” i „Bez ruchu”).
 - **Dźwięki** (`sound`: bez / zdarzenia / zdarzenia i wiadomości, `soundstyle`: dzwonek, pyknięcie, automat,
   cymbałki, `soundvol`): tworzone przez Web Audio z krótkich nut — bez plików, więc widget SE zostaje samodzielny.
   Historia na ekranie przy starcie nie gra; przy zalewie wiadomości „tik” najwyżej co 150 ms.
@@ -257,7 +257,7 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
   Lampa lava — wiersze jak bąble wosku; Chrom — metaliczny gradient w tekście; Piracki — przerywane linie jak
   na mapie.
 - Skórka dotyczy tylko wiadomości (`:not(.chat-event)`), więc wiersze zdarzeń zachowują swój wygląd;
-  ma blok `prefers-reduced-motion` dla animowanych detali. Tekst wiadomości ma wspólną klasę `chat-text` w podglądzie,
+  miała blok `prefers-reduced-motion` dla animowanych detali (tak było do 2026-12-08, zob. „Poprawka 2026-12-08”). Tekst wiadomości ma wspólną klasę `chat-text` w podglądzie,
   na stronie OBS i w natywnym widżecie StreamElements.
 - Wybór skórki w konfiguratorze (lista pogrupowana według kategorii motywów, opcja „bez skórki”); motyw ustawia
   swoją skórkę sam. Stare adresy bez parametru `skin` wyglądają jak dotąd; nieznana wartość daje „bez skórki”.
@@ -296,7 +296,7 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
 - Czytelność: wiadomość rozmywa
   to, co jest tuż za nią, i przyciemnia to za jasnym tekstem albo rozjaśnia za ciemnym (`CHAT_SCENE_BACKDROP`,
   `backdrop-filter`); jasny tekst dostaje lekki cień. Motywy z jasną sceną mają jasne karty i ciemny tekst.
-  Animacje zatrzymują się przy `prefers-reduced-motion`.
+  Animacje zatrzymywały się przy `prefers-reduced-motion` (tak było do 2026-12-08, zob. „Poprawka 2026-12-08”).
 - Czat ma pierwszeństwo: pusty czat pokazuje scenę i cząsteczki w pełni, a w miarę przybywania wiadomości ustępują
   (`data-chat-level` 0–3 na panelu, liczony z liczby widocznych wiadomości względem `maxMessages`; scena 100% → 80% →
   62% → 48%, cząsteczki 85% → 42%, płynne przejście 1,4 s). Tak samo w podglądzie, na stronie OBS i w widżecie
@@ -513,13 +513,21 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
   wydajności”; Edge, Chrome i źródło przeglądarki OBS biorą to z systemu) oba renderery zatrzymują cząsteczki,
   a śnieg, serduszka, bąbelki, konfetti, deszcz, płatki, liście, piksele, kod, iskry i nuty startują poza panelem —
   zostawały tam (0 z 16 widocznych). Iskierki, gwiazdy, świetliki i mgła startują w panelu.
-- Naprawa (sam CSS w `getChatDecorCss`, więc podgląd, strona OBS i widżet SE): przy ograniczonym ruchu cząsteczki
-  startujące poza panelem stoją rozłożone po nim (`chatAmbientStillTops`, równy rozkład bez nowych losowań), a mgła
-  ma krycie ok. 0,3 jak w ruchu zamiast 1. Ruchu nadal nie ma; przy zwykłym ruchu nic się nie zmienia (stare adresy
-  OBS). Sprawdzone w Edge bez okna: 16 z 16 cząsteczek w każdym z 15 efektów. Test `chat-ambient-still.test.ts`
-  (każdy efekt × gęstość 4/16/40 w obu rendererach, reguły tylko w bloku ograniczonego ruchu, przypięte cząsteczki).
-- Do decyzji właściciela: czy strona OBS ma w ogóle słuchać tego ustawienia Windows. Teraz przy wyłączonych animacjach
-  w systemie cały czat na streamie stoi (wejścia wiadomości, emotki, sceny, efekty).
+- Pierwsza naprawa (3f6e2029) tylko rozkładała nieruchome cząsteczki po panelu. Źródło przeglądarki OBS (CEF) bierze
+  to ustawienie z Windows i nie da się go wyłączyć w OBS, więc u takiego streamera stał cały czat (wejścia wiadomości,
+  emotki, sceny, efekty, ramki, nicki).
+- Decyzja właściciela 2026-12-08: czat **nie słucha** ustawienia systemu. Usunięte wszystkie reguły
+  `prefers-reduced-motion` czatu: w `chat-decor.ts` (cząsteczki, kombo, nicki, cel, pasek hype), `chat-events.ts`,
+  `chat-scenes.ts`, `chat-skins.ts`, w stylu `CameraChatWidget.tsx` i w widżecie SE. Podgląd też, żeby wyglądał jak
+  stream. Kto chce spokojny czat, wybiera „Efekty: Delikatne” albo „Bez ruchu” (`chat-display.ts`) — to działa tak
+  samo w podglądzie, na stronie OBS i w widżecie SE. Nieruchome cząsteczki (`chatAmbientStillTops`) usunięte.
+- Przy zwykłym ruchu nic się nie zmienia (stare adresy OBS wyglądają tak samo). Sprawdzone w Edge bez okna przy
+  `reducedMotion: reduce` i bez niego: śnieg, iskierki i serduszka ruszają się (16 z 16, 0 zatrzymanych) na stronie OBS,
+  w wyeksportowanym widżecie SE i w podglądzie konfiguratora. Test `chat-motion.test.tsx`: żaden renderer (podgląd
+  i widżet SE) nie ma `prefers-reduced-motion` dla każdego efektu w tle, sceny, skórki, stylu nicka i każdego
+  gotowca; przypięte pierwsze cząsteczki śniegu, kodu i mgły (stare adresy).
+- Dla gałęzi z emotkami (`chat-emotes`, oparta na f986daa5): jej zmiany w linii reduced-motion `CameraChatWidget.tsx`
+  i w bloku `@media (prefers-reduced-motion)` widżetu SE dadzą konflikt — rozwiązanie: usunąć regułę/blok w całości.
 
 ## Kierunek następnych etapów
 

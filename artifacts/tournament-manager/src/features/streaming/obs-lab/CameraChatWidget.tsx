@@ -658,8 +658,7 @@ ${getChatEffectCss(config, ".obs-chat-fx")}
 ${getChatFrameCss(config, ".obs-chat-panel", ".obs-chat-list")}
 ${getChatDecorCss(config, ".obs-chat-panel", ".obs-chat-message")}
 ${getChatEventCss(config, ".obs-chat-message")}
-${getChatDisplayCss(config, ".obs-chat-panel", ".obs-chat-list", ".obs-chat-message")}
-@media (prefers-reduced-motion: reduce) { .obs-chat-message, .obs-chat-message::after, .obs-chat-reveal, .obs-chat-emote, .obs-chat-emote-stack, .obs-chat-panel, .obs-chat-panel::before, .obs-chat-panel::after, .obs-chat-list, .chat-amb, .chat-live-dot, .chat-burst { animation: none !important; } }`}</style>
+${getChatDisplayCss(config, ".obs-chat-panel", ".obs-chat-list", ".obs-chat-message")}`}</style>
 
       <div
         className="relative shrink-0 overflow-hidden"

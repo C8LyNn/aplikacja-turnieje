@@ -642,7 +642,5 @@ export function chatSkinHidesShapeLayer(config: CameraChatConfig): boolean {
 /** The skin's rules for a renderer (`panel` and `row` are its selectors); event rows keep their own look. */
 export function getChatSkinCss(config: CameraChatConfig, panel: string, row: string): string {
   if (config.skin === "none") return "";
-  const rules = SKINS[config.skin]({ panel, card: `${row}:not(.chat-event)`, row, config });
-  rules.push(`@media (prefers-reduced-motion: reduce) { ${panel}, .chat-mark, .chat-text::after { animation: none !important; } }`);
-  return rules.join("\n");
+  return SKINS[config.skin]({ panel, card: `${row}:not(.chat-event)`, row, config }).join("\n");
 }

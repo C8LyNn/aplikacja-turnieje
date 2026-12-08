@@ -480,7 +480,6 @@ test("the new-message effect is a ::after layer in the name colour, in preview a
   }
   const none = generateStreamElementsWidget(DEFAULT_CAMERA_CHAT_CONFIG).css;
   assert.doesNotMatch(none, /chat-fx|chat-reveal/);
-  assert.match(none, /prefers-reduced-motion[\s\S]*\.se-message::after, \.se-reveal/);
 });
 
 // --- Placement, panel, frame and chat motion ----------------------------------------------------------------------
@@ -547,7 +546,7 @@ test("frames: a masked ::before ring (or HUD corners) in the chosen colours, the
   }
 });
 
-test("chat motion: floating list, breathing or shimmering panel, intro; reduced motion stops everything", () => {
+test("chat motion: floating list, breathing or shimmering panel, intro (the system's reduced-motion setting no longer stops it)", () => {
   const css = (panelAnimation: CameraChatConfig["panelAnimation"]) => generateStreamElementsWidget({ ...DEFAULT_CAMERA_CHAT_CONFIG, panelAnimation }).css;
   assert.match(css("float"), /\.se-messages \{ animation: chat-panel-float 6s ease-in-out infinite; \}/);
   assert.match(css("breathe"), /\.se-panel::after \{[^}]*chat-panel-breathe/);
@@ -555,7 +554,6 @@ test("chat motion: floating list, breathing or shimmering panel, intro; reduced 
   assert.match(css("intro"), /\.se-panel \{ animation: chat-panel-intro 700ms/);
   assert.doesNotMatch(css("intro"), /border-radius: 22px; \}/, "no frame, so the panel keeps its classic square corners");
   assert.doesNotMatch(css("none"), /chat-panel-|chat-frame-/);
-  assert.match(css("none"), /\.se-panel, \.se-panel::before, \.se-panel::after, \.se-messages \{ animation: none !important; \}/);
   const both = generateStreamElementsWidget({ ...DEFAULT_CAMERA_CHAT_CONFIG, frameStyle: "glow", panelAnimation: "intro", frameSpeed: 2 }).css;
   assert.match(both, /\.se-panel \{ animation: chat-frame-glow 2s ease-in-out infinite, chat-panel-intro 700ms/);
 });
@@ -791,7 +789,6 @@ test("background particles: the same deterministic layer in preview and StreamEl
       const css = native.snippets.css;
       for (const keyframes of css.match(/@keyframes chat-amb-[a-z]+/g) ?? []) assert.ok(previewCss.includes(keyframes), keyframes);
       assert.match(css, /\.chat-ambient \{ position: absolute; inset: 0; z-index: -1;/);
-      assert.match(css, /prefers-reduced-motion[\s\S]*\.chat-amb, \.chat-live-dot, \.chat-burst \{ animation: none !important; \}/);
     } finally {
       native.dom.window.close();
     }

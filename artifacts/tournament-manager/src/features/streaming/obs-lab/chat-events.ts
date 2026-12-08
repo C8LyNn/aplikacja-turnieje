@@ -475,6 +475,5 @@ export function getChatEventCss(
     rules.push(`.chat-confetti { position: absolute; left: 1.2em; top: 50%; width: 6px; height: 9px; border-radius: 1px; opacity: 0; pointer-events: none; animation: chat-confetti-fly 1.3s cubic-bezier(.15,.7,.3,1) var(--d) 1 both; }`);
     rules.push(`@keyframes chat-confetti-fly { 0% { left: 1.2em; top: 50%; opacity: 0; transform: rotate(0deg) scale(1); } 6% { opacity: 1; } 100% { left: var(--x); top: var(--y); opacity: 0; transform: rotate(var(--r)) scale(.7); } }`);
   }
-  rules.push(`@media (prefers-reduced-motion: reduce) { ${row}.chat-event::after { animation: none !important; opacity: 0; } .chat-confetti { display: none; } }`);
   return rules.join("\n");
 }

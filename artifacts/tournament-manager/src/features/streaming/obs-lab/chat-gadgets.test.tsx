@@ -204,7 +204,7 @@ test("the hype meter fills from shown messages and events in both renderers", ()
   }
 });
 
-test("event confetti is the same burst in both renderers and stays out of reduced motion", () => {
+test("event confetti is the same burst in both renderers and only shows when it is switched on", () => {
   const config: CameraChatConfig = { ...DEFAULT_CAMERA_CHAT_CONFIG, streamEvents: true, eventConfetti: true };
   const native = nativeWidget(config);
   const page = obsPage(config);
@@ -215,7 +215,6 @@ test("event confetti is the same burst in both renderers and stays out of reduce
       .map((piece) => [piece.style.getPropertyValue("--x"), piece.style.getPropertyValue("--y"), piece.style.getPropertyValue("--d"), piece.style.background]);
     assert.equal(pieces(page.document).length, chatConfettiPieces().length);
     assert.deepEqual(pieces(native.document), pieces(page.document));
-    assert.match(native.snippets.css, /prefers-reduced-motion: reduce\) \{[^}]*\} \.chat-confetti \{ display: none; \}/);
   } finally {
     native.dom.window.close();
   }

@@ -29,9 +29,8 @@ const SAMPLE: MockChatMessage[] = [
   { id: "s3", name: "Ela", text: "gg" },
 ];
 
-/** The skin's own rules, without the reduced-motion line every skin gets. */
-const skinRules = (id: (typeof SUBTLE)[number], panel: string, row: string) =>
-  getChatSkinCss(chatPresetConfig(id), panel, row).split("\n").filter((rule) => !rule.startsWith("@media (prefers-reduced-motion"));
+/** The skin's own rules. */
+const skinRules = (id: (typeof SUBTLE)[number], panel: string, row: string) => getChatSkinCss(chatPresetConfig(id), panel, row).split("\n");
 
 test("twenty subtle looks, each calm: no scene, particles, loops or effects", () => {
   assert.equal(SUBTLE.length, 20);

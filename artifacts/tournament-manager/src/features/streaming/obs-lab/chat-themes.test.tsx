@@ -143,7 +143,6 @@ test("nick styles and panel patterns draw the same in the OBS page and the nativ
       assert.equal(native.document.querySelectorAll(".chat-pattern").length, 1);
       assert.equal(page.document.querySelectorAll(".chat-pattern").length, 1);
       if (nameStyle !== "plain") assert.match(native.snippets.css, /\.chat-name \{/);
-      if (nameStyle === "rainbow" || nameStyle === "shimmer") assert.match(native.snippets.css, /prefers-reduced-motion: reduce\) \{ \.chat-name \{ animation: none/);
     } finally {
       native.dom.window.close();
     }

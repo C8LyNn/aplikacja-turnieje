@@ -250,12 +250,7 @@ ${getChatEffectCss(config, ".se-fx")}
 ${getChatFrameCss(config, ".se-panel", ".se-messages")}
 ${getChatDecorCss(config, ".se-panel", ".se-message")}
 ${getChatEventCss(config, ".se-message")}
-${getChatDisplayCss(config, ".se-panel", ".se-messages", ".se-message")}
-@media (prefers-reduced-motion: reduce) {
-  .se-message, .se-leaving, .se-message::after, .se-reveal, .se-emote, .se-emote-stack,
-  .se-panel, .se-panel::before, .se-panel::after, .se-messages { animation: none !important; }
-  .chat-amb, .chat-live-dot, .chat-burst { animation: none !important; }
-}`;
+${getChatDisplayCss(config, ".se-panel", ".se-messages", ".se-message")}`;
 
   // Only validated, bounded configuration values are embedded in the exported script.
   const js = `(function () {

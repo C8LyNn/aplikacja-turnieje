@@ -1356,7 +1356,6 @@ export function getChatFillCss(panel: string): string {
       `${panel}[data-chat-level="${level}"] .chat-ambient { opacity: ${CHAT_SCENE_LEVEL_OPACITY.particles[level]}; }`,
     );
   }
-  rules.push("@media (prefers-reduced-motion: reduce) { .chat-scene, .chat-ambient { transition: none !important; } }");
   return rules.join("\n");
 }
 
@@ -1441,6 +1440,5 @@ export function getChatSceneCss(config: Pick<CameraChatConfig, "scene"> & Partia
     "@keyframes cs-flagwave { from { transform: skewY(-8deg) scaleX(.9); } to { transform: skewY(8deg) scaleX(1); } }",
     ".chat-scene .cs-sway { transform-origin: 50% 100%; }",
     ...buildScene(config.scene).css,
-    "@media (prefers-reduced-motion: reduce) { .chat-scene .cs, .chat-scene svg, .chat-scene svg * { animation: none !important; } }",
   ].join("\n");
 }

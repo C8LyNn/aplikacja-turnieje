@@ -73,7 +73,7 @@ test("every scene is fixed, safe markup with valid shapes and every animation de
     for (const match of html.matchAll(/\sd="([^"]*)"/g)) assert.equal(pathProblem(match[1]!), null, `${id}: ${match[1]!.slice(0, 60)}`);
     const used = new Set([...(html + css).matchAll(/animation(?:-name)?:\s*([a-z][\w-]*)/g)].map((match) => match[1]!));
     for (const name of used) if (name !== "none") assert.ok(css.includes(`@keyframes ${name} `), `${id}: @keyframes ${name}`);
-    assert.match(css, /prefers-reduced-motion: reduce/, `${id}: still for viewers who turn motion off`);
+    assert.doesNotMatch(css, /prefers-reduced-motion/, `${id}: moves whatever the system's motion setting (OBS follows it)`);
     assert.ok(css.includes(`.row { -webkit-backdrop-filter: ${CHAT_SCENE_BACKDROP.light}; backdrop-filter: ${CHAT_SCENE_BACKDROP.light}; }`), `${id}: messages blur and dim what is behind light text`);
     assert.equal(chatSceneHtml({ scene: id }), html, `${id}: the same scene on every call`);
     const dom = new JSDOM(`<div>${html}</div>`);

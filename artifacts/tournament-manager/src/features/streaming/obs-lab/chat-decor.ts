@@ -148,19 +148,6 @@ export function chatAmbientParticles(config: Pick<CameraChatConfig, "ambient" | 
   });
 }
 
-/**
- * Where each particle stands when motion is reduced (`prefers-reduced-motion`, e.g. Windows animation effects off): the
- * renderers stop the particles, so snow, hearts, rain... would stay where they start, outside the panel, and the effect
- * would show nothing. Those are spread over the panel instead (an even golden-ratio spread, so no random numbers move
- * the particles of the moving look); particles that already start inside (sparkles, stars...) keep their place (null).
- */
-export function chatAmbientStillTops(config: Pick<CameraChatConfig, "ambient" | "ambientDensity" | "ambientColor">): (string | null)[] {
-  return chatAmbientParticles(config).map((particle, index) => {
-    const top = Number.parseFloat(particle.style.top);
-    return top >= 0 && top <= 100 ? null : `${round(6 + 86 * ((index * 0.6180339887 + 0.21) % 1))}%`;
-  });
-}
-
 /** A particle's inline style as CSS text (the widget writes it into its HTML; the preview sets the same values). */
 export function ambientStyleText(particle: AmbientParticle): string {
   return Object.entries(particle.style)
@@ -219,13 +206,6 @@ export function getChatDecorCss(config: CameraChatConfig, panel: string, row: st
       "@keyframes chat-amb-wander { 0%, 100% { transform: translate(0, 0); opacity: .2; } 25% { transform: translate(14px, -10px); opacity: 1; } 50% { transform: translate(-6px, -20px); opacity: .4; } 75% { transform: translate(-14px, -6px); opacity: .9; } }",
       "@keyframes chat-amb-petal { 0% { top: -8%; transform: translateX(0) rotate(0deg); } 50% { transform: translateX(18px) rotate(200deg); } 100% { top: 108%; transform: translateX(-10px) rotate(400deg); } }",
     );
-    // With motion reduced the renderers stop the particles: those that start outside the panel stand still on it, and
-    // fog (its faintness comes only from its animation) keeps about the faintness it has when it moves.
-    const still = chatAmbientStillTops(config)
-      .map((top, index) => top && `.chat-ambient > .chat-amb:nth-child(${index + 1}) { top: ${top} !important; }`)
-      .filter(Boolean);
-    if (config.ambient === "fog") still.push(".chat-amb-fog { opacity: .3; }");
-    if (still.length) rules.push(`@media (prefers-reduced-motion: reduce) { ${still.join(" ")} }`);
   }
   const scene = getChatSceneCss(config, panel, row);
   if (scene) rules.push(scene);
@@ -250,7 +230,6 @@ export function getChatDecorCss(config: CameraChatConfig, panel: string, row: st
       ".chat-combo { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: #facc15; color: #1c1917; font-size: .78em; font-weight: 900; line-height: 1.55; vertical-align: middle; animation: chat-combo-pop .4s cubic-bezier(.2,1.6,.4,1) both; }",
       ".chat-combo[data-hot=\"1\"] { background: linear-gradient(90deg, #f97316, #ef4444); color: #fff; box-shadow: 0 0 10px rgba(249,115,22,.7); }",
       "@keyframes chat-combo-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }",
-      "@media (prefers-reduced-motion: reduce) { .chat-combo { animation: none !important; } }",
     );
   }
   if (config.nameStyle !== "plain") {
@@ -267,7 +246,7 @@ export function getChatDecorCss(config: CameraChatConfig, panel: string, row: st
         "@keyframes chat-name-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }",
       ],
     };
-    rules.push(...nameRules[config.nameStyle], "@media (prefers-reduced-motion: reduce) { .chat-name { animation: none !important; } }");
+    rules.push(...nameRules[config.nameStyle]);
   }
   // The theme skin comes last, so its own look wins over the shared rules above.
   const skin = getChatSkinCss(config, panel, row);
@@ -309,9 +288,6 @@ export function getChatDecorCss(config: CameraChatConfig, panel: string, row: st
       `.chat-hype[data-hot="1"] .chat-hype-label { color: #fb923c; animation: chat-hype-pulse .8s ease-in-out infinite; }`,
       "@keyframes chat-hype-pulse { 50% { transform: scale(1.12); text-shadow: 0 0 8px #fb923c; } }",
     );
-  }
-  if (config.goalKind !== "none" || config.hypeMeter) {
-    rules.push("@media (prefers-reduced-motion: reduce) { .chat-goal-fill, .chat-hype-fill, .chat-hype-label { animation: none !important; transition: none !important; } }");
   }
   if (config.bubbleShape === "tail" && config.messageBackground) {
     const side = config.textAlign === "right" ? "right" : "left";

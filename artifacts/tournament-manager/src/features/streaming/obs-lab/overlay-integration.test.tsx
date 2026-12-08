@@ -169,8 +169,8 @@ test("chat motion presets stay in sync between browser source, preview and Strea
     const previewStyle = preview.container.querySelector("style")?.textContent ?? "";
     const exported = generateStreamElementsWidget(config);
     assert.match(exported.css, /animation: se-chat-in 460ms/);
-    assert.match(previewStyle, /prefers-reduced-motion: reduce/);
-    assert.match(exported.css, /prefers-reduced-motion: reduce/);
+    // The chat moves as set, whatever the system's "reduce motion" says (OBS follows that Windows setting too).
+    assert.doesNotMatch(previewStyle + exported.css, /prefers-reduced-motion/);
     const transform = {
       rise: "translateY(14px)",
       slide: "translateX(-22px)",
