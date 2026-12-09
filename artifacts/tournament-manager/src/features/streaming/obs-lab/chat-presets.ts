@@ -5,7 +5,7 @@ import { chatSceneFor } from "./chat-scenes";
 /** Ready-made chat looks for the configurator; each one is a complete, URL-safe configuration. */
 export type ChatPresetId =
   | "glass" | "minimal" | "compact" | "neon" | "classic" | "bubbles" | "light" | "clear" | "terminal" | "esport" | "rainbow"
-  | "winter" | "christmas" | "halloween" | "valentine"
+  | "winter" | "christmas" | "christmaseve" | "fairylights" | "fireplace" | "gingerbread" | "holly" | "candycane" | "sweater" | "halloween" | "valentine"
   | "paper" | "noir" | "gold" | "cyberpunk" | "synthwave" | "retro" | "fps" | "kawaii" | "candy" | "mint" | "coffee"
   | "ocean" | "forest" | "space" | "sunset" | "sakura" | "autumn" | "newyear" | "easter" | "summer"
   | "matrix" | "fantasy" | "steampunk" | "gothic" | "dragon" | "princess" | "cottoncandy" | "lilac" | "unicorn"
@@ -17,7 +17,7 @@ export type ChatPresetId =
 
 export const CHAT_PRESET_IDS: readonly ChatPresetId[] =
   ["glass", "minimal", "compact", "neon", "classic", "bubbles", "light", "clear", "terminal", "esport", "rainbow",
-    "winter", "christmas", "halloween", "valentine",
+    "winter", "christmas", "christmaseve", "fairylights", "fireplace", "gingerbread", "holly", "candycane", "sweater", "halloween", "valentine",
     "paper", "noir", "gold", "cyberpunk", "synthwave", "retro", "fps", "kawaii", "candy", "mint", "coffee",
     "ocean", "forest", "space", "sunset", "sakura", "autumn", "newyear", "easter", "summer",
     "matrix", "fantasy", "steampunk", "gothic", "dragon", "princess", "cottoncandy", "lilac", "unicorn",
@@ -27,19 +27,21 @@ export const CHAT_PRESET_IDS: readonly ChatPresetId[] =
     "textonly", "subtitles", "linework", "killfeed", "lowerthird", "texting", "ticket", "sketch", "quotes", "night",
     "lofi", "editor", "highcontrast", "teletext", "zen", "swiss", "ereader", "receipt", "airmail", "desktop"];
 
-export type ChatPresetCategory = "subtle" | "classic" | "neon" | "fantasy" | "cute" | "abstract" | "nature" | "seasonal";
+export type ChatPresetCategory = "subtle" | "holidays" | "classic" | "neon" | "fantasy" | "cute" | "abstract" | "nature" | "seasonal";
 
 /** Looks grouped for the pickers; every look is in exactly one group. */
 export const CHAT_PRESET_CATEGORIES: Record<ChatPresetCategory, readonly ChatPresetId[]> = {
   // Calm looks: no scene, particles or loops; type, shape and colour carry them.
   subtle: ["textonly", "subtitles", "linework", "killfeed", "lowerthird", "texting", "ticket", "sketch", "quotes", "night", "lofi", "editor", "highcontrast", "teletext", "zen", "swiss", "ereader", "receipt", "airmail", "desktop"],
+  // Christmas and winter in one chip, second while the season lasts (moving it later is this one line).
+  holidays: ["christmas", "christmaseve", "fairylights", "fireplace", "gingerbread", "holly", "candycane", "sweater", "winter", "newyear"],
   classic: ["glass", "minimal", "compact", "classic", "light", "clear", "paper", "noir", "gold", "chalkboard", "blueprint", "newspaper", "corkboard"],
   neon: ["neon", "esport", "rainbow", "terminal", "cyberpunk", "synthwave", "retro", "fps", "matrix", "amberterm", "neontokyo", "arcade", "racing"],
   fantasy: ["fantasy", "steampunk", "gothic", "dragon", "pirate", "samurai", "horror", "western"],
   cute: ["bubbles", "kawaii", "candy", "mint", "coffee", "princess", "cottoncandy", "lilac", "unicorn", "bubblegum", "pastelgoth", "y2k", "peach"],
   abstract: ["aurora", "hologram", "memphis", "lavalamp", "vaporwave", "chrome", "neonwaves", "music", "comic"],
   nature: ["ocean", "forest", "space", "sunset", "sakura", "desert", "volcano", "jungle"],
-  seasonal: ["winter", "christmas", "halloween", "valentine", "autumn", "newyear", "easter", "summer", "spring", "carnival"],
+  seasonal: ["halloween", "valentine", "autumn", "easter", "summer", "spring", "carnival"],
 };
 
 export const CHAT_PRESET_CATEGORY_IDS = Object.keys(CHAT_PRESET_CATEGORIES) as ChatPresetCategory[];
@@ -48,6 +50,7 @@ export function chatPresetCategoryLabel(id: ChatPresetCategory | "all"): string 
   switch (id) {
     case "all": return t("obsLab.wszystkie_motywy");
     case "subtle": return t("obsLab.kategoria_stonowane");
+    case "holidays": return t("obsLab.kategoria_swieta_i_zima");
     case "classic": return t("obsLab.kategoria_klasyczne");
     case "neon": return t("obsLab.kategoria_neon");
     case "fantasy": return t("obsLab.kategoria_fantasy");
@@ -77,6 +80,13 @@ export function chatPresetLabel(id: ChatPresetId): string {
     case "rainbow": return t("obsLab.teczowa_ramka");
     case "winter": return t("obsLab.zima");
     case "christmas": return t("obsLab.swieta");
+    case "christmaseve": return t("obsLab.motyw_wigilia");
+    case "fairylights": return t("obsLab.motyw_girlanda_swiatel");
+    case "fireplace": return t("obsLab.motyw_kominek");
+    case "gingerbread": return t("obsLab.motyw_pierniki");
+    case "holly": return t("obsLab.motyw_jemiola_i_ostrokrzew");
+    case "candycane": return t("obsLab.motyw_cukrowa_laska");
+    case "sweater": return t("obsLab.motyw_swiateczny_sweter");
     case "halloween": return t("obsLab.halloween");
     case "valentine": return t("obsLab.walentynki");
     case "paper": return t("obsLab.motyw_papier");
@@ -174,6 +184,14 @@ const LOOK_TRAITS: Partial<Record<ChatPresetId, Partial<CameraChatConfig>>> = {
   clear: { fontFamily: "arialblack", animationStyle: "pop", nameUppercase: true, radius: 4, messageLayout: "stacked", nameStyle: "glow" },
   rainbow: { messageLayout: "bubble", bubbleShape: "skew", fontFamily: "trebuchet" },
   winter: { messageLayout: "stacked", fontFamily: "georgia", nameStyle: "glow", textReveal: "words" },
+  christmas: { fontFamily: "cambria", animationStyle: "swing" },
+  christmaseve: { fontFamily: "palatino", messageLayout: "bubble", animationStyle: "rise", textReveal: "words" },
+  fairylights: { fontFamily: "segoe", messageLayout: "inline", nameStyle: "glow", animationStyle: "fade", textReveal: "none" },
+  fireplace: { fontFamily: "georgia", messageLayout: "inline", nameStyle: "plain", animationStyle: "zoom" },
+  gingerbread: { fontFamily: "trebuchet", messageLayout: "stacked", nameStyle: "plain", animationStyle: "drop" },
+  holly: { fontFamily: "times", messageLayout: "stacked", nameStyle: "glow", animationStyle: "slide", textReveal: "none" },
+  candycane: { fontFamily: "bahnschrift", messageLayout: "stacked", animationStyle: "bounce" },
+  sweater: { fontFamily: "verdana", messageLayout: "stacked", nameStyle: "plain", nameUppercase: true, animationStyle: "pop", textReveal: "none" },
   summer: { messageLayout: "stacked", bubbleShape: "skew", fontFamily: "verdana", nameStyle: "gradient", animationStyle: "drop" },
   easter: { messageLayout: "stacked", bubbleShape: "outline", fontFamily: "segoeprint", animationStyle: "swing" },
   sakura: { messageLayout: "stacked", bubbleShape: "underline", messageBackground: false, fontFamily: "cambria", nameStyle: "shimmer" },
@@ -276,7 +294,16 @@ const THEME_IDENTITY: Partial<Record<ChatPresetId, Partial<CameraChatConfig>>> =
   jungle: { ornament: "leaf", ornamentColor: "#bef264" },
   // Seasons
   winter: { ornament: "snow", ornamentColor: "#e0f2fe" },
-  christmas: { ornament: "star", ornamentColor: "#facc15" },
+  christmas: { ornament: "star", ornamentColor: "#f6c453" },
+  christmaseve: { ornament: "comet", ornamentColor: "#fde68a" },
+  fairylights: { nameTag: "underline", ornament: "none" },
+  // Carols by the fire.
+  fireplace: { ornament: "sparkle", ornamentColor: "#fb923c" },
+  // The Toruń gingerbread heart.
+  gingerbread: { ornament: "heart", ornamentColor: "#e0473f" },
+  holly: { ornament: "leaf", ornamentColor: "#86efac" },
+  candycane: { nameTag: "pill", ornament: "target", ornamentColor: "#dc2626" },
+  sweater: { nameTag: "box", ornament: "snowman", ornamentColor: "#f3e9d2" },
   halloween: { ornament: "moon", ornamentColor: "#f97316" },
   valentine: { ornament: "heart", ornamentColor: "#fb7185" },
   autumn: { ornament: "leaf", ornamentColor: "#ea580c" },
@@ -524,32 +551,98 @@ function basePresetConfig(id: ChatPresetId): CameraChatConfig {
         frameStyle: "glow",
         frameColor: "#7dd3fc",
         frameWidth: 2,
-        ambient: "snow",
+        // The one snow of the look: the scene draws none.
+        ambient: "flakes",
         ambientDensity: 18,
         ambientColor: "#e0f2fe",
       };
     case "christmas":
+      // A velvet evening: one wine hue, a gold frame, the classic snow (kept: old addresses) as the far layer.
       return {
         ...base,
-        panelColor: "#2a0a0a",
+        panelColor: "#3b0a14",
         panelGradient: true,
-        panelColor2: "#0f2a14",
-        panelOpacity: 84,
+        panelColor2: "#14040a",
+        panelGradientAngle: 170,
+        panelOpacity: 88,
         radius: 18,
         showBorders: false,
         bubbleColor: "#fde68a",
         bubbleOpacity: 7,
         readableNames: true,
         namePalette: "warm",
-        animationStyle: "bounce",
         newMessageEffect: "glow",
-        frameStyle: "flow",
-        frameColor: "#ef4444",
-        frameColor2: "#22c55e",
-        frameWidth: 3,
+        frameStyle: "glow",
+        frameColor: "#e9c46a",
+        frameColor2: "#facc15",
+        frameWidth: 2,
         ambient: "snow",
-        ambientDensity: 14,
-        ambientColor: "#ffffff",
+        ambientDensity: 10,
+        ambientColor: "#f1f5f9",
+        // Opaque cards over the art: a faded older row would let the scene show through the text.
+        fadeOldMessages: false,
+      };
+    // Holidays: the Christmas looks (all with a scene of their own).
+    case "christmaseve":
+      return {
+        ...base,
+        panelColor: "#0b1433", panelGradient: true, panelColor2: "#1d1846", panelGradientAngle: 180, panelOpacity: 86, radius: 14,
+        showBorders: false, bubbleColor: "#121a3c", bubbleOpacity: 88, textColor: "#f8f4ea", readableNames: true, namePalette: "cool",
+        animationDurationMs: 700, frameStyle: "corners", frameColor: "#f3d48b", frameWidth: 2,
+        ambient: "flakes", ambientDensity: 12, ambientColor: "#e8f0ff", fadeOldMessages: false,
+      };
+    case "fairylights":
+      // The calm one: warm light at the edges, nothing moving behind the words.
+      return {
+        ...base,
+        panelColor: "#14110f", panelGradient: true, panelColor2: "#0b0908", panelGradientAngle: 180, panelOpacity: 82, radius: 14,
+        showBorders: false, bubbleColor: "#fff7e0", bubbleOpacity: 6, readableNames: true, namePalette: "warm",
+        animationDurationMs: 500, exitStyle: "fade", frameStyle: "none", ambient: "none", newMessageEffect: "none",
+      };
+    case "fireplace":
+      return {
+        ...base,
+        panelColor: "#1c0f0a", panelGradient: true, panelColor2: "#2a1208", panelGradientAngle: 180, panelOpacity: 90, radius: 12,
+        showBorders: false, bubbleColor: "#2a1208", bubbleOpacity: 88, readableNames: true, namePalette: "warm",
+        animationDurationMs: 450, newMessageEffect: "glow", frameStyle: "pulse", frameColor: "#fb923c", frameWidth: 2,
+        ambient: "embers", ambientDensity: 10, ambientColor: "#fdba74", fadeOldMessages: false,
+      };
+    case "gingerbread":
+      // A plum night (apart from the brown fireplace) and cookie cards with piped icing.
+      return {
+        ...base,
+        panelColor: "#2d1424", panelGradient: true, panelColor2: "#1a0b15", panelGradientAngle: 180, panelOpacity: 92, radius: 16,
+        showBorders: false, bubbleColor: "#6e3b1c", bubbleOpacity: 100, textColor: "#fff7ed", readableNames: true, namePalette: "warm",
+        animationDurationMs: 520, newMessageEffect: "pulse", frameStyle: "solid", frameColor: "#f5e6cf", frameWidth: 3,
+        ambient: "glints", ambientDensity: 8, ambientColor: "#fff1cc", fadeOldMessages: false,
+      };
+    case "holly":
+      // Outline cards: the text stands on the panel.
+      return {
+        ...base,
+        panelColor: "#052e1a", panelGradient: true, panelColor2: "#0b3d24", panelGradientAngle: 180, panelOpacity: 88, radius: 14,
+        showBorders: false, messageBackground: true, bubbleShape: "outline", bubbleColor: "#0b3d24", bubbleOpacity: 40,
+        readableNames: true, namePalette: "warm", animationDurationMs: 550, newMessageEffect: "none",
+        frameStyle: "gradient", frameColor: "#d4af37", frameColor2: "#86efac", frameWidth: 2,
+        ambient: "glints", ambientDensity: 10, ambientColor: "#fcd34d",
+      };
+    case "candycane":
+      // The light one: white cards, dark text, one green nick colour.
+      return {
+        ...base,
+        panelColor: "#fff1f2", panelGradient: true, panelColor2: "#ffe4e6", panelGradientAngle: 180, panelOpacity: 94, radius: 16,
+        showBorders: false, bubbleColor: "#ffffff", bubbleOpacity: 92, textColor: "#3f0d12", textOpacity: 100, textShadow: "none",
+        readableNames: true, nameColorMode: "single", nameColor: "#15803d", animationDurationMs: 500, newMessageEffect: "none",
+        frameStyle: "solid", frameColor: "#dc2626", frameWidth: 3, ambient: "none", fadeOldMessages: false,
+      };
+    case "sweater":
+      // Red knit with sewn-on green patches (the pixel card draws its stepped edge in the frame colour); almost static.
+      return {
+        ...base,
+        panelColor: "#8e1b2c", panelGradient: false, panelOpacity: 94, radius: 6,
+        showBorders: false, messageBackground: true, bubbleShape: "pixel", bubbleColor: "#14532d", bubbleOpacity: 92, textColor: "#fff7ed",
+        readableNames: true, namePalette: "pastel", animationDurationMs: 320, newMessageEffect: "none",
+        frameStyle: "solid", frameColor: "#f3e9d2", frameWidth: 3, ambient: "none", fadeOldMessages: false,
       };
     case "halloween":
       return {

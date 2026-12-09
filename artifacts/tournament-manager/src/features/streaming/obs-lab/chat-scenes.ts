@@ -2,327 +2,48 @@
  * Theme scenes: an animated picture behind the messages. Waves at the surface, fish and seaweed in a sea that gets
  * darker the deeper it goes; pine trees under the moon; comets and a ship passing in space; a real sunset over the sea;
  * maple, oak and birch leaves; fireworks; falling Easter eggs; a café awning and a steaming cup; turning gears and
- * steam; a dragon's fire from off-screen and a dragon far away; an animated aurora; and more.
+ * steam; a dragon's fire from off-screen and a dragon far away; an animated aurora; the holiday looks; and more.
  *
  * Shared by the React preview, the OBS page and the native StreamElements widget. A scene's markup is fixed: it is built
- * only from constants in this file (never from anything the streamer or a viewer types), sits behind the message list
- * and takes no clicks. Messages blur what is behind them a little, so the picture never fights with the text.
+ * only from constants in this file, in the scene kit (chat-scene-kit.ts) and in the holiday modules (holiday-scenes/,
+ * one per look), never from anything the streamer or a viewer types. It sits behind the message list and takes no
+ * clicks. Messages blur what is behind them a little, so the picture never fights with the text.
+ *
+ * This file holds the shapes and the scenes of the other looks, registers every scene under its look's id, and builds
+ * the shared rules (levels, the row backdrop, the shared keyframes).
  */
 import type { CameraChatConfig } from "./camera-chat-settings";
-
-type Style = Record<string, string | number>;
-type Scene = { html: string; css: string[] };
-
-// --- Small helpers ------------------------------------------------------------------------------------------------
-
-/** Small deterministic generator (mulberry32): the same scene in every renderer and on every reload. */
-function seeded(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let value = state;
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const r1 = (value: number) => Math.round(value * 10) / 10;
-
-const styleText = (style: Style) =>
-  Object.entries(style)
-    .map(([key, value]) => `${key.startsWith("--") ? key : key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value}`)
-    .join("; ");
-
-/** An absolutely placed piece of the scene. */
-const item = (name: string, style: Style, inner = "") =>
-  `<span class="cs${name ? ` cs-${name}` : ""}" style="${styleText(style)}">${inner}</span>`;
-
-const svg = (viewBox: string, body: string, fit = "xMidYMid meet", style = "") =>
-  `<svg viewBox="${viewBox}" preserveAspectRatio="${fit}"${style ? ` style="${style}"` : ""}>${body}</svg>`;
-
-/** A smooth, irregular line repeating every 600 units, drawn twice (0..1200) so it can scroll without a seam. */
-function periodicCurve(seed: number, crests: number, low: number, high: number): string {
-  const random = seeded(seed);
-  const count = crests * 2;
-  const step = 600 / count;
-  const base = Array.from({ length: count }, (_, index): [number, number] => {
-    const x = index === 0 ? 0 : step * index + (random() - 0.5) * step * 0.6;
-    const crest = index % 2 === 0;
-    const y = crest ? low + random() * (high - low) * 0.3 : low + (high - low) * (0.62 + random() * 0.38);
-    return [x, y];
-  });
-  const at = (k: number): [number, number] => {
-    const wrap = Math.floor(k / count);
-    const [x, y] = base[((k % count) + count) % count]!;
-    return [x + wrap * 600, y];
-  };
-  let path = `M0,${r1(at(0)[1])}`;
-  for (let k = 0; k < count * 2; k += 1) {
-    const [p0, p1, p2, p3] = [at(k - 1), at(k), at(k + 1), at(k + 2)];
-    path += ` C${r1(p1[0] + (p2[0] - p0[0]) / 6)},${r1(p1[1] + (p2[1] - p0[1]) / 6)} ${r1(p2[0] - (p3[0] - p1[0]) / 6)},${r1(p2[1] - (p3[1] - p1[1]) / 6)} ${r1(p2[0])},${r1(p2[1])}`;
-  }
-  return path;
-}
-
-type WaveOptions = {
-  seed: number;
-  crests: number;
-  height: number;
-  color: string;
-  foam?: string;
-  duration: number;
-  back?: boolean;
-  bob: number;
-  /** true: filled above the line (the surface seen from below); false: filled below it (the sea). */
-  top: boolean;
-  offset?: number;
-  /** Where a sea wave sits (its top edge), instead of resting on the bottom. */
-  at?: string;
-};
-
-/** A wave band that scrolls, swells and bobs at its own pace; two or three of them never line up. */
-function waveLayer(options: WaveOptions): string {
-  const curve = periodicCurve(options.seed, options.crests, 16, 84);
-  const fill = `<path d="${curve}${options.top ? " L1200,0 L0,0 Z" : " L1200,100 L0,100 Z"}" fill="${options.color}"/>`;
-  const foam = options.foam ? `<path d="${curve}" fill="none" stroke="${options.foam}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>` : "";
-  const edge: Style = options.at ? { top: options.at } : options.top ? { top: `${options.offset ?? 0}px` } : { bottom: `${options.offset ?? 0}px` };
-  const swell = `transform-origin: 50% ${options.top ? "0" : "100%"}; animation: cs-swell ${r1(options.bob * 1.4)}s ease-in-out infinite alternate`;
-  return item("", { left: 0, width: "100%", height: `${options.height}px`, ...edge, animation: `cs-bob ${options.bob}s ease-in-out infinite alternate` },
-    item("", { left: 0, top: 0, width: "200%", height: "100%", animation: `${options.back ? "cs-drift-back" : "cs-drift"} ${options.duration}s linear infinite` },
-      svg("0 0 1200 100", fill + foam, "none", swell)));
-}
-
-type FallOptions = {
-  seed: number;
-  count: number;
-  shapes: string[];
-  viewBox: string;
-  size: [number, number];
-  duration: [number, number];
-  spin: "flutter" | "tumble" | "rock";
-  rise?: boolean;
-  opacity?: number;
-};
-
-/** Things that fall (leaves, eggs, candy) or rise (ice, motes), each swaying and turning at its own pace. */
-function fallers(options: FallOptions): string {
-  const random = seeded(options.seed);
-  const between = ([min, max]: [number, number]) => min + (max - min) * random();
-  return Array.from({ length: options.count }, (_, index) => {
-    const size = Math.round(between(options.size));
-    const time = r1(between(options.duration));
-    const swayTime = r1(2.6 + random() * 2.4);
-    const spinTime = r1(options.spin === "flutter" ? 2.4 + random() * 2.6 : 6 + random() * 6);
-    const spin = options.spin === "flutter" ? "cs-flutter" : options.spin === "tumble" ? (index % 2 ? "cs-spin" : "cs-spin-back") : "cs-rock";
-    const motion = options.rise ? "cs-rise" : "cs-fall";
-    return item("", {
-      left: `${r1(random() * 92)}%`,
-      top: options.rise ? "104%" : "-12%",
-      width: `${size}px`,
-      height: `${size}px`,
-      opacity: options.opacity ?? 1,
-      animation: `${motion} ${time}s linear ${-r1(random() * time)}s infinite`,
-    }, item("", { inset: 0, animation: `cs-sway ${swayTime}s ease-in-out ${-r1(random() * swayTime)}s infinite alternate` },
-      svg(options.viewBox, options.shapes[index % options.shapes.length]!, "xMidYMid meet",
-        `animation: ${spin} ${spinTime}s ${options.spin === "rock" ? "ease-in-out" : "linear"} ${-r1(random() * spinTime)}s infinite${options.spin === "rock" ? " alternate" : ""}`)));
-  }).join("");
-}
-
-type CrossOptions = {
-  name: string;
-  body: string;
-  viewBox: string;
-  width: number;
-  height: number;
-  top: string;
-  duration: number;
-  delay: number;
-  /** Share of the cycle spent crossing; the rest of the time it is off-screen. */
-  share?: number;
-  back?: boolean;
-  bob?: number;
-  opacity?: number;
-  bodyStyle?: string;
-};
-
-/** Something crossing the panel now and then (fish, a ship, a dragon, birds, a race car). */
-function crosser(options: CrossOptions): Scene {
-  const share = Math.round((options.share ?? 1) * 1000) / 10;
-  const start = `-${options.width + 12}px`;
-  const end = "calc(100% + 12px)";
-  const [from, to] = options.back ? [end, start] : [start, end];
-  const keyframes = `@keyframes cs-${options.name} { 0% { left: ${from}; } ${share}% { left: ${to}; } 100% { left: ${to}; } }`;
-  const inner = svg(options.viewBox, options.body, "xMidYMid meet", options.bodyStyle ?? "");
-  const flipped = options.back ? item("", { inset: 0, transform: "scaleX(-1)" }, inner) : inner;
-  const bobbing = options.bob ? item("", { inset: 0, animation: `cs-bob ${options.bob}s ease-in-out infinite alternate` }, flipped) : flipped;
-  return {
-    html: item("", {
-      left: start,
-      top: options.top,
-      width: `${options.width}px`,
-      height: `${options.height}px`,
-      opacity: options.opacity ?? 1,
-      animation: `cs-${options.name} ${options.duration}s linear ${options.delay}s infinite`,
-    }, bobbing),
-    css: [keyframes],
-  };
-}
-
-/** Small stars that only fade in and out a little (no pulsing size). */
-function stars(seed: number, count: number, bottom: number, colors: string[]): string {
-  const random = seeded(seed);
-  return Array.from({ length: count }, (_, index) => {
-    const size = r1(1 + random() * 1.8);
-    const time = r1(4 + random() * 5);
-    return item("star", {
-      left: `${r1(random() * 98)}%`,
-      top: `${r1(random() * bottom)}%`,
-      width: `${size}px`,
-      height: `${size}px`,
-      background: colors[index % colors.length]!,
-      animation: index % 3 === 0 ? `cs-twinkle ${time}s ease-in-out ${-r1(random() * time)}s infinite` : "none",
-      opacity: index % 3 === 0 ? 1 : r1(0.45 + random() * 0.5),
-    });
-  }).join("");
-}
-
-/** A row of pine trees as one shape (three tiers and a trunk each). */
-function pines(seed: number, count: number, minHeight: number, maxHeight: number, span = 1200, base = 120): string {
-  const random = seeded(seed);
-  let path = "";
-  for (let index = 0; index < count; index += 1) {
-    const x = (span / count) * (index + 0.5) + (random() - 0.5) * (span / count) * 0.8;
-    const height = minHeight + random() * (maxHeight - minHeight);
-    const width = height * (0.42 + random() * 0.14);
-    const top = base - height;
-    const tier = (t: number) => top + height * 0.9 * (t / 3);
-    const half = (t: number) => (width / 2) * (0.55 + 0.45 * (t / 3));
-    const right: string[] = [];
-    const left: string[] = [];
-    for (let t = 1; t <= 3; t += 1) {
-      right.push(`${r1(x + half(t))},${r1(tier(t))}`);
-      left.unshift(`${r1(x - half(t))},${r1(tier(t))}`);
-      if (t < 3) {
-        right.push(`${r1(x + half(t) * 0.45)},${r1(tier(t))}`);
-        left.unshift(`${r1(x - half(t) * 0.45)},${r1(tier(t))}`);
-      }
-    }
-    const trunk = Math.max(2, width * 0.05);
-    path += `M${r1(x)},${r1(top)} L${right.join(" L")} L${r1(x + trunk)},${r1(tier(3))} L${r1(x + trunk)},${base} L${r1(x - trunk)},${base} L${r1(x - trunk)},${r1(tier(3))} L${left.join(" L")} Z `;
-  }
-  return path.trim();
-}
-
-/** Mountains with snow on the peaks. */
-function mountains(seed: number, color: string, snow: string): string {
-  const random = seeded(seed);
-  const points: Array<[number, number]> = [[0, 70]];
-  const peaks: Array<[number, number, number, number]> = [];
-  let x = 0;
-  while (x < 1200) {
-    const peakX = x + 60 + random() * 90;
-    const peakY = 8 + random() * 38;
-    const valleyX = peakX + 60 + random() * 90;
-    const valleyY = 58 + random() * 28;
-    points.push([peakX, peakY], [valleyX, valleyY]);
-    peaks.push([peakX, peakY, x, valleyX]);
-    x = valleyX;
-  }
-  const outline = `M${points.map(([px, py]) => `${r1(px)},${r1(py)}`).join(" L")} L1200,100 L0,100 Z`;
-  const caps = peaks.map(([px, py]) => {
-    const drop = 12 + random() * 6;
-    const spread = drop * 1.3;
-    return `M${r1(px)},${r1(py)} L${r1(px + spread)},${r1(py + drop)} L${r1(px + spread * 0.4)},${r1(py + drop * 0.7)} L${r1(px)},${r1(py + drop)} L${r1(px - spread * 0.5)},${r1(py + drop * 0.75)} L${r1(px - spread)},${r1(py + drop)} Z`;
-  }).join(" ");
-  return `<path d="${outline}" fill="${color}"/><path d="${caps}" fill="${snow}"/>`;
-}
-
-/** A city skyline with lit windows; some of them flicker. */
-type SkylineBox = { span: number; base: number; minHeight: number; maxHeight: number; minWidth: number; maxWidth: number; window: number; lit: number };
-const WIDE_SKYLINE: SkylineBox = { span: 1200, base: 100, minHeight: 30, maxHeight: 92, minWidth: 34, maxWidth: 80, window: 3.5, lit: 0.22 };
-
-function skyline(seed: number, color: string, lights: string[], flicker: boolean, box: SkylineBox = WIDE_SKYLINE): string {
-  const random = seeded(seed);
-  let buildings = "";
-  let windows = "";
-  let x = -4;
-  const pitch = box.window * 2.3;
-  while (x < box.span) {
-    const width = box.minWidth + random() * (box.maxWidth - box.minWidth);
-    const height = box.minHeight + random() * (box.maxHeight - box.minHeight);
-    const top = box.base - height;
-    buildings += `<rect x="${r1(x)}" y="${r1(top)}" width="${r1(width)}" height="${r1(height + 2)}" fill="${color}"/>`;
-    if (random() < 0.3) buildings += `<rect x="${r1(x + width / 2 - 1)}" y="${r1(top - box.window * 3)}" width="2" height="${r1(box.window * 3)}" fill="${color}"/>`;
-    for (let wy = top + box.window * 1.5; wy < box.base - box.window * 1.2; wy += pitch) {
-      for (let wx = x + box.window * 1.4; wx < x + width - box.window * 1.8; wx += pitch) {
-        if (random() < box.lit) {
-          const light = lights[Math.floor(random() * lights.length)]!;
-          const blink = flicker && random() < 0.18 ? ` class="cs-win" style="animation-delay: ${-r1(random() * 6)}s"` : "";
-          windows += `<rect x="${r1(wx)}" y="${r1(wy)}" width="${box.window}" height="${r1(box.window * 0.85)}" fill="${light}"${blink}/>`;
-        }
-      }
-    }
-    x += width + 1 + random() * 4;
-  }
-  return buildings + windows;
-}
-
-/** A whole city standing on the ground in three planes (far, middle, near) with a wet street glowing at the bottom. */
-function city(seed: number, colors: [string, string, string], lights: string[], street: string): string {
-  const far: SkylineBox = { span: 420, base: 400, minHeight: 170, maxHeight: 390, minWidth: 24, maxWidth: 52, window: 2.6, lit: 0.16 };
-  const middle: SkylineBox = { span: 420, base: 260, minHeight: 80, maxHeight: 250, minWidth: 28, maxWidth: 60, window: 3, lit: 0.24 };
-  const near: SkylineBox = { span: 420, base: 110, minHeight: 36, maxHeight: 104, minWidth: 34, maxWidth: 74, window: 3.4, lit: 0.3 };
-  return item("", { left: 0, right: 0, bottom: 0, height: "82%", opacity: 0.5 }, svg("0 0 420 400", skyline(seed, colors[0], lights, false, far), "xMidYMax slice"))
-    + item("", { left: 0, right: 0, bottom: 0, height: "54%", opacity: 0.85 }, svg("0 0 420 260", skyline(seed + 1, colors[1], lights, true, middle), "xMidYMax slice"))
-    + item("", { left: 0, right: 0, bottom: 0, height: "24%" }, svg("0 0 420 110", skyline(seed + 2, colors[2], lights, true, near), "xMidYMax slice"))
-    + item("", { left: 0, right: 0, bottom: 0, height: "9%", background: street });
-}
-
-/** A gear with teeth, round holes and an axle. */
-function gear(teeth: number, color: string): string {
-  const polar = (radius: number, angle: number) => `${r1(Math.cos(angle) * radius)},${r1(Math.sin(angle) * radius)}`;
-  const step = (Math.PI * 2) / teeth;
-  const outline: string[] = [];
-  for (let index = 0; index < teeth; index += 1) {
-    const angle = step * index;
-    outline.push(polar(40, angle), polar(50, angle + step * 0.14), polar(50, angle + step * 0.44), polar(40, angle + step * 0.58));
-  }
-  const circle = (cx: number, cy: number, radius: number) =>
-    `M${r1(cx + radius)},${r1(cy)} A${radius},${radius} 0 1 0 ${r1(cx - radius)},${r1(cy)} A${radius},${radius} 0 1 0 ${r1(cx + radius)},${r1(cy)} Z`;
-  const holes = Array.from({ length: 5 }, (_, index) => {
-    const angle = ((Math.PI * 2) / 5) * index;
-    return circle(Math.cos(angle) * 25, Math.sin(angle) * 25, 7);
-  }).join(" ");
-  return `<path d="M${outline.join(" L")} Z ${holes} ${circle(0, 0, 8)}" fill="${color}" fill-rule="evenodd"/><circle r="34" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="3"/>`;
-}
-
-type Firework = { x: number; y: number; color: string; size: number; duration: number; delay: number };
-
-/** A rocket goes up and bursts into sparks that fall a little and fade. */
-function fireworks(list: Firework[]): Scene {
-  const css: string[] = [
-    ".cs-fw-burst b { position: absolute; left: 0; top: 0; width: 0; height: 0; }",
-    ".cs-fw-burst i { position: absolute; left: -1px; top: -4px; width: 2px; height: 8px; border-radius: 2px; opacity: 0; }",
-    ".cs-fw-rocket { width: 2px; height: 12px; margin-left: -1px; border-radius: 2px; background: linear-gradient(180deg, #fff7ed, rgba(253,186,116,0)); opacity: 0; }",
-  ];
-  const html = list.map((firework, index) => {
-    const name = `cs-fw${index}`;
-    const timing = `${firework.duration}s ease-out ${firework.delay}s infinite`;
-    css.push(
-      `@keyframes ${name}-up { 0% { top: 104%; opacity: 0; } 4% { opacity: 1; } 28% { top: ${firework.y}%; opacity: 1; } 30%, 100% { top: ${firework.y}%; opacity: 0; } }`,
-      `@keyframes ${name}-fall { 0%, 30% { transform: translateY(0); } 90%, 100% { transform: translateY(16px); } }`,
-      `@keyframes ${name}-spark { 0%, 29% { opacity: 0; transform: translateY(0) scale(1); } 32% { opacity: 1; } 62% { opacity: .9; transform: translateY(-${firework.size}px) scale(.9); } 84%, 100% { opacity: 0; transform: translateY(-${firework.size + 6}px) scale(.4); } }`,
-      `@keyframes ${name}-flash { 0%, 29% { opacity: 0; transform: scale(.2); } 32% { opacity: .75; transform: scale(1); } 48%, 100% { opacity: 0; transform: scale(1.3); } }`,
-      `.${name} i { background: ${firework.color}; box-shadow: 0 0 4px ${firework.color}; animation: ${name}-spark ${timing}; }`,
-    );
-    const sparks = Array.from({ length: 14 }, (_, spark) => `<b style="transform: rotate(${r1((360 / 14) * spark)}deg)"><i></i></b>`).join("");
-    const flash = item("", { left: `-${firework.size}px`, top: `-${firework.size}px`, width: `${firework.size * 2}px`, height: `${firework.size * 2}px`, borderRadius: "50%", background: `radial-gradient(circle, ${firework.color} 0%, transparent 65%)`, opacity: 0, animation: `${name}-flash ${timing}` });
-    return item("fw-rocket", { left: `${firework.x}%`, top: "104%", animation: `${name}-up ${timing}` })
-      + `<span class="cs cs-fw-burst ${name}" style="left: ${firework.x}%; top: ${firework.y}%; animation: ${name}-fall ${timing}">${flash}${sparks}</span>`;
-  }).join("");
-  return { html, css };
-}
+import {
+  HOLIDAY_LOOK_CSS,
+  type HolidayLook,
+  type Scene,
+  city,
+  crosser,
+  fallers,
+  fireworks,
+  gear,
+  groundStrip,
+  hills,
+  item,
+  join,
+  mountains,
+  periodicCurve,
+  pines,
+  r1,
+  skyline,
+  stars,
+  svg,
+  waveLayer,
+} from "./chat-scene-kit";
+import { look as candycane } from "./holiday-scenes/candycane";
+import { look as christmas } from "./holiday-scenes/christmas";
+import { look as christmaseve } from "./holiday-scenes/christmaseve";
+import { look as fairylights } from "./holiday-scenes/fairylights";
+import { look as fireplace } from "./holiday-scenes/fireplace";
+import { look as gingerbread } from "./holiday-scenes/gingerbread";
+import { look as holly } from "./holiday-scenes/holly";
+import { look as sweater } from "./holiday-scenes/sweater";
+import { look as winter } from "./holiday-scenes/winter";
 
 // --- Shapes -------------------------------------------------------------------------------------------------------
 
@@ -375,8 +96,6 @@ const CHECKER_FLAG = `<rect x="0" y="0" width="2" height="34" fill="#d4d4d8"/>` 
   const row = Math.floor(index / 6);
   return `<rect x="${2 + column * 6}" y="${1 + row * 6}" width="6" height="6" fill="${(column + row) % 2 ? "#111111" : "#f5f5f5"}"/>`;
 }).join("");
-
-const SNOWFLAKE = `<g stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" fill="none">${Array.from({ length: 6 }, (_, index) => `<path d="M0,0 V-10 M0,-6 L-3,-8.5 M0,-6 L3,-8.5" transform="rotate(${index * 60})"/>`).join("")}</g>`;
 
 const BAT = `<path d="M20,8 C18,4 16,4 15,7 C12,2 6,2 1,6 C5,7 7,10 6,13 C9,11 12,12 13,15 C15,12 17,12 20,14 C23,12 25,12 27,15 C28,12 31,11 34,13 C33,10 35,7 39,6 C34,2 28,2 25,7 C24,4 22,4 20,8 Z" fill="#0b0b0f"/>`;
 
@@ -450,15 +169,22 @@ const PIXEL_ALIEN = (color: string) => {
 
 // --- Scenes -------------------------------------------------------------------------------------------------------
 
-const join = (...parts: Array<string | Scene>) => {
-  const html: string[] = [];
-  const css: string[] = [];
-  for (const part of parts) {
-    if (typeof part === "string") html.push(part);
-    else { html.push(part.html); css.push(...part.css); }
+/** The holiday looks, one module each in holiday-scenes/ (scene, lower part and their rules), under the look's id. */
+const HOLIDAY_LOOKS = { winter, christmas, christmaseve, fairylights, fireplace, gingerbread, holly, candycane, sweater } satisfies Record<string, HolidayLook>;
+type HolidayLookId = keyof typeof HOLIDAY_LOOKS;
+
+/** The holiday look of this scene id, if it is one. */
+const holidayLook = (id: string): HolidayLook | undefined => (Object.hasOwn(HOLIDAY_LOOKS, id) ? HOLIDAY_LOOKS[id as HolidayLookId] : undefined);
+
+/** One part (the lower part or the rules) of every holiday look that has it, keyed by the look's id. */
+function holidayParts<K extends "ground" | "sceneCss" | "groundCss">(part: K): Partial<Record<HolidayLookId, NonNullable<HolidayLook[K]>>> {
+  const parts: Partial<Record<HolidayLookId, NonNullable<HolidayLook[K]>>> = {};
+  for (const id of Object.keys(HOLIDAY_LOOKS) as HolidayLookId[]) {
+    const value = HOLIDAY_LOOKS[id][part];
+    if (value !== undefined) parts[id] = value as NonNullable<HolidayLook[K]>;
   }
-  return { html: html.join(""), css };
-};
+  return parts;
+}
 
 const SCENES = {
   ocean: (): Scene => {
@@ -674,25 +400,15 @@ const SCENES = {
     item("paper-rule", { left: "8px", right: "8px", top: "6px", height: "6px" }),
   ),
   // --- Seasons ---------------------------------------------------------------------------------------------------
-  winter: (): Scene => join(
-    item("", { inset: 0, background: "radial-gradient(circle at 0 0, rgba(255,255,255,.35), transparent 22%), radial-gradient(circle at 100% 0, rgba(255,255,255,.3), transparent 20%)" }),
-    item("", { left: 0, right: 0, top: "calc(50% - 110px)", height: "110px", opacity: 0.8 }, svg("0 0 1200 100", mountains(43, "#334155", "rgba(241,245,249,.85)"), "xMidYMax slice")),
-    item("", { left: "-30px", bottom: 0, width: "112px", height: "76%" }, svg("0 0 100 300", `<path d="${pines(21, 2, 220, 292, 100, 300)}" fill="#1e3a5f"/><path d="${pines(21, 2, 220, 292, 100, 300)}" fill="none" stroke="#f8fafc" stroke-width="3" stroke-dasharray="14 22" opacity=".85"/>`, "xMinYMax meet")),
-    item("", { right: "-26px", bottom: 0, width: "100px", height: "64%" }, svg("0 0 100 300", `<path d="${pines(29, 2, 200, 286, 100, 300)}" fill="#1e3a5f"/><path d="${pines(29, 2, 200, 286, 100, 300)}" fill="none" stroke="#f8fafc" stroke-width="3" stroke-dasharray="12 20" opacity=".85"/>`, "xMaxYMax meet")),
-    fallers({ seed: 101, count: 12, viewBox: "-12 -12 24 24", size: [10, 20], duration: [10, 18], spin: "tumble", opacity: 0.9, shapes: [SNOWFLAKE] }),
-  ),
-  christmas: (): Scene => join(
-    item("", { left: 0, right: 0, top: "-2px", height: "30px" }, svg("0 0 400 30", `<path d="M0,4 Q50,22 100,6 T200,6 T300,6 T400,4" stroke="#14532d" stroke-width="2" fill="none"/>`
-      + Array.from({ length: 16 }, (_, index) => {
-        const x = 12 + index * 25;
-        const y = 6 + Math.abs(Math.sin((x / 100) * Math.PI)) * 12;
-        return `<circle cx="${x}" cy="${r1(y + 5)}" r="4.2" fill="${["#ef4444", "#facc15", "#22c55e", "#38bdf8"][index % 4]}" class="cs-bulb" style="animation-delay: ${-r1((index % 4) * 0.4)}s"/>`;
-      }).join(""), "xMidYMin slice")),
-    item("", { right: "-8px", top: "18%", width: "110px", height: "58%" }, svg("0 0 100 160", `<path d="M50,6 L78,52 L64,52 L88,92 L70,92 L96,136 L4,136 L30,92 L12,92 L36,52 L22,52 Z" fill="#166534"/><rect x="43" y="136" width="14" height="18" fill="#78350f"/>`
-      + [[42, 44, "#ef4444"], [58, 64, "#facc15"], [36, 80, "#38bdf8"], [64, 100, "#ef4444"], [30, 116, "#facc15"], [52, 120, "#a855f7"], [74, 126, "#38bdf8"], [48, 92, "#f472b6"]].map(([cx, cy, color], index) => `<circle cx="${cx}" cy="${cy}" r="4" fill="${color}" class="cs-bulb" style="animation-delay: ${-r1(index * 0.35)}s"/>`).join("")
-      + `<path d="M50,0 L53,8 L61,8 L55,13 L57,21 L50,16 L43,21 L45,13 L39,8 L47,8 Z" fill="#fde047" class="cs-star-top"/>`, "xMaxYMin meet")),
-    fallers({ seed: 103, count: 10, viewBox: "-12 -12 24 24", size: [8, 16], duration: [10, 16], spin: "tumble", opacity: 0.85, shapes: [SNOWFLAKE] }),
-  ),
+  winter: HOLIDAY_LOOKS.winter.scene,
+  christmas: HOLIDAY_LOOKS.christmas.scene,
+  christmaseve: HOLIDAY_LOOKS.christmaseve.scene,
+  fairylights: HOLIDAY_LOOKS.fairylights.scene,
+  fireplace: HOLIDAY_LOOKS.fireplace.scene,
+  gingerbread: HOLIDAY_LOOKS.gingerbread.scene,
+  holly: HOLIDAY_LOOKS.holly.scene,
+  candycane: HOLIDAY_LOOKS.candycane.scene,
+  sweater: HOLIDAY_LOOKS.sweater.scene,
   halloween: (): Scene => join(
     item("", { right: "8%", top: "6%", width: "56px", height: "56px", borderRadius: "50%", background: "radial-gradient(circle at 40% 40%, #fff7ed, #fdba74 60%, #ea580c)", boxShadow: "0 0 30px 10px rgba(251,146,60,.35)" }),
     item("", { left: "-2px", top: "-2px", width: "86px", height: "86px", opacity: 0.55 }, svg("0 0 80 80", `<path d="M0,0 L80,80 M0,0 L40,80 M0,0 L80,40 M0,0 L0,80 M0,0 L80,0" stroke="#e5e7eb" stroke-width=".8"/>` + [16, 32, 48, 64].map((r) => `<path d="M0,${r} Q${r * 0.35},${r * 0.62} ${r * 0.45},${r * 0.9} Q${r * 0.6},${r * 0.6} ${r * 0.9},${r * 0.45} Q${r * 0.62},${r * 0.35} ${r},0" stroke="#e5e7eb" stroke-width=".8" fill="none"/>`).join(""), "xMinYMin meet")),
@@ -914,15 +630,6 @@ const SCENES = {
 
 // --- Lower parts --------------------------------------------------------------------------------------------------
 
-/** Soft hills along the bottom (two layers). */
-const hills = (seed: number, back: string, front: string, height: string) =>
-  item("", { left: 0, right: 0, bottom: 0, height }, svg("0 0 1200 100",
-    `<path d="${periodicCurve(seed, 2, 10, 50)} L1200,100 L0,100 Z" fill="${back}"/><path d="${periodicCurve(seed + 1, 3, 40, 75)} L1200,100 L0,100 Z" fill="${front}"/>`, "none"));
-
-/** A strip of ground drawn in a box of its own (keeps shapes undistorted; the sides are cut on narrow panels). */
-const groundStrip = (body: string, viewBox: string, height: string, style: Style = {}) =>
-  item("", { left: 0, right: 0, bottom: 0, height, ...style }, svg(viewBox, body, "xMidYMax slice"));
-
 const TOMBSTONES = `<path d="M0,120 L0,104 C60,96 140,100 200,96 C260,92 340,100 420,98 L420,120 Z" fill="#2a2036"/>`
   + [[30, 34, 1], [92, 26, 0], [150, 40, 1], [262, 30, 0], [318, 38, 1], [384, 28, 0]].map(([x, h, cross]) => cross
     ? `<path d="M${x! - 2},${100 - h!} h4 v-10 h8 v-4 h-8 v-8 h-4 v8 h-8 v4 h8 Z M${x! - 2},${100 - h!} h4 v${h} h-4 Z" fill="#4b3d5c"/>`
@@ -941,15 +648,7 @@ const FLOWER_MEADOW = (colors: string[]) => Array.from({ length: 70 }, (_, index
 }).join("");
 
 const GROUNDS: Partial<Record<keyof typeof SCENES, () => Scene | string>> = {
-  winter: () => join(
-    hills(301, "rgba(203,213,225,.75)", "rgba(241,245,249,.92)", "64px"),
-    item("", { left: "8%", bottom: "14px", width: "44px", height: "66px" }, svg("0 -8 40 68", `<circle cx="20" cy="46" r="13" fill="#f8fafc"/><circle cx="20" cy="26" r="9.5" fill="#f8fafc"/><circle cx="20" cy="11" r="7" fill="#f8fafc"/><circle cx="17.5" cy="9.5" r="1" fill="#111827"/><circle cx="22.5" cy="9.5" r="1" fill="#111827"/><path d="M20,12 L27,13 L20,14 Z" fill="#f97316"/><path d="M11,24 L1,18 M29,24 L39,18" stroke="#78350f" stroke-width="1.6"/><path d="M13,5 H27 L25,-6 H15 Z" fill="#111827"/><path d="M12,32 C16,36 24,36 28,32" stroke="#dc2626" stroke-width="3" fill="none"/>`, "xMidYMax meet")),
-  ),
-  christmas: () => join(
-    hills(311, "rgba(203,213,225,.7)", "rgba(241,245,249,.9)", "56px"),
-    item("", { left: "6%", bottom: "8px", width: "96px", height: "48px" }, svg("0 0 96 48", [[0, 18, 34, 30, "#dc2626", "#facc15"], [30, 8, 30, 40, "#16a34a", "#f8fafc"], [58, 22, 36, 26, "#2563eb", "#f472b6"]].map(([x, y, w, h, box, ribbon]) =>
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${box}"/><path d="M${(x as number) + (w as number) / 2 - 2},${y} h4 v${h} h-4 Z M${x},${(y as number) + (h as number) / 2 - 2} h${w} v4 h-${w} Z" fill="${ribbon}"/><path d="M${(x as number) + (w as number) / 2},${y} c-6,-8 -10,-2 0,0 c6,-8 10,-2 0,0" stroke="${ribbon}" stroke-width="2" fill="none"/>`).join(""), "xMidYMax meet")),
-  ),
+  ...holidayParts("ground"),
   halloween: () => join(
     groundStrip(TOMBSTONES, "0 0 420 120", "26%"),
     item("forest-fog", { left: "-20%", width: "140%", bottom: "0", height: "50px", animation: "cs-forest-fog 12s ease-in-out -4s infinite alternate" }),
@@ -1063,6 +762,7 @@ const GROUNDS: Partial<Record<keyof typeof SCENES, () => Scene | string>> = {
 
 /** Rules of the lower parts. */
 const GROUND_CSS: Partial<Record<keyof typeof SCENES, string[]>> = {
+  ...holidayParts("groundCss"),
   sakura: [
     ".cs-sakura-pond { background: linear-gradient(180deg, rgba(251,207,232,.25), rgba(147,197,253,.35) 40%, rgba(30,58,138,.45)); }",
     ".cs-sakura-ripple { border-radius: 50%; border: 1.5px solid rgba(255,255,255,.6); opacity: 0; }",
@@ -1100,6 +800,7 @@ const GROUND_CSS: Partial<Record<keyof typeof SCENES, string[]>> = {
 
 /** Rules each scene needs besides the shared ones (pieces named in its markup). */
 const SCENE_CSS: Partial<Record<keyof typeof SCENES, string[]>> = {
+  ...holidayParts("sceneCss"),
   ocean: [
     ".cs-ocean-ray { background: linear-gradient(180deg, rgba(186,230,253,.28), rgba(186,230,253,0)); transform: skewX(-16deg); transform-origin: 50% 0; filter: blur(2px); }",
     "@keyframes cs-ocean-ray { from { opacity: .25; transform: skewX(-20deg); } to { opacity: .75; transform: skewX(-10deg); } }",
@@ -1207,11 +908,6 @@ const SCENE_CSS: Partial<Record<keyof typeof SCENES, string[]>> = {
     ".cs-paper-fox { border-radius: 50%; background: rgba(139,90,43,.28); }",
     ".cs-paper-rule { border-top: 3px solid rgba(43,33,24,.85); border-bottom: 1px solid rgba(43,33,24,.85); }",
     ".cs-paper-torn { background: radial-gradient(circle at 6px 8px, transparent 0 5px, rgba(110,70,30,.35) 5.5px 6.5px, transparent 7px) 0 0 / 12px 8px repeat-x; }",
-  ],
-  christmas: [
-    ".cs-bulb { animation: cs-bulb 1.6s steps(1) infinite; }",
-    "@keyframes cs-bulb { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .35; } }",
-    ".cs-star-top { animation: cs-twinkle 2.4s ease-in-out infinite; filter: drop-shadow(0 0 4px #fde047); }",
   ],
   halloween: [
     ".cs-glowface { animation: cs-glow .3s ease-in-out infinite alternate; filter: drop-shadow(0 0 3px #facc15); }",
@@ -1378,7 +1074,7 @@ function buildScene(id: keyof typeof SCENES): Scene {
   if (!scene) {
     // Every scene is a whole picture from top to bottom: messages may sit at the top, at the bottom or fill the panel.
     const made = join(SCENES[id](), GROUNDS[id]?.() ?? "");
-    scene = { html: made.html, css: [...made.css, ...(SCENE_CSS[id] ?? []), ...(GROUND_CSS[id] ?? [])] };
+    scene = { html: made.html, css: [...made.css, ...(SCENE_CSS[id] ?? []), ...(GROUND_CSS[id] ?? []), ...(holidayLook(id) ? HOLIDAY_LOOK_CSS : [])] };
     built.set(id, scene);
   }
   return scene;
@@ -1389,10 +1085,16 @@ export function chatSceneHtml(config: Pick<CameraChatConfig, "scene">): string {
   return config.scene === "none" ? "" : buildScene(config.scene).html;
 }
 
-/** Shared and scene rules; `panel` and `row` are the renderer's own selectors for the chat panel and a message row. */
-export function getChatSceneCss(config: Pick<CameraChatConfig, "scene"> & Partial<Pick<CameraChatConfig, "textColor">>, panel: string, row: string): string {
+/**
+ * Shared and scene rules; `panel` and `row` are the renderer's own selectors for the chat panel and a message row.
+ * A holiday look also adds the rules for where the messages sit (`chatAnchor`, bottom when not given); no other scene
+ * depends on it.
+ */
+export function getChatSceneCss(config: Pick<CameraChatConfig, "scene"> & Partial<Pick<CameraChatConfig, "textColor" | "chatAnchor">>, panel: string, row: string): string {
   if (config.scene === "none") return "";
   const lightText = hexLuminance(config.textColor ?? "#ffffff") > 0.35;
+  const look = holidayLook(config.scene);
+  const anchorCss = (config.chatAnchor === "top" ? look?.topCss : look?.bottomCss) ?? [];
   return [
     `${panel} { position: relative; isolation: isolate; }`,
     ".chat-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; border-radius: inherit; }",
@@ -1440,5 +1142,6 @@ export function getChatSceneCss(config: Pick<CameraChatConfig, "scene"> & Partia
     "@keyframes cs-flagwave { from { transform: skewY(-8deg) scaleX(.9); } to { transform: skewY(8deg) scaleX(1); } }",
     ".chat-scene .cs-sway { transform-origin: 50% 100%; }",
     ...buildScene(config.scene).css,
+    ...anchorCss,
   ].join("\n");
 }

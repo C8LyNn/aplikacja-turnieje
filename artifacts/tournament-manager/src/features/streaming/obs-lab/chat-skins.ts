@@ -92,6 +92,11 @@ const ticketNotches =
 /** Receipt: the torn zigzag bottom edge of a till slip. */
 const receiptZigzag = "conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%";
 
+/** The holiday looks draw a whole picture behind the chat; their faint corner emblem would sit on the art. */
+const HOLIDAY_SCENE_EMBLEM = ".chat-emblem { display: none !important; }";
+/** Hidden only while a scene is drawn: with the plain background (or no scene) the emblem stays, as in other looks. */
+const holidaySceneEmblem = (config: CameraChatConfig): string[] => (config.scene !== "none" ? [HOLIDAY_SCENE_EMBLEM] : []);
+
 const SKINS = {
   // --- Classic -----------------------------------------------------------------------------------------------------
   glass: ({ panel }) => [
@@ -379,12 +384,60 @@ const SKINS = {
     `.chat-name { font-weight: 800 !important; }`,
   ],
   // --- Seasons -----------------------------------------------------------------------------------------------------
-  winter: ({ card }) => [
-    `${card} { background: linear-gradient(180deg, rgba(224,242,254,.15), rgba(186,230,253,.05)) !important; border: 1px solid rgba(224,242,254,.38) !important; border-radius: 10px !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.35) !important; }`,
-    `.chat-name { text-shadow: 0 0 6px #bae6fd !important; }`,
+  // Dark frosted ice: see-through, so the row blur stays on.
+  winter: ({ card, config }) => [
+    `${card} { background: linear-gradient(180deg, rgba(20,44,80,.74), rgba(10,24,48,.62)) !important; border: 1px solid rgba(186,230,253,.34) !important; border-radius: 12px !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 4px 14px rgba(2,6,23,.35) !important; }`,
+    `.chat-name { text-shadow: 0 0 1px rgba(0,0,0,.6), 0 0 8px rgba(125,211,252,.45) !important; }`,
+    ...holidaySceneEmblem(config),
   ],
-  christmas: ({ card }) => [
-    paintedBorder(card, "#2a0a0a", "repeating-linear-gradient(45deg, #ef4444 0 6px, #ffffff 6px 12px, #22c55e 12px 18px, #ffffff 18px 24px)", 3, 10),
+  // A velvet card in a gold-foil border. Opaque, so the row blur over the moving scene is off.
+  christmas: ({ card, config }) => [
+    `${card} { border: 1.5px solid transparent !important; border-radius: 12px !important; background: linear-gradient(180deg, #2c0d12, #1d070b) padding-box, linear-gradient(115deg, #8a6a1c, #f6dc8a 22%, #b8860b 40%, #fff1b8 55%, #9a7420 75%, #e9c96a) border-box !important; box-shadow: 0 2px 10px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,236,180,.08) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }`,
+    `.chat-name { letter-spacing: .01em; text-shadow: 0 0 10px rgba(246,196,83,.22); }`,
+    ...holidaySceneEmblem(config),
+  ],
+  // Candlelight on the top edge of a night-blue card.
+  christmaseve: ({ card, config }) => [
+    `${card} { background: linear-gradient(180deg, rgba(18,26,60,.9), rgba(10,16,40,.92)) !important; border: 0 !important; border-top: 1px solid rgba(255,214,140,.6) !important; border-radius: 14px !important; box-shadow: inset 0 12px 16px -14px rgba(255,190,100,.55), 0 4px 12px rgba(2,6,23,.4) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }`,
+    `.chat-name { font-variant: small-caps; letter-spacing: .05em; }`,
+    ...holidaySceneEmblem(config),
+  ],
+  fairylights: ({ card, config }) => [
+    `${card} { background: rgba(255,236,200,.07) !important; border: 1px solid rgba(255,214,140,.26) !important; border-radius: 12px !important; box-shadow: inset 0 1px 0 rgba(255,240,210,.16), 0 8px 18px -12px rgba(255,190,90,.45) !important; }`,
+    `.chat-name { letter-spacing: .01em; }`,
+    ...holidaySceneEmblem(config),
+  ],
+  // A mantel shelf in brass over the glow of the fire.
+  fireplace: ({ card, config }) => [
+    `${card} { background: linear-gradient(180deg, #2a1208, #1c0f0a) !important; border-top: 3px solid #a16207 !important; border-radius: 4px 4px 12px 12px !important; box-shadow: inset 0 -12px 16px -12px rgba(251,146,60,.55), 0 2px 6px rgba(0,0,0,.45) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }`,
+    `.chat-name { font-style: italic; text-shadow: 0 0 8px rgba(251,146,60,.6) !important; }`,
+    ...holidaySceneEmblem(config),
+  ],
+  // A cookie with piped icing.
+  gingerbread: ({ card, config }) => [
+    hideShapeLayer(card),
+    `${card} { background: linear-gradient(180deg, #6e3b1c, #5a2f15) !important; border: 3px dotted rgba(255,250,243,.95) !important; border-radius: 14px !important; box-shadow: inset 0 0 0 3px #6e3b1c, inset 0 0 0 4.5px rgba(255,250,243,.8), 0 3px 0 #3b1d0b, 0 6px 12px rgba(0,0,0,.35) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }`,
+    `.chat-name { font-weight: 700; letter-spacing: .02em; text-shadow: 0 1px 0 #3b1d0b; }`,
+    ...holidaySceneEmblem(config),
+  ],
+  // Gold outline cards; the text stands on the panel.
+  holly: ({ card, config }) => [
+    `${card} { border-color: rgba(212,175,55,.6) !important; border-radius: 2px 14px 2px 14px !important; }`,
+    `.chat-name { font-style: italic; letter-spacing: .03em; }`,
+    ...holidaySceneEmblem(config),
+  ],
+  // White cards with a striped candy top.
+  candycane: ({ card, config }) => [
+    hideShapeLayer(card),
+    `${card} { background: linear-gradient(#ffffff, #ffffff) padding-box, repeating-linear-gradient(-45deg, #dc2626 0 5px, #ffffff 5px 10px) border-box !important; border: 0 solid transparent !important; border-top-width: 4px !important; border-radius: 12px !important; box-shadow: 0 2px 6px rgba(127,29,29,.18) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }`,
+    `.chat-name { font-weight: 700; }`,
+    ...holidaySceneEmblem(config),
+  ],
+  // A running stitch round each patch. The outline is not !important, so a highlighted row's outline still wins.
+  sweater: ({ card, config }) => [
+    `${card} { outline: 2px dashed rgba(243,233,210,.6); outline-offset: -6px; }`,
+    `.chat-name { letter-spacing: .08em; }`,
+    ...holidaySceneEmblem(config),
   ],
   halloween: ({ card }) => [
     hideShapeLayer(card),
@@ -605,8 +658,13 @@ const SKIN_SURFACES: { readonly [id in keyof typeof SKINS]?: ChatSkinSurface } =
   desert: { card: "clear", wash: [["#fcd34d", 0.1]] },
   volcano: { card: "clear", wash: [["#ef4444", 0.32], ["#000000", 0.22]] },
   jungle: { card: "clear", wash: [["#22c55e", 0.15]] },
-  winter: { card: "clear", wash: [["#e0f2fe", 0.15], ["#bae6fd", 0.05]] },
-  christmas: { card: ["#2a0a0a"] },
+  winter: { card: "clear", wash: [["#142c50", 0.74], ["#0a1830", 0.62]] },
+  christmas: { card: ["#2c0d12", "#1d070b"] },
+  christmaseve: { card: ["#121a3c", "#0a1028"] },
+  fairylights: { card: "clear", wash: [["#ffecc8", 0.07]] },
+  fireplace: { card: ["#2a1208", "#1c0f0a"] },
+  gingerbread: { card: ["#6e3b1c", "#5a2f15"] },
+  candycane: { card: ["#ffffff"] },
   autumn: { card: "clear", wash: [["#ea580c", 0.22], ["#ca8a04", 0.08]] },
   newyear: { card: "clear", wash: [["#fde68a", 0.13], ["#000000", 0]] },
   // White at 88%: over a dark game it is light grey.

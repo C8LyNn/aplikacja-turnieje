@@ -61,7 +61,9 @@ export type CameraChatNamePalette = "classic" | "pastel" | "neon" | "warm" | "co
 /** Particles floating behind the messages. */
 export type CameraChatAmbient =
   | "none" | "snow" | "sparkles" | "hearts" | "bubbles" | "stars" | "confetti"
-  | "rain" | "fireflies" | "petals" | "leaves" | "pixels" | "code" | "embers" | "music" | "fog";
+  | "rain" | "fireflies" | "petals" | "leaves" | "pixels" | "code" | "embers" | "music" | "fog"
+  /** Christmas: crystal snowflakes in three depths, a strand of glass bulbs along the top, gold lens glints. */
+  | "flakes" | "lights" | "glints";
 export type CameraChatNameStyle = "plain" | "glow" | "gradient" | "rainbow" | "shimmer";
 export type CameraChatPanelPattern =
   | "none" | "dots" | "grid" | "stripes" | "carbon" | "waves" | "scanlines" | "checker" | "planks" | "vignette" | "halftone";
@@ -96,7 +98,7 @@ export const CHAT_FRAME_STYLES: readonly CameraChatFrameStyle[] =
 export const CHAT_PANEL_ANIMATIONS: readonly CameraChatPanelAnimation[] = ["none", "float", "breathe", "shimmer", "intro"];
 export const CHAT_NAME_PALETTE_IDS: readonly CameraChatNamePalette[] = ["classic", "pastel", "neon", "warm", "cool"];
 export const CHAT_AMBIENTS: readonly CameraChatAmbient[] =
-  ["none", "snow", "sparkles", "hearts", "bubbles", "stars", "confetti", "rain", "fireflies", "petals", "leaves", "pixels", "code", "embers", "music", "fog"];
+  ["none", "snow", "sparkles", "hearts", "bubbles", "stars", "confetti", "rain", "fireflies", "petals", "leaves", "pixels", "code", "embers", "music", "fog", "flakes", "lights", "glints"];
 export const CHAT_NAME_STYLES: readonly CameraChatNameStyle[] = ["plain", "glow", "gradient", "rainbow", "shimmer"];
 export const CHAT_PANEL_PATTERNS: readonly CameraChatPanelPattern[] =
   ["none", "dots", "grid", "stripes", "carbon", "waves", "scanlines", "checker", "planks", "vignette", "halftone"];

@@ -52,6 +52,7 @@ function ornamentLabel(ornament: ChatOrnament): string {
     case "target": return t("obsLab.orn_tarcza");
     case "pen": return t("obsLab.orn_pioro");
     case "circle": return t("obsLab.orn_kolo");
+    case "snowman": return t("obsLab.orn_balwan");
   }
 }
 import { StreamElementsSetup } from "./StreamElementsSetup";
@@ -1286,6 +1287,9 @@ export function ObsLab() {
               <option value="embers">{t("obsLab.zarzace_iskry")}</option>
               <option value="music">{t("obsLab.nuty")}</option>
               <option value="fog">{t("obsLab.mgla")}</option>
+              <option value="flakes">{t("obsLab.sniezynki")}</option>
+              <option value="lights">{t("obsLab.lampki_choinkowe")}</option>
+              <option value="glints">{t("obsLab.zlote_blyski")}</option>
             </ToolSelect>
           </FieldLabel>
           {config.ambient !== "none" && (
@@ -1293,6 +1297,9 @@ export function ObsLab() {
               <ToolRange label={t("obsLab.ilosc_drobinek")} value={config.ambientDensity} min={4} max={40} onChange={(ambientDensity) => patchConfig({ ambientDensity })} />
               {config.ambient !== "confetti" && config.ambient !== "leaves" && (
                 <ColorField label={t("obsLab.kolor_drobinek")} value={config.ambientColor} onChange={(ambientColor) => patchConfig({ ambientColor })} />
+              )}
+              {config.ambient === "lights" && (
+                <p className="text-[11px] leading-4 text-muted-foreground" data-testid="chat-ambient-lights-hint">{t("obsLab.bialy_kolorowe_lampki")}</p>
               )}
             </div>
           )}

@@ -100,7 +100,7 @@ test("Matrix rains code; eight theme groups", () => {
     assert.match(drop.className, /chat-amb-code/);
     assert.ok(drop.text.split("\n").length >= 5, "each drop is a column of glyphs");
   }
-  assert.deepEqual([...CHAT_PRESET_CATEGORY_IDS], ["subtle", "classic", "neon", "fantasy", "cute", "abstract", "nature", "seasonal"]);
+  assert.deepEqual([...CHAT_PRESET_CATEGORY_IDS], ["subtle", "holidays", "classic", "neon", "fantasy", "cute", "abstract", "nature", "seasonal"]);
 });
 
 test("every part of a message follows the chat text: emotes, badges, avatars, event icons", () => {

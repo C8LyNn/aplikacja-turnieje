@@ -160,7 +160,8 @@ export const QUICK_CALM_LIMIT = 3;
 
 export function quickExtraOn(id: QuickExtraId, config: CameraChatConfig): boolean {
   switch (id) {
-    case "snow":
+    // The crystal flakes of the winter looks are snow too: the chip shows them on, and one click switches them off.
+    case "snow": return config.ambient === "snow" || config.ambient === "flakes";
     case "hearts":
     case "sparkles":
       return config.ambient === id;

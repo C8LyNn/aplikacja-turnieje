@@ -9,7 +9,7 @@ import type { CameraChatConfig } from "./camera-chat-settings";
 export type ChatOrnament =
   | "none" | "anchor" | "skull" | "gear" | "swords" | "crown" | "fleur" | "star" | "sparkle" | "snow" | "flower"
   | "blossom" | "leaf" | "clover" | "sun" | "moon" | "comet" | "note" | "bolt" | "heart" | "diamond" | "prompt"
-  | "coffin" | "cloud" | "crosshair" | "flag" | "wave" | "triangle" | "target" | "pen" | "circle";
+  | "coffin" | "cloud" | "crosshair" | "flag" | "wave" | "triangle" | "target" | "pen" | "circle" | "snowman";
 
 /** Code points of each symbol; U+FE0E asks for the plain text glyph (no colour emoji), so CSS colours it. */
 const CODES: Record<Exclude<ChatOrnament, "none">, readonly number[]> = {
@@ -43,6 +43,7 @@ const CODES: Record<Exclude<ChatOrnament, "none">, readonly number[]> = {
   target: [0x25ce],
   pen: [0x2712, 0xfe0e],
   circle: [0x25cf],
+  snowman: [0x26c4, 0xfe0e],
 };
 
 export const CHAT_ORNAMENTS: readonly ChatOrnament[] = ["none", ...(Object.keys(CODES) as Exclude<ChatOrnament, "none">[])];

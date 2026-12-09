@@ -529,6 +529,56 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
 - Dla gałęzi z emotkami (`chat-emotes`, oparta na f986daa5): jej zmiany w linii reduced-motion `CameraChatWidget.tsx`
   i w bloku `@media (prefers-reduced-motion)` widżetu SE dadzą konflikt — rozwiązanie: usunąć regułę/blok w całości.
 
+## Zrealizowany etap świąteczny — „Święta i zima” (2026-12-09)
+
+- Prośba właściciela (2026-12-08): więcej efektów świątecznych i bardziej dopracowanych. Projekt: trzy propozycje
+  (dopracowanie, rozmach, praktyka streamera) ocenione przez sędziego; budowa według jednej specyfikacji.
+- **Nowa grupa „Święta i zima”** (druga, zaraz po Stonowanych): Święta, Wigilia, Girlanda świateł, Kominek, Pierniki,
+  Jemioła i ostrokrzew, Cukrowa laska, Świąteczny sweter, Zima, Sylwester. „Sezonowe” zostają bez nich. Razem 101 motywów
+  w dziewięciu grupach.
+- **Przerysowane:** Święta (aksamitny wieczór: choinka z warstwami igieł, bombkami, światełkami i złotą gwiazdą,
+  girlanda z kokardą i szklanymi lampkami, wiszące bombki, zaspa z prezentami; karta z aksamitu w złotej ramce) i Zima
+  (las świerków w świetle księżyca; ciemna oszroniona karta naprawiła stary spadek kontrastu 24% → ok. 0%).
+- **Nowe motywy** (każdy z własną sceną i skórką): Wigilia (granatowa noc, pierwsza gwiazda, wioska z ciepłymi oknami,
+  rzadko przelatujące sanie), Girlanda świateł (spokojna: ciepłe lampki wokół panelu), Kominek (półka ze skarpetami
+  i świecami, ogień w dole, cegły), Pierniki (lukier na okapie, wiszące lukrowane pierniki, piernikowy domek), Jemioła
+  i ostrokrzew (ciemna zieleń i złoto, karty z obrysem), Cukrowa laska (jedyny jasny motyw: białe karty, ciemny tekst,
+  wiszące laski i miętówki), Świąteczny sweter (dzianina z norweskim wzorem i pomponami, prawie bez ruchu).
+- **Nowe efekty w tle dla każdego motywu:** Śnieżynki (prawdziwe sześcioramienne płatki w trzech głębiach, bliskie
+  tylko przy bokach; dalekie płatki tylko spadają, bez kołysania, co odciąża OBS), Lampki choinkowe (girlanda
+  szklanych żarówek na kablu; biały kolor = kolorowe lampki; przy kotwicy u góry jeden płytki łuk przypięty do obu
+  bocznych krawędzi tuż nad dolną), Złote błyski. Rysowane w CSS, ruch tylko przez transform i krycie. Szybki wybór
+  „Śnieg” liczy Śnieżynki jako śnieg (Zima i Wigilia pokazują go jako włączony, klik wyłącza).
+- **Nowy ozdobnik:** bałwan (⛄︎ jako znak tekstowy, nie kolorowa emotka).
+- **Czytelność starszych wiadomości:** Święta, Wigilia, Kominek, Pierniki, Cukrowa laska i Sweter nie wygaszają
+  starszych wiadomości (półprzezroczysta karta odsłaniała ostry rysunek pod tekstem). Stare adresy OBS zachowują
+  swoje `fade` — żeby to zobaczyć na żywo, trzeba wybrać motyw ponownie albo wyłączyć „Wygaszanie starszych”.
+- **Scena zna kotwicę czatu** (`HolidayLook.topCss` / `bottomCss`, tylko dla motywów świątecznych): przy kotwicy u góry
+  wiszące części (bombki, skarpety i wieniec, pierniki ze sznurkami, pompony swetra, bliskie lampki, jemioła) gasną,
+  gdy przybywa wiadomości, więc nic nie wystaje spomiędzy wierszy; przy kotwicy u dołu ściągacz swetra cofa się na
+  poziomach 2–3. Przy pustym czacie kreska oddzielająca jest ukryta (nie przecina prezentów, kominka ani domku).
+- **Dopracowania po przeglądzie:** girlanda Świąt rysowana na szerszym płótnie (4 łuki z kokardą pośrodku) zachowuje
+  grubość do ok. 960 px szerokości, a bombki wiszą na kablu przy każdej szerokości; tylna żyłka Girlandy świateł wisi
+  na przedniej, a nie w powietrzu; sanie i miętówka przesuwają się przez `transform` (bez pracy układu strony).
+- Kod: wspólne narzędzia scen w `chat-scene-kit.ts` (przeniesione z `chat-scenes.ts` bez zmiany wyniku: 58 pozostałych
+  scen i wszystkie stare efekty w tle bajt w bajt takie same), każdy motyw świąteczny ma swój plik w `holiday-scenes/`.
+  Skórki świąteczne chowają duży symbol w rogu, gdy rysują scenę (leżał na rysunku); z „Tło: zwykłe” symbol zostaje.
+  „Efekty: Delikatne / Bez ruchu” zatrzymują teraz także części sceny rysowane w `::before` / `::after`.
+- Lekkość dla OBS: test „holiday scenes stay light” (≤ 36 000 znaków i ≤ 400 elementów na scenę, nic się nie porusza
+  przez właściwości układu, żaden ruchomy element ani jego rodzic nie ma filtra, brak animacji SMIL). Na pełnym czacie
+  migotanie, kołysanie i płatki z przodu się zatrzymują: reguły poziomów mają `!important`, bo styl wpisany w element
+  inaczej je wygrywał (sprawdzone w przeglądarce: 0 ruchomych części tam, gdzie scena ma stać).
+- Strażnicy: `chat-scene-pins.test.tsx` trzyma sumy sha256 58 starych scen (obie kotwice), `chat-motion.test.tsx`
+  sumy 15 starych efektów w tle — zmiana wspólnego narzędzia, która ruszy stary adres OBS, wywala test. Sumy
+  generuje się na nowo tylko celowo.
+- Przegląd adwersaryjny (poprawność, wygląd, wydajność, testy; każde znalezisko sprawdzone przez sceptyka): 29
+  potwierdzonych uwag, poprawione poza dwiema: złota ramka „glow” Świąt zostaje jako wybór projektu (ramka „pulse”
+  byłaby o ok. 30% lżejsza dla OBS), a test renderu listy efektów w `ObsLab.tsx` nie powstał. Testy mutacyjne łapią
+  39/39 celowo wprowadzonych błędów.
+- Kontrast (`measure-contrast.mjs`, kotwica u dołu i u góry): żaden z dziewięciu motywów nie traci więcej niż 1%;
+  Jemioła i Girlanda poprawiają kontrast. Podgląd, strona OBS i widżet SE — ta sama scena i te same efekty w tle przy
+  obu kotwicach (test parzystości).
+
 ## Kierunek następnych etapów
 
 1. **Animacja tekstu wiadomości:** wejście znakami/słowami, maska reveal,

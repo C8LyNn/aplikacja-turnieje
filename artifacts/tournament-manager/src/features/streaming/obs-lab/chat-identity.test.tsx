@@ -21,6 +21,7 @@ import {
 } from "./camera-chat-settings";
 import { CHAT_ORNAMENTS, chatOrnamentGlyph } from "./chat-ornaments";
 import { getChatDecorCss } from "./chat-decor";
+import { chatDisplayConfig } from "./chat-display";
 import { chatPresetConfig, CHAT_PRESET_IDS } from "./chat-presets";
 import { chatTextBackdrop, checkChatSetup } from "./chat-setup-check";
 import { chatPanelTone } from "./chat-look-distance";
@@ -74,7 +75,25 @@ test("ornaments, cards and nick tags are written into the address and validated"
     const glyph = chatOrnamentGlyph(ornament);
     assert.ok(glyph.length >= 1 && glyph.length <= 2, ornament);
     assert.doesNotMatch(glyph, /[<>&"']/, ornament);
+    // A symbol that has an emoji form (the snowman, the snowflake...) asks for the text glyph, so the CSS colour applies.
+    if (/^\p{Emoji}/u.test(glyph)) assert.ok(glyph.endsWith("︎"), `${ornament}: U+${glyph.codePointAt(0)!.toString(16).toUpperCase()} ends with U+FE0E`);
   }
+});
+
+test("the holiday skins hide the corner emblem only while their scene is drawn", () => {
+  const hidden = ".chat-emblem { display: none !important; }";
+  const holidays = ["christmas", "winter", "christmaseve", "fairylights", "fireplace", "gingerbread", "holly", "candycane", "sweater"] as const;
+  for (const id of holidays) {
+    const look = chatPresetConfig(id);
+    assert.notEqual(look.scene, "none", `${id} draws a scene`);
+    assert.ok(getChatSkinCss(look, ".p", ".r").includes(hidden), `${id}: the emblem would sit on the art, so it hides`);
+    assert.ok(!getChatSkinCss({ ...look, scene: "none" }, ".p", ".r").includes(hidden), `${id} without a scene keeps its emblem`);
+    assert.ok(getChatDecorCss({ ...look, scene: "ocean" }, ".p", ".r").includes(hidden), `${id} over another scene hides it too`);
+  }
+  // The plain background drops the scene, so the emblem comes back (as on HEAD for christmas and winter).
+  const plain = chatDisplayConfig({ ...chatPresetConfig("christmas"), backdrop: "plain" });
+  assert.equal(plain.scene, "none");
+  assert.ok(!getChatSkinCss(plain, ".p", ".r").includes(hidden), "christmas on the plain background shows its star");
 });
 
 test("theme ornaments and nick tags draw the same in the OBS page and the native widget", () => {

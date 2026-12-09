@@ -1,4 +1,4 @@
-// Themes and look gadgets: 94 looks in eight groups, all readable; new colour sets, particles, entry motions, nick
+// Themes and look gadgets: 101 looks in nine groups, all readable; new colour sets, particles, entry motions, nick
 // styles and panel patterns reach both renderers; message combos count the same in the OBS page and the native
 // StreamElements widget; the pickers filter looks by group.
 import assert from "node:assert/strict";
@@ -30,7 +30,9 @@ import {
   CHAT_PRESET_CATEGORY_IDS,
   CHAT_PRESET_IDS,
   applyChatColorTheme,
+  chatPresetCategoryLabel,
   chatPresetConfig,
+  chatPresetLabel,
   chatPresetsIn,
 } from "./chat-presets";
 import { checkChatSetup } from "./chat-setup-check";
@@ -76,11 +78,11 @@ function rowsOf(root: ParentNode, rowClass: string, textClass: string) {
   }));
 }
 
-test("94 looks in eight groups, each a valid address and readable by the settings check", () => {
-  assert.equal(CHAT_PRESET_IDS.length, 94);
+test("101 looks in nine groups, each a valid address and readable by the settings check", () => {
+  assert.equal(CHAT_PRESET_IDS.length, 101);
   const grouped = CHAT_PRESET_CATEGORY_IDS.flatMap((category) => [...CHAT_PRESET_CATEGORIES[category]]);
   assert.deepEqual([...grouped].sort(), [...CHAT_PRESET_IDS].sort(), "every look is in exactly one group");
-  assert.equal(chatPresetsIn("all").length, 94);
+  assert.equal(chatPresetsIn("all").length, 101);
   const unreadable: string[] = [];
   for (const preset of CHAT_PRESET_IDS) {
     const config = { ...chatPresetConfig(preset), ignoredUsers: "bot" };
@@ -95,6 +97,28 @@ test("94 looks in eight groups, each a valid address and readable by the setting
     assert.deepEqual([coloured.layout, coloured.fontFamily], ["chat", "georgia"], theme);
     assert.deepEqual(cameraChatConfigFromSearch(cameraChatConfigToSearch(coloured)), coloured, theme);
   }
+});
+
+test("the holidays group holds the Christmas and winter looks; every look and group has a name of its own", () => {
+  assert.deepEqual(
+    [...CHAT_PRESET_CATEGORIES.holidays],
+    ["christmas", "christmaseve", "fairylights", "fireplace", "gingerbread", "holly", "candycane", "sweater", "winter", "newyear"],
+  );
+  assert.equal(CHAT_PRESET_CATEGORY_IDS[1], "holidays", "second while the season lasts");
+  const labels = CHAT_PRESET_IDS.map(chatPresetLabel);
+  assert.equal(new Set(labels).size, CHAT_PRESET_IDS.length, "no look shows another look's name in the picker");
+  for (const [index, label] of labels.entries()) assert.ok(label.trim() !== "" && !label.startsWith("obsLab."), `${CHAT_PRESET_IDS[index]} has a translated name`);
+  const groups = CHAT_PRESET_CATEGORY_IDS.map(chatPresetCategoryLabel);
+  assert.equal(new Set([...groups, chatPresetCategoryLabel("all")]).size, CHAT_PRESET_CATEGORY_IDS.length + 1, "every group chip has its own name");
+  assert.equal(chatPresetCategoryLabel("holidays"), t("obsLab.kategoria_swieta_i_zima"));
+});
+
+test("the opaque-card Christmas looks keep older messages solid: a faded row would show the scene through its text", () => {
+  for (const id of ["christmas", "christmaseve", "fireplace", "gingerbread", "candycane", "sweater"] as const) {
+    assert.equal(chatPresetConfig(id).fadeOldMessages, false, id);
+  }
+  assert.equal(DEFAULT_CAMERA_CHAT_CONFIG.fadeOldMessages, true, "other looks keep the default fade");
+  assert.equal(cameraChatConfigFromSearch(cameraChatConfigToSearch({ ...chatPresetConfig("christmas"), fadeOldMessages: true })).fadeOldMessages, true, "an address that asks for the fade keeps it");
 });
 
 test("new options reach the address and old addresses keep their look", () => {
@@ -203,7 +227,7 @@ test("the pickers filter looks by group; a seasonal look and the combo extra app
   fireEvent.click(view.getByText("Camera + Chat Overlay"));
   const stored = () => cameraChatConfigFromSearch(localStorage.getItem("tm_obs_camera_chat_config") ?? "");
   const quickPresets = () => view.container.querySelectorAll("[data-testid^='quick-preset-']").length;
-  assert.equal(quickPresets(), 94);
+  assert.equal(quickPresets(), 101);
   act(() => { fireEvent.click(view.getByTestId("preset-category-seasonal")); });
   assert.equal(quickPresets(), CHAT_PRESET_CATEGORIES.seasonal.length);
   act(() => { fireEvent.click(view.getByTestId("quick-preset-autumn")); });

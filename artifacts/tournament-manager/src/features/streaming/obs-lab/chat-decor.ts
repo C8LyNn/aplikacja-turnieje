@@ -15,7 +15,7 @@ import {
   rgbaCss,
 } from "./camera-chat-settings";
 import { type ChatGoalProgress, CHAT_GOAL_COLORS } from "./chat-events";
-import { chatOrnamentHtml, getChatOrnamentCss } from "./chat-ornaments";
+import { CHAT_ORNAMENT_FONTS, chatOrnamentHtml, getChatOrnamentCss } from "./chat-ornaments";
 import { getChatSkinCss } from "./chat-skins";
 import { chatSceneHtml, getChatFillCss, getChatSceneCss } from "./chat-scenes";
 
@@ -42,6 +42,18 @@ const CONFETTI_COLORS = ["#f472b6", "#facc15", "#34d399", "#60a5fa", "#a78bfa", 
 const CODE_GLYPHS = Array.from("0101ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎ");
 const MUSIC_GLYPHS = ["\u266a", "\u266b", "\u2669", "\u266c"];
 const LEAF_COLORS = ["#f59e0b", "#ea580c", "#dc2626", "#ca8a04", "#b45309"];
+/** Vintage multicolour bulbs of the Christmas lights (used when the colour is white). */
+const LIGHT_COLORS = ["#ff4d4d", "#ffb43a", "#35d07f", "#4c9bff", "#ff6fbf"];
+
+/**
+ * How many swags the strand of Christmas lights hangs in. Along the top, more bulbs make more swags; when the messages
+ * start at the top it is one shallow swag just above the bottom, pinned to both side borders. The wire and the bulbs
+ * both take the count from here, so the bulbs stay on the wire.
+ */
+export const chatLightSwags = (config: Pick<CameraChatConfig, "ambientDensity" | "chatAnchor">) =>
+  config.chatAnchor === "top" ? 1 : Math.max(2, Math.round(config.ambientDensity / 6));
+/** How far above the bottom edge the strand hangs when the messages start at the top (room for the bulbs). */
+export const CHAT_LIGHTS_LIFT = 16;
 
 /** Small deterministic generator (mulberry32): the same particles in every renderer and on every reload. */
 function seeded(seed: number): () => number {
@@ -57,7 +69,9 @@ function seeded(seed: number): () => number {
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
-export function chatAmbientParticles(config: Pick<CameraChatConfig, "ambient" | "ambientDensity" | "ambientColor">): AmbientParticle[] {
+export function chatAmbientParticles(
+  config: Pick<CameraChatConfig, "ambient" | "ambientDensity" | "ambientColor" | "chatAnchor">,
+): AmbientParticle[] {
   const kind = config.ambient;
   if (kind === "none") return [];
   const random = seeded(7919 + kind.length * 104729 + config.ambientDensity);
@@ -144,8 +158,94 @@ export function chatAmbientParticles(config: Pick<CameraChatConfig, "ambient" | 
         const time = duration(6, 10);
         return { className: "chat-amb", text: "", style: { left, top: "105%", width: size, height: size, background: config.ambientColor, animation: `chat-amb-rise ${time}s steps(14) ${-round(between(0, time))}s infinite` } };
       }
+      case "flakes": {
+        // Three depths: soft far discs, crystal flakes in the middle, big glowing flakes near (only in the side bands,
+        // never over the words). Each span is a full-height column moved only by transform; the flake is its ::before.
+        const depth = (["far", "mid", "near"] as const)[index % 3]!;
+        const size = depth === "far" ? between(4, 7) : depth === "mid" ? between(9, 12) : between(14, 19);
+        const time = depth === "far" ? duration(15, 20) : depth === "mid" ? duration(10, 13) : duration(7.5, 10);
+        const delay = -round(between(0, time));
+        const x = depth === "near" ? (random() < 0.5 ? between(0, 12) : between(86, 95)) : undefined;
+        return { className: `chat-amb chat-amb-flake chat-amb-flake-${depth}`, text: "", style: { left: x === undefined ? left : `${round(x)}%`, top: "0", height: "100%", fontSize: `${round(size)}px`, color: config.ambientColor, animation: `chat-amb-flake ${time}s linear ${delay}s infinite` } };
+      }
+      case "lights": {
+        // Glass bulbs hanging in swags along the top edge; the wire is the layer's ::before (not a particle). When the
+        // messages start at the top, the strand hangs along the bottom instead (one swag from side to side), so it never
+        // sits behind the first line.
+        const n = config.ambientDensity;
+        const swags = chatLightSwags(config);
+        const along = (index + 0.5) / n;
+        const phase = (along * swags) % 1;
+        const sag = Math.sqrt(Math.max(0, 1 - (2 * phase - 1) ** 2));
+        const time = duration(2.6, 4.4);
+        const delay = -round(between(0, time));
+        const color = config.ambientColor === "#ffffff" ? LIGHT_COLORS[index % LIGHT_COLORS.length]! : config.ambientColor;
+        const top = config.chatAnchor === "top" ? `calc(${round(94 + sag * 6)}% - ${CHAT_LIGHTS_LIFT}px)` : `${round(sag * 6)}%`;
+        return { className: "chat-amb chat-amb-bulb", text: "", style: { left: `${round(along * 100)}%`, top, color, animation: `chat-amb-bulb ${time}s ease-in-out ${delay}s infinite alternate` } };
+      }
+      case "glints": {
+        // A third in each side band, a third in the half away from where the messages start.
+        const band = index % 3;
+        const x = band === 0 ? between(1, 12) : band === 1 ? between(86, 97) : between(14, 84);
+        const far = config.chatAnchor === "top" ? between(56, 94) : between(3, 44);
+        const y = band === 2 ? far : between(4, 92);
+        const size = Math.round(between(14, 26));
+        const time = duration(5, 9);
+        const delay = -round(between(0, time));
+        return { className: "chat-amb chat-amb-glint", text: "", style: { left: `${round(x)}%`, top: `${round(y)}%`, width: `${size}px`, height: `${size}px`, color: config.ambientColor, animation: `chat-amb-glint ${time}s ease-in-out ${delay}s infinite` } };
+      }
     }
   });
+}
+
+/**
+ * Shapes and motion of the Christmas particles, only for the kind that is on (the older kinds share the rules above).
+ * Each particle stays one span: the flake, the socket, the halo and the glint's diagonal are pseudo-elements, and
+ * everything moves by transform and opacity only.
+ */
+export function chatAmbientKindCss(config: Pick<CameraChatConfig, "ambient" | "ambientDensity" | "chatAnchor">): string[] {
+  switch (config.ambient) {
+    case "flakes":
+      return [
+        ".chat-amb-flake { width: 1em; }",
+        `.chat-amb-flake::before { content: ""; position: absolute; left: 0; top: -1.2em; width: 1em; height: 1em; font-family: ${CHAT_ORNAMENT_FONTS}; line-height: 1; text-align: center; }`,
+        // Only the crystals rock. The far discs just fall: a few px of sway on a soft dot is not seen, and every running
+        // animation costs main-thread time whenever something else in the panel (a glowing frame) redraws each frame.
+        ".chat-amb-flake-mid::before, .chat-amb-flake-near::before { animation: chat-amb-flake-rock 4.2s ease-in-out infinite alternate; }",
+        ".chat-amb-flake-far { opacity: .5; }",
+        ".chat-amb-flake-far::before { border-radius: 50%; background: radial-gradient(circle, currentColor 0 30%, transparent 70%); }",
+        ".chat-amb-flake-mid { opacity: .78; }",
+        ".chat-amb-flake-mid::before { content: \"\\2745\"; text-shadow: 0 0 2px currentColor; }",
+        ".chat-amb-flake-near { opacity: .95; }",
+        ".chat-amb-flake-near::before { content: \"\\2744\\FE0E\"; text-shadow: 0 0 5px currentColor; animation-duration: 5.2s; }",
+        ".chat-amb-flake:nth-child(4n+1)::before { animation-delay: -1.3s; }",
+        ".chat-amb-flake:nth-child(4n+2)::before { animation-delay: -2.9s; }",
+        ".chat-amb-flake:nth-child(4n+3)::before { animation-direction: alternate-reverse; }",
+        "@keyframes chat-amb-flake { from { transform: translateY(0); } to { transform: translateY(calc(100% + 2.4em)); } }",
+        "@keyframes chat-amb-flake-rock { from { transform: translateX(-7px) rotate(-30deg); } to { transform: translateX(7px) rotate(30deg); } }",
+      ];
+    case "lights":
+      return [
+        // The wire is the layer's own ::before, so the particle count stays the density. Along the top it is a row of
+        // swags (the rim of a half ellipse per tile). With the messages at the top it is one swag from side border to
+        // side border, drawn as the outline of a half ellipse, so it keeps one even thickness across the whole width.
+        config.chatAnchor === "top"
+          ? `.chat-ambient::before { content: ""; position: absolute; left: 0; right: 0; top: calc(94% - ${CHAT_LIGHTS_LIFT}px); height: 6%; box-sizing: border-box; border: 1.5px solid rgba(28,25,23,.9); border-top: 0; border-radius: 0 0 50% 50% / 0 0 100% 100%; }`
+          : `.chat-ambient::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6%; background: radial-gradient(ellipse 50% 100% at 50% 0, transparent calc(100% - 2.5px), rgba(28,25,23,.9) calc(100% - 2.5px), rgba(28,25,23,.9) 100%, transparent 100%) 0 0 / calc(100% / ${chatLightSwags(config)}) 100% repeat-x; }`,
+        ".chat-amb-bulb { width: 7px; height: 10px; margin: -1px 0 0 -3.5px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; background: radial-gradient(circle at 42% 34%, #fffdf2 0 16%, currentColor 48%); box-shadow: inset -1px -1.5px 2px rgba(0,0,0,.22); }",
+        ".chat-amb-bulb::before { content: \"\"; position: absolute; left: 1.5px; top: -3px; width: 4px; height: 4px; border-radius: 1px; background: #27272a; }",
+        ".chat-amb-bulb::after { content: \"\"; position: absolute; left: -6px; top: -4px; width: 19px; height: 19px; border-radius: 50%; background: radial-gradient(circle, currentColor 0, transparent 68%); opacity: .4; }",
+        "@keyframes chat-amb-bulb { from { opacity: .62; } to { opacity: 1; } }",
+      ];
+    case "glints":
+      return [
+        ".chat-amb-glint { margin: -10px 0 0 -10px; opacity: 0; background: radial-gradient(circle, #ffffff 0 6%, currentColor 12%, transparent 32%), linear-gradient(90deg, transparent, currentColor 45% 55%, transparent) 50% 50% / 100% 1.5px no-repeat, linear-gradient(0deg, transparent, currentColor 45% 55%, transparent) 50% 50% / 1.5px 100% no-repeat; }",
+        ".chat-amb-glint::before { content: \"\"; position: absolute; inset: 24%; transform: rotate(45deg); background: linear-gradient(90deg, transparent, currentColor 45% 55%, transparent) 50% 50% / 100% 1px no-repeat, linear-gradient(0deg, transparent, currentColor 45% 55%, transparent) 50% 50% / 1px 100% no-repeat; opacity: .7; }",
+        "@keyframes chat-amb-glint { 0%, 58%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 70% { opacity: 1; transform: scale(1) rotate(20deg); } 84% { opacity: 0; transform: scale(.5) rotate(45deg); } }",
+      ];
+    default:
+      return [];
+  }
 }
 
 /** A particle's inline style as CSS text (the widget writes it into its HTML; the preview sets the same values). */
@@ -205,6 +305,7 @@ export function getChatDecorCss(config: CameraChatConfig, panel: string, row: st
       "@keyframes chat-amb-rain { from { top: -12%; transform: translateX(0) rotate(12deg); } to { top: 108%; transform: translateX(-14px) rotate(12deg); } }",
       "@keyframes chat-amb-wander { 0%, 100% { transform: translate(0, 0); opacity: .2; } 25% { transform: translate(14px, -10px); opacity: 1; } 50% { transform: translate(-6px, -20px); opacity: .4; } 75% { transform: translate(-14px, -6px); opacity: .9; } }",
       "@keyframes chat-amb-petal { 0% { top: -8%; transform: translateX(0) rotate(0deg); } 50% { transform: translateX(18px) rotate(200deg); } 100% { top: 108%; transform: translateX(-10px) rotate(400deg); } }",
+      ...chatAmbientKindCss(config),
     );
   }
   const scene = getChatSceneCss(config, panel, row);

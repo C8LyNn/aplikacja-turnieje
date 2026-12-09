@@ -81,6 +81,19 @@ test("each one-click extra switches on and back off", () => {
   assert.equal(toggleQuickExtra("fade", DEFAULT_CAMERA_CHAT_CONFIG, "Live").messageLifetime, QUICK_FADE_SECONDS);
 });
 
+test("the snow extra counts the crystal flakes as snow: a snowing look shows it on, and one click stops the snow", () => {
+  for (const look of ["winter", "christmaseve"] as const) {
+    const config = chatPresetConfig(look);
+    assert.equal(config.ambient, "flakes", `${look} snows with the crystal flakes`);
+    assert.equal(quickExtraOn("snow", config), true, `${look}: the snow chip is lit`);
+    const off = toggleQuickExtra("snow", config, "Live");
+    assert.equal(off.ambient, "none", `${look}: one click switches the flakes off (never swaps them for plain dots)`);
+    assert.equal(quickExtraOn("snow", off), false, `${look}: and the chip goes dark`);
+  }
+  assert.equal(toggleQuickExtra("snow", { ...DEFAULT_CAMERA_CHAT_CONFIG, ambient: "none" }, "Live").ambient, "snow", "from nothing the chip still gives the plain snow");
+  assert.equal(quickExtraOn("snow", { ...DEFAULT_CAMERA_CHAT_CONFIG, ambient: "lights" }), false, "other Christmas particles are not snow");
+});
+
 test("undo and redo walk the history; quick changes merge; nothing changes, nothing is recorded", () => {
   const a = DEFAULT_CAMERA_CHAT_CONFIG;
   const b = { ...a, panelOpacity: 40 };

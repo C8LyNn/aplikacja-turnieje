@@ -96,7 +96,7 @@ test("every skin that paints its own card, panel or text says so, and says what 
 });
 
 test("light skins after a colour theme: the check reads the text on the skin's own card and its fixes keep it readable", () => {
-  for (const id of ["light", "coffee", "cottoncandy", "peach", "summer"] as const) {
+  for (const id of ["light", "coffee", "cottoncandy", "peach", "summer", "candycane"] as const) {
     for (const theme of CHAT_COLOR_THEME_IDS) {
       for (const backdrop of ["theme", "plain", "none"] as const) {
         const themed: CameraChatConfig = { ...applyChatColorTheme(chatPresetConfig(id), theme), backdrop };
@@ -108,6 +108,15 @@ test("light skins after a colour theme: the check reads the text on the skin's o
         // The skin's card colour also stands under the rows a role or a highlight tints with no background.
         if (backdrop === "none" && typeof chatSkinSurface(shown).card === "object") {
           assert.ok(getChatDisplayCss(themed, ".p", ".l", ".r").includes(`, ${chatSkinSurface(shown).card![0]} !important`), `${id}: tints over the skin card`);
+        }
+        // A pill tag is the nick's own label (candycane): dark letters on a light version of the nick colour, on any card.
+        if (shown.nameTag === "pill") {
+          assert.equal(chatNickBackdrop(shown), null, `${id}: nothing to fit under a pill`);
+          for (const color of TWITCH) {
+            const label = readableNameColor(resolveChatNameColor({ name: "x", color }, shown, null));
+            assert.ok(contrastRatio("#0b1020", label) >= CHAT_NICK_MIN_CONTRAST, `${id} + ${theme}: ${color} on a ${label} pill`);
+          }
+          continue;
         }
         // Nicks fit the card; the theme's light nick colour would vanish on it.
         const nicks = (chatNickBackdrop(shown) ?? []);

@@ -144,6 +144,8 @@ export function getChatDisplayCss(config: CameraChatConfig, panel: string, list:
       `${panel}, ${panel}::before, ${panel}::after, ${list}, .chat-mark, .chat-text::after, .chat-name, .chat-live-dot, .chat-combo, .chat-goal-fill, .chat-hype-label { animation: none !important; }`,
       `${row}.chat-event::after { animation: none !important; opacity: 0 !important; }`,
       ".chat-scene, .chat-scene * { animation-play-state: paused !important; }",
+      // `*` does not reach pseudo-elements: a scene part drawn in ::before/::after would keep moving.
+      ".chat-scene *::before, .chat-scene *::after { animation-play-state: paused !important; }",
     );
   }
   if (shown.effects === "still") {

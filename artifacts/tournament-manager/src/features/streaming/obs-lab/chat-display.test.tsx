@@ -110,6 +110,15 @@ test("gentle keeps the look but nothing loops: no particles or effects, a calm e
   assert.match(css, /\.chat-scene, \.chat-scene \* \{ animation-play-state: paused !important; \}/);
   assert.match(css, /^\.p, \.p::before, \.p::after, \.l, [^{]*\{ animation: none !important; \}/m);
   assert.doesNotMatch(css, /\.r, \.r::after/, "rows keep their entry");
+  // `*` does not reach pseudo-elements, so a scene part drawn in ::before / ::after needs its own pause rule.
+  for (const effects of ["gentle", "still"] as const) {
+    for (const id of ["ocean", "christmas", "gingerbread", "winter"] as const) {
+      const calm = getChatDisplayCss({ ...chatPresetConfig(id), effects }, ".p", ".l", ".r");
+      assert.ok(calm.includes(".chat-scene, .chat-scene * { animation-play-state: paused !important; }"), `${id} ${effects}: the scene stands still`);
+      assert.ok(calm.includes(".chat-scene *::before, .chat-scene *::after { animation-play-state: paused !important; }"), `${id} ${effects}: its pseudo-elements stand still too`);
+    }
+  }
+  assert.doesNotMatch(getChatDisplayCss(chatPresetConfig("gingerbread"), ".p", ".l", ".r"), /animation-play-state/, "full effects pause nothing");
 });
 
 test("still: messages appear and leave at once, and nothing in the preview moves in", () => {
