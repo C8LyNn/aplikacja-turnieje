@@ -572,9 +572,27 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
   sumy 15 starych efektów w tle — zmiana wspólnego narzędzia, która ruszy stary adres OBS, wywala test. Sumy
   generuje się na nowo tylko celowo.
 - Przegląd adwersaryjny (poprawność, wygląd, wydajność, testy; każde znalezisko sprawdzone przez sceptyka): 29
-  potwierdzonych uwag, poprawione poza dwiema: złota ramka „glow” Świąt zostaje jako wybór projektu (ramka „pulse”
-  byłaby o ok. 30% lżejsza dla OBS), a test renderu listy efektów w `ObsLab.tsx` nie powstał. Testy mutacyjne łapią
+  potwierdzonych uwag, wszystkie poprawione (dwie ostatnie w kolejnej rundzie, zob. niżej). Testy mutacyjne łapią
   39/39 celowo wprowadzonych błędów.
+- **Lżej dla OBS (2026-12-09, „zrób poprawki”):** pomiar głównego wątku (CDP, 6 wiadomości) we wszystkich dziewięciu
+  motywach znalazł wartości, które kazały OBS przeliczać stronę w każdej klatce; zastąpione odpowiednikami ruszanymi
+  tylko przez `transform` / krycie:
+  - Święta: ramka „gradient” (złoto `#e9c46a` → stare złoto obrysu kart `#b8860b`) zamiast oddychającej „glow”;
+    Śnieżynki (gęstość 8) zamiast klasycznego śniegu spadającego przez `top` — razem ok. 85% mniej pracy (projekt
+    trzymał klasyczny śnieg tylko dla starych adresów i testu; stare adresy i tak niosą swoje `ambient`).
+  - Zima: ramka „gradient” (błękit `#7dd3fc` → głębszy lód `#38bdf8`, widoczny także na jasnych grach) zamiast
+    „glow” — ok. 80% mniej.
+  - Wigilia: cienka złota ramka „solid” 1 px zamiast oddychających narożników (animowały `inset`) — ok. 80% mniej.
+  - Kominek: Świetliki (gęstość 8, ciepłe drobiny; w edytorze widnieją jako „Świetliki”) zamiast żarzących się iskier
+    wznoszących się przez `top` — ok. 75% mniej; iskry nad ogniem rysuje dalej sama scena.
+  - Pozostałe pięć motywów nie miało takiego źródła. Stare adresy OBS zachowują swoje `frame` / `ambient` (wartości
+    są zawsze w adresie; test to sprawdza). Pilnuje tego test „no holiday look gives OBS main-thread work in every
+    frame” (ramka, drobiny i ruch panelu tylko przez transform / krycie).
+  - Zostało: przy pustym czacie promienie gwiazdy i 3 iskry Świąt obracają się jako elementy SVG (ok. 80 ms na 4 s);
+    przenieść je na owijki HTML przy następnym przejściu sceny (scena ma 35,8 tys. z 36 tys. znaków limitu).
+- Testy konfiguratora (`chat-layout.test.tsx`): lista efektów w tle w kolejności i z własnymi nazwami, podpowiedź
+  o białych lampkach tylko przy lampkach i obok pola koloru, nowe efekty w podglądzie tak jak na stronie OBS (także po
+  zmianie ilości), bałwan na liście symboli, grupa „Święta i zima” druga z 10 motywami; 24/24 mutacji złapanych.
 - Kontrast (`measure-contrast.mjs`, kotwica u dołu i u góry): żaden z dziewięciu motywów nie traci więcej niż 1%;
   Jemioła i Girlanda poprawiają kontrast. Podgląd, strona OBS i widżet SE — ta sama scena i te same efekty w tle przy
   obu kotwicach (test parzystości).

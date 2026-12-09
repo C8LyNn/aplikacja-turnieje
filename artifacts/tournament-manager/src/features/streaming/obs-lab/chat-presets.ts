@@ -548,8 +548,12 @@ function basePresetConfig(id: ChatPresetId): CameraChatConfig {
         readableNames: true,
         namePalette: "cool",
         animationStyle: "fade",
-        frameStyle: "glow",
+        // A still ice rim, sky blue into deeper ice (lit from the top-left like the Christmas foil). A frost-white end
+        // vanished over light pages and bright games; #38bdf8 still reads there (about 2:1 on near-white). The glow frame breathed
+        // an inset shadow that OBS repainted on its main thread every frame (about 80% of the look's main-thread work).
+        frameStyle: "gradient",
         frameColor: "#7dd3fc",
+        frameColor2: "#38bdf8",
         frameWidth: 2,
         // The one snow of the look: the scene draws none.
         ambient: "flakes",
@@ -557,7 +561,7 @@ function basePresetConfig(id: ChatPresetId): CameraChatConfig {
         ambientColor: "#e0f2fe",
       };
     case "christmas":
-      // A velvet evening: one wine hue, a gold frame, the classic snow (kept: old addresses) as the far layer.
+      // A velvet evening: one wine hue, a gold-foil frame, a light snowfall of crystal flakes behind the scene's near snow.
       return {
         ...base,
         panelColor: "#3b0a14",
@@ -572,12 +576,16 @@ function basePresetConfig(id: ChatPresetId): CameraChatConfig {
         readableNames: true,
         namePalette: "warm",
         newMessageEffect: "glow",
-        frameStyle: "glow",
+        // Gold foil that stands still: bright gold into the old gold of the cards' foil borders. The glow frame breathed
+        // an inset shadow that OBS repainted on its main thread every frame (about 30% of the look's main-thread work).
+        frameStyle: "gradient",
         frameColor: "#e9c46a",
-        frameColor2: "#facc15",
+        frameColor2: "#b8860b",
         frameWidth: 2,
-        ambient: "snow",
-        ambientDensity: 10,
+        // Soft far discs and crystals moved only by transform, the big flakes one at each side. The classic snow (old
+        // addresses keep it) fell by `top`: a layout in every frame, over 90% of the look's main-thread work in OBS.
+        ambient: "flakes",
+        ambientDensity: 8,
         ambientColor: "#f1f5f9",
         // Opaque cards over the art: a faded older row would let the scene show through the text.
         fadeOldMessages: false,
@@ -588,7 +596,9 @@ function basePresetConfig(id: ChatPresetId): CameraChatConfig {
         ...base,
         panelColor: "#0b1433", panelGradient: true, panelColor2: "#1d1846", panelGradientAngle: 180, panelOpacity: 86, radius: 14,
         showBorders: false, bubbleColor: "#121a3c", bubbleOpacity: 88, textColor: "#f8f4ea", readableNames: true, namePalette: "cool",
-        animationDurationMs: 700, frameStyle: "corners", frameColor: "#f3d48b", frameWidth: 2,
+        // A still gilt hairline like the cards' gold top edge. The corners frame breathed its inset: a layout in every
+        // frame, about 80% of the look's main-thread work in OBS (old addresses keep it).
+        animationDurationMs: 700, frameStyle: "solid", frameColor: "#f3d48b", frameWidth: 1,
         ambient: "flakes", ambientDensity: 12, ambientColor: "#e8f0ff", fadeOldMessages: false,
       };
     case "fairylights":
@@ -605,7 +615,10 @@ function basePresetConfig(id: ChatPresetId): CameraChatConfig {
         panelColor: "#1c0f0a", panelGradient: true, panelColor2: "#2a1208", panelGradientAngle: 180, panelOpacity: 90, radius: 12,
         showBorders: false, bubbleColor: "#2a1208", bubbleOpacity: 88, readableNames: true, namePalette: "warm",
         animationDurationMs: 450, newMessageEffect: "glow", frameStyle: "pulse", frameColor: "#fb923c", frameWidth: 2,
-        ambient: "embers", ambientDensity: 10, ambientColor: "#fdba74", fadeOldMessages: false,
+        // Warm specks floating in the air: the fireflies kind (listed as „Świetliki” in the editor), moved by
+        // transform and opacity; the scene's own sparks rise from the fire. The rising embers climbed by `top`: a
+        // layout in every frame, about 80% of the look's main-thread work in OBS (old addresses keep them).
+        ambient: "fireflies", ambientDensity: 8, ambientColor: "#fdba74", fadeOldMessages: false,
       };
     case "gingerbread":
       // A plum night (apart from the brown fireplace) and cookie cards with piped icing.

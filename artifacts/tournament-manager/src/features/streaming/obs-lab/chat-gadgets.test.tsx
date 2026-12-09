@@ -27,7 +27,7 @@ import {
   chatHypePercent,
 } from "./chat-events";
 import { CHAT_SOUND_RECIPES, chatSoundGain, resetChatAudio } from "./chat-sound";
-import { CHAT_PRESET_IDS } from "./chat-presets";
+import { CHAT_PRESET_IDS, chatPresetConfig } from "./chat-presets";
 import {
   CHAT_BEHAVIOUR_FIELDS,
   CHAT_DISPLAY_FIELDS,
@@ -272,7 +272,9 @@ test("seasonal looks and ready-made setups are valid; a style keeps placement an
   };
   const styled = applyChatPresetKeepingPlacement(own, "christmas");
   for (const field of [...CHAT_PLACEMENT_FIELDS, ...CHAT_BEHAVIOUR_FIELDS, ...CHAT_DISPLAY_FIELDS]) assert.deepEqual(styled[field], own[field], field);
-  assert.equal(styled.ambient, "snow");
+  // The look's own background particles come with it (whichever kind the look uses).
+  assert.equal(styled.ambient, chatPresetConfig("christmas").ambient, "the look's own particles come along");
+  assert.notEqual(styled.ambient, "none", "and the look has particles of its own");
 
   for (const scenario of CHAT_SCENARIO_IDS) {
     const config = chatScenarioConfig(scenario, own, "Live");

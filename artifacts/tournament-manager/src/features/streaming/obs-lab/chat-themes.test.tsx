@@ -22,8 +22,9 @@ import {
   cameraChatConfigFromSearch,
   cameraChatConfigToSearch,
   getCameraChatAnimationCss,
+  getChatFrameCss,
 } from "./camera-chat-settings";
-import { chatAmbientParticles, chatPatternBackground, getChatDecorCss } from "./chat-decor";
+import { chatAmbientKindCss, chatAmbientParticles, chatPatternBackground, getChatDecorCss } from "./chat-decor";
 import {
   CHAT_COLOR_THEME_IDS,
   CHAT_PRESET_CATEGORIES,
@@ -119,6 +120,67 @@ test("the opaque-card Christmas looks keep older messages solid: a faded row wou
   }
   assert.equal(DEFAULT_CAMERA_CHAT_CONFIG.fadeOldMessages, true, "other looks keep the default fade");
   assert.equal(cameraChatConfigFromSearch(cameraChatConfigToSearch({ ...chatPresetConfig("christmas"), fadeOldMessages: true })).fadeOldMessages, true, "an address that asks for the fade keeps it");
+});
+
+test("the Christmas and winter frames give OBS no work per frame: a still ring, never a breathing glow", () => {
+  // The glow frame animates an inset box-shadow on the panel, which OBS repaints on its main thread every frame
+  // (measured 2026-12-09 with 6 messages, medians of two sessions per 4 s: Christmas about 1290 ms with it, about 885
+  // with a still ring; winter about 1300 against about 240). Flow, rainbow and dashes move a background, rotate a custom
+  // property and corners the ring's inset: main-thread work too. A still ring, or one that only fades (pulse), is left to the compositor.
+  const MAIN_THREAD_FRAMES: readonly CameraChatConfig["frameStyle"][] = ["glow", "flow", "rotate", "rainbow", "dashes", "corners"];
+  for (const id of ["christmas", "winter"] as const) {
+    const config = chatPresetConfig(id);
+    assert.notEqual(config.frameStyle, "none", `${id} keeps its frame`);
+    assert.ok(!MAIN_THREAD_FRAMES.includes(config.frameStyle), `${id}: the ${config.frameStyle} frame animates on the main thread`);
+    const css = getChatFrameCss(config, ".panel", ".list");
+    assert.match(css, /\.panel::before \{/, `${id}: the ring is drawn`);
+    assert.doesNotMatch(css, /\.panel \{ animation/, `${id}: the panel itself does not animate`);
+    for (const [, name, body] of css.matchAll(/@keyframes ([\w-]+) \{(.*)\}/g)) {
+      const properties = [...body!.matchAll(/([\w-]+)\s*:/g)].map((found) => found[1]);
+      assert.ok(properties.every((property) => property === "opacity" || property === "transform"), `${id}: @keyframes ${name} changes only opacity or transform`);
+    }
+  }
+});
+
+test("no holiday look gives OBS main-thread work in every frame: its frame, particles and panel move only by transform or opacity", () => {
+  // An animation that changes top, inset and the like lays the page out again in every frame, on OBS's main thread
+  // (measured 2026-12-09 with 6 messages, medians of three runs per 4 s: the classic snow's `top` was about 630 ms of
+  // Christmas's 670, the corners frame's `inset` about 735 ms of Christmas Eve's 920, the embers' `top` about 480 ms of
+  // the fireplace's 615). One that changes a shadow, a background or a filter repaints there in every frame (the glow
+  // frame above). Transform and opacity are left to the compositor.
+  // New Year is an older look of the group whose addresses must not change; its confetti is not checked here.
+  const looks = CHAT_PRESET_CATEGORIES.holidays.filter((id) => id !== "newyear");
+  assert.equal(looks.length, 9, "the nine Christmas and winter looks");
+  const MAIN_THREAD_FRAMES: readonly CameraChatConfig["frameStyle"][] = ["corners", "flow", "rainbow", "dashes", "rotate", "glow"];
+  const keyframes = (css: string) => new Map([...css.matchAll(/@keyframes ([\w-]+) \{(.*)\}/g)]
+    .map(([, name, body]) => [name!, [...body!.matchAll(/([\w-]+)\s*:/g)].map((found) => found[1]!)] as const));
+  const animationNames = (css: string) => [...css.matchAll(/animation(?:-name)?:\s*([\w-]+)/g)].map((found) => found[1]!);
+  for (const id of looks) {
+    const config = chatPresetConfig(id);
+    assert.ok(!MAIN_THREAD_FRAMES.includes(config.frameStyle), `${id}: the ${config.frameStyle} frame animates on the main thread`);
+    // The frame's own keyframes and the panel animation's (float, breathe, shimmer, intro) come from the same rules.
+    for (const [name, properties] of keyframes(getChatFrameCss(config, ".panel", ".list"))) {
+      assert.ok(properties.every((property) => property === "opacity" || property === "transform"), `${id}: @keyframes ${name} of the frame or panel changes ${[...new Set(properties)].join(", ")}`);
+    }
+    // The particles: the keyframes each one runs (inline) and the kind's own rules run (on its pseudo-elements).
+    const decor = keyframes(getChatDecorCss(config, ".panel", ".row"));
+    const used = new Set([
+      ...chatAmbientParticles(config).flatMap((particle) => animationNames(`animation: ${particle.style.animation}`)),
+      ...chatAmbientKindCss(config).flatMap(animationNames),
+    ]);
+    assert.equal(used.size > 0, config.ambient !== "none", `${id}: the ${config.ambient} particles are checked`);
+    for (const name of used) {
+      const properties = decor.get(name);
+      assert.ok(properties, `${id}: @keyframes ${name} is in the decor rules`);
+      const mainThread = [...new Set(properties.filter((property) => property !== "opacity" && property !== "transform"))];
+      assert.deepEqual(mainThread, [], `${id}: the ${config.ambient} particles' @keyframes ${name} animate ${mainThread.join(", ")}: main-thread work in every frame`);
+    }
+  }
+  // Addresses saved before keep the classic snow, the corners and the embers: frame and particles are always written.
+  for (const [id, old] of [["christmas", { ambient: "snow", ambientDensity: 10 }], ["christmaseve", { frameStyle: "corners", frameWidth: 2 }], ["fireplace", { ambient: "embers", ambientDensity: 10 }]] as const) {
+    const saved: CameraChatConfig = { ...chatPresetConfig(id), ...old };
+    assert.deepEqual(cameraChatConfigFromSearch(cameraChatConfigToSearch(saved)), saved, `${id}: an address saved before keeps ${Object.values(old).join(", ")}`);
+  }
 });
 
 test("new options reach the address and old addresses keep their look", () => {
