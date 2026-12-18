@@ -228,7 +228,20 @@ body.presentation-mode #effectsPanel,
 body.presentation-mode #effectsToggle{display:none!important}
 body.presentation-mode .page{max-width:1500px}
 body.presentation-mode .panel{padding:14px}
-body.presentation-mode .wheel-wrap{width:min(560px,88vw)}
+/* Round 5: the wheel is sized by the screen height too, so Losuj and the result line stay on screen,
+   and by its panel (13 px ring on each side), so the ring does not spill into the bracket panel. */
+body.presentation-mode .wheel-area{grid-template-columns:minmax(0,1fr)}
+body.presentation-mode .wheel-wrap{width:max(140px,min(560px,88vw,calc(100vh - 210px),calc(100% - 26px)))}
+/* Always one row: a longer label (armed reset, end of the draw) wraps inside its button instead of
+   pushing a second row, and the result line, below the screen. */
+body.presentation-mode .controls{gap:6px;flex-wrap:nowrap}
+body.presentation-mode .controls button{padding:9px 12px;flex:0 1 auto;line-height:1.15}
+/* Settings are hidden in presentation; the exit button takes their place in the toolbar. */
+body.presentation-mode #themeSelect,
+body.presentation-mode #wheelStyleSelect,
+body.presentation-mode #pointerSelect{display:none}
+#presentationExitBtn{display:none}
+body.presentation-mode #presentationExitBtn{display:inline-flex;align-items:center;min-height:34px;padding:6px 10px;font-size:.78rem}
 
 body.draw-running .quick-config{opacity:.62}
 body.draw-running .quick-config button,
@@ -257,6 +270,11 @@ body.draw-running .quick-config select{pointer-events:none}
 }
 .trail-ghost{pointer-events:none;opacity:0;z-index:0}
 #wheel{z-index:2;filter:drop-shadow(0 11px 18px rgba(0,0,0,.33))}
+/* Only the painted wheel catches the pointer: the square <svg> turns with the wheel and its empty
+   corners used to cover the buttons below (clicks lost during a spin, and at rest once the wheel
+   no longer returns to 0° after a removal). The fading copy in smoothReflow stays inert. */
+.wheel-layer{pointer-events:none}
+.wheel-layer:not(.reflow-old)>*{pointer-events:auto}
 .wheel-overlay{
   position:absolute;inset:0;border-radius:50%;z-index:3;pointer-events:none;
 }
@@ -771,6 +789,13 @@ body.draw-running .quick-config select{pointer-events:none}
 }
 @media(prefers-reduced-motion:reduce){
   button{transition:none}.slot.just-filled{animation:none}
+  /* Same specificity as the rules they switch off, so they win (they come later). */
+  .wheel-wrap.spinning.fx-lines .speed-lines,
+  .wheel-wrap.spinning.fx-glow::before,
+  .wheel-wrap.spinning.fx-hub .hub,
+  .wheel-wrap[data-wheel-style="broadcast"] .wheel-overlay,
+  .wheel-wrap.winner-shake,
+  .pointer.tick{animation:none}
 }
 
 /* --- Stage first (2026-11-25) ---
@@ -780,11 +805,16 @@ body.presentation-mode .wheel-config{display:none!important}
 .wheel-area > .result{margin-top:10px}
 /* Phones: 91vw plus the 13 px momentum ring was wider than the panel, so the page scrolled sideways. */
 @media(max-width:650px){
-  .wheel-wrap,body.presentation-mode .wheel-wrap{width:calc(100vw - 78px)}
+  .wheel-wrap{width:calc(100vw - 78px)}   /* presentation mode has its own rule (top of the file) */
   /* While it spins, the square wheel and trail layers turn, so their corners (empty, the wheel is round) reach past
      the screen edge for a moment and the page could be pushed sideways. clip cuts only what is off screen anyway and,
      unlike hidden, does not turn the page into a separate scroll box. */
   html,body{overflow-x:clip}
+}
+/* Presentation on phones (round 5): the three buttons stacked took ~150 px, so "Wylosowano: …" fell
+   below a 547 px frame. They stay in the one row from the presentation rules above, just more compact. */
+@media(max-width:650px){
+  body.presentation-mode .controls button{min-height:38px;padding:5px 6px;font-size:.76rem}
 }
 </style>
 </head>
@@ -831,6 +861,7 @@ body.presentation-mode .wheel-config{display:none!important}
           </select>
 
           <button id="effectsToggle" class="ghost" type="button" aria-expanded="true">Efekty ▲</button>
+          <button id="presentationExitBtn" class="ghost" type="button" aria-keyshortcuts="Escape">Zakończ prezentację (Esc)</button>
         </div>
       </div>
 
@@ -1001,7 +1032,7 @@ Team 8</textarea>
               <div class="lab-card">
                 <div class="lab-title">Seed i replay</div>
                 <div class="seed-row">
-                  <input id="seedInput" type="text" value="TEST-123" aria-label="Seed losowania" />
+                  <input id="seedInput" type="text" value="" placeholder="opcjonalny seed" aria-label="Seed losowania" />
                   <button id="applySeed" class="ghost" type="button">Ustaw seed</button>
                 </div>
                 <div class="inline-actions">
@@ -1670,6 +1701,7 @@ Team 8</textarea>
   const quickStyleSelect=document.getElementById("quickStyleSelect");
   const applyQuickStyleBtn=document.getElementById("applyQuickStyleBtn");
   const presentationBtn=document.getElementById("presentationBtn");
+  const presentationExitBtn=document.getElementById("presentationExitBtn");
   const scrollBracketBtn=document.getElementById("scrollBracketBtn");
   const configSummary=document.getElementById("configSummary");
   const configHint=document.getElementById("configHint");
@@ -1768,12 +1800,18 @@ Team 8</textarea>
   let resetArmedUntil=0;
   let activeGroupCount=4;
   let dragPointerId=null,lastPointerAngle=0,lastMoveTime=0,totalDrag=0,motionHistory=[],lastMotionTime=0;
+  let dragStartX=0,dragStartY=0,dragTravel=0;   // press point and the farthest the pointer got from it (px)
   let liveDegPerSec=0,lastFrameTime=0,lastFrameAngle=0,lastTickBucket=null,fps=0,fpsCounter=0,fpsStamp=performance.now();
   let demoActive=false,demoTimer=null,targetWinnerIndex=null,segmentGroups=[];
   let audioCtx=null,tensionOsc=null,tensionGain=null;
 
   let seedState=0,lastReplay=null,pendingReplay=null,replaying=false;
   let speedSamples=[],chartStartTime=0;
+  // drawToken: bumped by reset(), so a winner sequence still in flight stops instead of writing into the new draw.
+  // refocusSpin: the draw was started from the focused Losuj button (keyboard), so focus goes back to it.
+  // refocusEnd: the last draw disabled the focused auto button; focus goes to the summary instead of <body>.
+  let drawToken=0,refocusSpin=false,refocusEnd=false;
+  const prefersReducedMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 
   let activeTheme="violet";
@@ -1945,6 +1983,12 @@ Team 8</textarea>
     else if(complete>=total) drawStateText.textContent="Losowanie zakończone";
     else drawStateText.textContent=`Następny przydział: ${next}/${total}`;
 
+    // Nothing left to draw: the auto draw is over and its button is disabled with its normal label
+    // (it used to flip to "Zatrzymaj automat" and do nothing). Counted by drawn, not teams, which a
+    // replay swaps for the earlier wheel for a moment.
+    if(complete>=total&&demoActive){demoActive=false;clearTimeout(demoTimer);demoBtn.textContent="Losuj automatycznie"}
+    if(complete>=total&&document.activeElement===demoBtn)refocusEnd=true;
+    demoBtn.disabled=complete>=total;
     autoStateText.textContent=demoActive?"Automatyczne losowanie: ON":"Tryb ręczny";
 
     if(format==="groups"){
@@ -1966,6 +2010,8 @@ Team 8</textarea>
     copyResultsBtn.disabled=!hasResults;
     saveCsvBtn.disabled=!hasResults;
     saveJsonBtn.disabled=!hasResults;
+    // No replay while the auto draw runs: its next spin would be refused and the auto draw would stop.
+    replayBtn.disabled=!lastReplay||replaying||demoActive;
 
     if(!spinning)setSetupLocked(false);
     updateFormatHelp();
@@ -2699,10 +2745,13 @@ Team 8</textarea>
     wheelLegendGrid.innerHTML="";
     if(!numbered)return;
 
-    teams.forEach((name,i)=>{
+    // Number = the participant's number (it no longer changes after each draw); names as text, never as HTML.
+    teams.forEach(name=>{
       const item=document.createElement("div");
       item.className="wheel-number-item";
-      item.innerHTML=`<b>${i+1}</b>${name}`;
+      const num=document.createElement("b");
+      num.textContent=String(initialTeams.indexOf(name)+1);
+      item.append(num,name);
       wheelLegendGrid.appendChild(item);
     });
   }
@@ -2801,6 +2850,24 @@ Team 8</textarea>
     });
   }
 
+  // Segment colours follow the participant, not the position, so a removal does not recolour the teams
+  // that stay. Neighbours (also the last and the first segment) never share a colour: on a clash the
+  // segment takes the next palette colour that differs from both neighbours.
+  function segmentColors(){
+    const n=teams.length,len=palette.length;
+    const base=teams.map(t=>Math.max(0,initialTeams.indexOf(t))%len);
+    const out=base.slice();
+    for(let i=1;i<n;i++){
+      const prev=out[i-1],next=i===n-1?out[0]:null;
+      if(out[i]!==prev&&out[i]!==next)continue;
+      for(let k=1;k<len;k++){
+        const c=(base[i]+k)%len;
+        if(c!==prev&&c!==next&&(i===n-1||c!==base[i+1])){out[i]=c;break}
+      }
+    }
+    return out.map(c=>palette[c]);
+  }
+
   function buildWheel(){
     wheel.innerHTML="";
     segmentGroups=[];
@@ -2820,13 +2887,14 @@ Team 8</textarea>
       });
     }else{
       const step=360/teams.length;
+      const colors=segmentColors();
 
       if(teams.length===1){
         const g=document.createElementNS(NS,"g");
         g.classList.add("segment-group");g.dataset.index="0";
         const c=document.createElementNS(NS,"circle");
         c.setAttribute("cx",cx);c.setAttribute("cy",cy);c.setAttribute("r",radius);
-        c.setAttribute("fill",palette[0]);c.setAttribute("stroke","#fff");c.setAttribute("stroke-width","6");
+        c.setAttribute("fill",colors[0]);c.setAttribute("stroke","#fff");c.setAttribute("stroke-width","6");
         g.appendChild(c);wheel.appendChild(g);segmentGroups.push(g);
       }else{
         teams.forEach((_,i)=>{
@@ -2834,7 +2902,7 @@ Team 8</textarea>
           g.classList.add("segment-group");g.dataset.index=String(i);
           const p=document.createElementNS(NS,"path");
           p.setAttribute("d",wedgePath(cx,cy,radius,i*step,(i+1)*step));
-          p.setAttribute("fill",palette[i%palette.length]);
+          p.setAttribute("fill",colors[i]);
           p.setAttribute("stroke","rgba(255,255,255,.72)");
           p.setAttribute("stroke-width",teams.length>64?".7":teams.length>32?"1.2":teams.length>20?"1.8":"3");
           g.appendChild(p);wheel.appendChild(g);segmentGroups.push(g);
@@ -2850,8 +2918,9 @@ Team 8</textarea>
         const extreme=teams.length>64;
         const labelRadius=extreme?radius*.77:veryMany?radius*.73:(many?radius*.69:radius*.65);
         const pos=polar(cx,cy,labelRadius,mid);
+        const number=initialTeams.indexOf(team)+1;   // the participant's number, stable across removals
         const label=many
-          ? String(i+1)
+          ? String(number)
           : (team.length>18?team.slice(0,17)+"…":team);
         const fontSize=extreme?6.5:veryMany?9:many?13:teams.length>=12?15:teams.length>=8?20:25;
 
@@ -2867,7 +2936,7 @@ Team 8</textarea>
         text.textContent=label;
 
         const title=document.createElementNS(NS,"title");
-        title.textContent=`${i+1}. ${team}`;
+        title.textContent=`${number}. ${team}`;
         segmentGroups[i]?.appendChild(title);
         segmentGroups[i]?.appendChild(text);
         labels.push({text,mid,pos,fontSize,labelRadius});
@@ -2881,8 +2950,9 @@ Team 8</textarea>
     }
 
     updateWheelLegend();
-    trail1.innerHTML=wheel.innerHTML;
-    trail2.innerHTML=wheel.innerHTML;
+    // Copies of the nodes, not of the markup: names never go through an HTML parser.
+    trail1.replaceChildren(...Array.from(wheel.childNodes,n=>n.cloneNode(true)));
+    trail2.replaceChildren(...Array.from(wheel.childNodes,n=>n.cloneNode(true)));
     trail1.style.opacity="0";trail2.style.opacity="0";
   }
 
@@ -3059,7 +3129,7 @@ Team 8</textarea>
   }
 
   function pointerSpark(){
-    if(!fx.sparks.enabled)return;
+    if(!fx.sparks.enabled||prefersReducedMotion())return;
     const power=fx.sparks.intensity/100;
     const count=Math.round(1+4*power);
     const rect=pointer.getBoundingClientRect();
@@ -3081,7 +3151,7 @@ Team 8</textarea>
       pointer.classList.remove("tick");void pointer.offsetWidth;pointer.classList.add("tick");
     }
 
-    if(fx.haptic.enabled){
+    if(fx.haptic.enabled&&!prefersReducedMotion()){
       const p=fx.haptic.intensity/100;
       wheelWrap.style.setProperty("--hapticPx",`${(1+5*p).toFixed(1)}px`);
       wheelWrap.style.setProperty("--hapticMs",`${Math.round(45+70*p)}ms`);
@@ -3165,7 +3235,7 @@ Team 8</textarea>
       wheelWrap.classList.add("winner-zoom");
     }
 
-    if(fx.flash.enabled){
+    if(fx.flash.enabled&&!prefersReducedMotion()){
       wheelPanel.style.setProperty("--winnerFlashPct",`${Math.round(4+25*fx.flash.intensity/100)}%`);
       wheelPanel.classList.remove("winner-flash");void wheelPanel.offsetWidth;wheelPanel.classList.add("winner-flash");
     }
@@ -3178,7 +3248,7 @@ Team 8</textarea>
   }
 
   function celebrate(){
-    if(!fx.confetti.enabled)return;
+    if(!fx.confetti.enabled||prefersReducedMotion())return;
     const rect=wheelWrap.getBoundingClientRect();
     const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
     const p=fx.confetti.intensity/100;
@@ -3203,8 +3273,11 @@ Team 8</textarea>
     if(!fx.jackpot.enabled)return;
     const p=fx.jackpot.intensity/100;
     const j=document.createElement("div");j.className="jackpot";
-    j.innerHTML=`<div style="font-size:${(1.3+1.6*p).toFixed(2)}rem;color:var(--accent)">WYLOSOWANO</div>
-                 <div style="font-size:${(2.0+2.4*p).toFixed(2)}rem">${team}</div>`;
+    // Built as text, not HTML: a name like "R&D <Team>" is shown as typed and cannot inject markup.
+    const head=document.createElement("div"),name=document.createElement("div");
+    head.style.fontSize=`${(1.3+1.6*p).toFixed(2)}rem`;head.style.color="var(--accent)";head.textContent="WYLOSOWANO";
+    name.style.fontSize=`${(2.0+2.4*p).toFixed(2)}rem`;name.textContent=team;
+    j.append(head,name);
     j.style.setProperty("--jackpotMs",`${Math.round(800+700*p)}ms`);
     fxLayer.appendChild(j);setTimeout(()=>j.remove(),1700);
   }
@@ -3353,12 +3426,15 @@ Team 8</textarea>
     oldVisual.style.transform=wheel.style.transform;
     wheelWrap.appendChild(oldVisual);
 
+    const oldStep=360/teams.length;
     teams.splice(removeIndex,1);
     targetWinnerIndex=null;
-    rotation=0;
+    // The new wheel is turned so the seam between the removed team's neighbours sits where the removed
+    // segment's centre was. Before, it restarted at 0° and the teams jumped ~60° (up to 180°) mid cross-fade.
+    rotation=teams.length?mod360(rotation+(removeIndex+.5)*oldStep-removeIndex*(360/teams.length)):0;
     wheelWrap.classList.remove("winner-zoom");
 
-    buildWheel();setWheelAngle(0);
+    buildWheel();setWheelAngle(rotation);
     wheel.classList.add("reflow-new");
 
     if(!fx.reflow.enabled||matchMedia("(prefers-reduced-motion: reduce)").matches){
@@ -3397,7 +3473,7 @@ Team 8</textarea>
   }
 
   function replayLast(){
-    if(!lastReplay||spinning||replaying)return;
+    if(!lastReplay||spinning||replaying||dragging)return;
     replaying=true;
     spinBtn.disabled=true;replayBtn.disabled=true;
 
@@ -3425,19 +3501,27 @@ Team 8</textarea>
         buildWheel();setWheelAngle(rotation);
         result.textContent=liveResult;
         result.classList.toggle("waiting",liveWaiting);
-        replaying=false;
-        replayBtn.disabled=false;
+        // animateWheel set spinning=true and only the finishWinner chain cleared it, so after a replay
+        // Losuj, Nowe losowanie, throws and the auto draw were dead until a reload.
+        replaying=false;spinning=false;
+        wheelWrap.classList.remove("winner-zoom");
         spinBtn.disabled=!teams.length;
+        updateUxState();
+        if(demoActive&&teams.length){
+          clearTimeout(demoTimer);
+          demoTimer=setTimeout(()=>spin(),getEffectiveDemoDelay());
+        }
       },750);
     });
   }
 
   function finishWinner(index){
+    const token=drawToken;
     targetWinnerIndex=index;
     const team=teams[index];
     if(pendingReplay){
       lastReplay={...pendingReplay,team};
-      replayBtn.disabled=false;
+      replayBtn.disabled=demoActive;
       pendingReplay=null;
     }
     result.textContent=`Wylosowano: ${team}`;result.classList.remove("waiting");
@@ -3448,14 +3532,25 @@ Team 8</textarea>
     const wait=Math.max(90,Math.round((fx.highlight.enabled?520:260)*getDrawSpeedScale()));
 
     setTimeout(()=>{
+      if(token!==drawToken)return;   // reset() in between: this winner belongs to a draw that no longer exists
       animateRemoval(index,()=>{
+        if(token!==drawToken)return;
         flyTeamToSlot(team,slot,()=>{
+          if(token!==drawToken)return;
           placeInBracket(team);
           smoothReflow(index,()=>{
+            if(token!==drawToken)return;
             updateMeta();markNextTarget();drawBracketLines();
             updateCompletionPanel();       // was defined but never called, so the summary never appeared
             spinning=false;spinBtn.disabled=!teams.length;
             spinBtn.textContent=teams.length?"Losuj kolejnego":"Losowanie zakończone";
+            // Disabling the focused Losuj dropped keyboard focus to <body>; a second Space/Enter did nothing.
+            if(refocusSpin&&!spinBtn.disabled&&(document.activeElement===document.body||!document.activeElement)){
+              spinBtn.focus({preventScroll:true});
+            }else if((refocusSpin||refocusEnd)&&!teams.length&&(document.activeElement===document.body||!document.activeElement)){
+              completionCopyBtn.focus({preventScroll:true});   // the last draw disabled the focused button
+            }
+            refocusSpin=false;refocusEnd=false;
             setSetupLocked(false);
             updateUxState();
 
@@ -3464,6 +3559,7 @@ Team 8</textarea>
               demoTimer=setTimeout(()=>spin(),getEffectiveDemoDelay());
             }else if(!teams.length){
               demoActive=false;demoBtn.textContent="Losuj automatycznie";
+              updateUxState();             // re-enables Replay and shows "Tryb ręczny" again
             }
           });
         });
@@ -3482,7 +3578,14 @@ Team 8</textarea>
 
   function spin(){
     if(spinning||replaying||!teams.length)return;
+    // A finger or mouse is holding the wheel: do not spin under it (its release would start a second
+    // spin and throw this result away). The auto draw tries again shortly.
+    if(dragging){
+      if(demoActive){clearTimeout(demoTimer);demoTimer=setTimeout(()=>spin(),400)}
+      return;
+    }
     ensureAudio();
+    refocusSpin=document.activeElement===spinBtn;
     spinning=true;spinBtn.disabled=true;
     setSetupLocked(true);
     result.textContent="Trwa losowanie…";result.classList.add("waiting");
@@ -3491,19 +3594,23 @@ Team 8</textarea>
     const startRotation=rotation;
     const teamsBefore=[...teams];
     const i=secureIndex(teams.length);targetWinnerIndex=i;
-    const turns=computeTurnsForButton();
-    const target=targetRotation(i,1,turns,landingAngle(i));
+    const reduceMotion=prefersReducedMotion();
+    // Reduced motion: no extra turns and the shorter way round (at most half a turn), instead of
+    // ~10 turns squeezed into 320 ms.
+    const turns=reduceMotion?0:computeTurnsForButton();
+    let target=targetRotation(i,1,turns,landingAngle(i));
+    if(reduceMotion&&target-rotation>180)target-=360;
     const inertia=fx.inertia.enabled?fx.inertia.intensity/100:.55;
     const friction=fx.friction.enabled?fx.friction.intensity/100:.45;
     const p=getPhysics();
     const speedScale=getDrawSpeedScale();
-    const duration=matchMedia("(prefers-reduced-motion: reduce)").matches?320:
+    const duration=reduceMotion?320:
       Math.max(520,Math.round(
         (2600+3000*inertia+1300*(1-friction))*p.mass*(1+.45*p.drag)*(1+.35*p.brake)*speedScale
       ));
 
     // From rest the wheel speeds up for a moment instead of jumping straight to full speed.
-    const rampMs=matchMedia("(prefers-reduced-motion: reduce)").matches?0:Math.round(Math.max(160,420*speedScale));
+    const rampMs=reduceMotion?0:Math.round(Math.max(160,420*speedScale));
 
     pendingReplay={teamsBefore,winnerIndex:i,fromRotation:startRotation,target,duration:duration+rampMs,team:teams[i]};
     animateWheel(target,duration,()=>finishWinner(i),rampMs);
@@ -3523,6 +3630,7 @@ Team 8</textarea>
     if(e.pointerType==="mouse"&&e.button!==0)return;
     ensureAudio();
     dragging=true;dragPointerId=e.pointerId;wheelWrap.classList.add("dragging");
+    dragStartX=e.clientX;dragStartY=e.clientY;dragTravel=0;
     wheelWrap.setPointerCapture?.(e.pointerId);
     lastPointerAngle=pointerAngle(e);lastMoveTime=performance.now();totalDrag=0;motionHistory=[];lastMotionTime=lastMoveTime;
     motionHistory.push({t:lastMotionTime,rot:rotation});
@@ -3534,6 +3642,7 @@ Team 8</textarea>
     if(!dragging||e.pointerId!==dragPointerId)return;
     const now=performance.now(),a=pointerAngle(e),delta=shortestDelta(lastPointerAngle,a),dt=Math.max(now-lastMoveTime,1);
     rotation+=delta;totalDrag+=delta;liveDegPerSec=delta/dt*1000;setWheelAngle(rotation);maybeTick(rotation);
+    dragTravel=Math.max(dragTravel,Math.hypot(e.clientX-dragStartX,e.clientY-dragStartY));
     lastMotionTime=now;motionHistory.push({t:now,rot:rotation});
     while(motionHistory.length>2&&motionHistory[0].t<now-160)motionHistory.shift();
     if(motionHistory.length>=2){
@@ -3549,15 +3658,21 @@ Team 8</textarea>
     if(!dragging||e.pointerId!==dragPointerId)return;
     dragging=false;wheelWrap.classList.remove("dragging");
     try{wheelWrap.releasePointerCapture?.(e.pointerId)}catch{}
+    // A spin or replay started while the wheel was held: the release must not start a second draw.
+    if(spinning||replaying){gestureFill.style.width="0%";throwStrength.textContent="Siła rzutu: —";return}
 
     const now=performance.now(),idle=Math.max(0,now-lastMotionTime);
     const decay=idle<=70?1:Math.max(0,1-(idle-70)/280);
     const release=liveDegPerSec*decay;
     const speed=Math.abs(release),distance=Math.abs(totalDrag);
     const minDistance=28,minSpeed=170;
+    // A tap or click (pointer travel under ~10 px) is never a throw and keeps "Wylosowano: …" on screen.
+    // Decided by pointer travel, not wheel degrees: near the hub a few px of jitter turn the wheel by 28°+.
+    const travel=e.type==="pointerup"?Math.max(dragTravel,Math.hypot(e.clientX-dragStartX,e.clientY-dragStartY)):dragTravel;
 
-    if(distance<minDistance||speed<minSpeed){
+    if(travel<10||distance<minDistance||speed<minSpeed){
       liveDegPerSec=0;gestureFill.style.width="0%";
+      if(travel<10){throwStrength.textContent="Siła rzutu: —";return}
       const pct=Math.round(Math.min(speed/1100,1)*100);
       throwStrength.textContent=`Siła rzutu: ${pct}% • poniżej progu`;
       result.textContent="Koło przesunięte — ruch był za mały lub za wolny, więc losowanie nie wystartowało.";
@@ -3565,6 +3680,7 @@ Team 8</textarea>
     }
 
     spinning=true;spinBtn.disabled=true;
+    setSetupLocked(true);updateUxState();   // like a button spin: setup locked, "Koło się obraca…"
     const startRotation=rotation;
     const teamsBefore=[...teams];
     const i=secureIndex(teams.length);targetWinnerIndex=i;
@@ -3584,12 +3700,14 @@ Team 8</textarea>
     const landing=landingAngle(i);
     const wantedAngle=mod360(360-landing),currentAngle=mod360(rotation);
     const delta=dir>=0?mod360(wantedAngle-currentAngle):mod360(currentAngle-wantedAngle);
-    const turns=Math.max(1,Math.min(26,Math.round((omega*wantedMs/deriv0-delta)/360)));
-    const target=targetRotation(i,dir,turns,landing);
+    const reduceMotion=prefersReducedMotion();
+    const turns=reduceMotion?0:Math.max(1,Math.min(26,Math.round((omega*wantedMs/deriv0-delta)/360)));
+    let target=targetRotation(i,dir,turns,landing);
+    if(reduceMotion){const d=target-rotation;if(d>180)target-=360;else if(d<-180)target+=360}   // shorter way round
     throwStrength.textContent=`Siła rzutu: ${Math.round(n*100)}% • ${turns} ${turns===1?"obrót":(turns%10>=2&&turns%10<=4&&(turns%100<12||turns%100>14))?"obroty":"obrotów"}`;
     result.textContent=n>.72?"Mocny rzut — koło wiruje bardzo szybko…":n>.35?"Średni rzut — koło wiruje…":"Rzut zaakceptowany…";
     result.classList.add("waiting");
-    const duration=matchMedia("(prefers-reduced-motion: reduce)").matches?450:
+    const duration=reduceMotion?450:
       Math.max(1800,Math.min(9500,Math.round((turns*360+delta)*deriv0/omega)));
 
     pendingReplay={teamsBefore,winnerIndex:i,fromRotation:startRotation,target,duration,team:teams[i]};
@@ -3752,6 +3870,7 @@ Team 8</textarea>
   }
 
   function reset(){
+    drawToken++;refocusSpin=false;refocusEnd=false;
     resetArmedUntil=0;
     resetBtn.textContent="Nowe losowanie";
     resetBtn.classList.remove("reset-armed");
@@ -3872,10 +3991,22 @@ Team 8</textarea>
 
   applyQuickStyleBtn.addEventListener("click",applyQuickStyle);
 
-  presentationBtn.addEventListener("click",()=>{
-    const on=document.body.classList.toggle("presentation-mode");
+  // Presentation mode hides the settings (and its own button), so it needs its own way out:
+  // a button in the wheel panel's toolbar and Esc.
+  function setPresentationMode(on){
+    const focusWasOnToggle=document.activeElement===presentationBtn||document.activeElement===presentationExitBtn;
+    document.body.classList.toggle("presentation-mode",on);
     presentationBtn.textContent=on?"Pokaż ustawienia":"Tryb prezentacji";
+    if(focusWasOnToggle)(on?presentationExitBtn:presentationBtn).focus({preventScroll:true});
+    // The toggle sits below the wheel and the page kept its scroll, so the wheel and the exit button
+    // opened above the screen. Entering shows the wheel panel from its top; leaving returns to the toggle.
+    (on?wheelPanel:presentationBtn).scrollIntoView({block:on?"start":"center",behavior:"instant"});
     requestAnimationFrame(drawBracketLines);
+  }
+  presentationBtn.addEventListener("click",()=>setPresentationMode(!document.body.classList.contains("presentation-mode")));
+  presentationExitBtn.addEventListener("click",()=>setPresentationMode(false));
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&document.body.classList.contains("presentation-mode")){e.preventDefault();setPresentationMode(false)}
   });
 
   scrollBracketBtn.addEventListener("click",()=>{
@@ -3943,6 +4074,16 @@ Team 8</textarea>
   renderCompareWheel(compareWheelA,teams);
   renderCompareWheel(compareWheelB,teams);
   drawSpeedChart();
+  // The first paint of the .spinning layers (mainly the speed lines: conic gradient + mask) froze the
+  // first spin for ~170 ms. Paint that state once right after load, nearly invisible, for 2 frames.
+  requestAnimationFrame(()=>{
+    if(spinning)return;
+    wheelWrap.style.opacity="0.001";wheelWrap.classList.add("spinning");
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(!spinning)wheelWrap.classList.remove("spinning");
+      wheelWrap.style.opacity="";
+    }));
+  });
 })();
 </script>
 </body>

@@ -437,7 +437,8 @@
     flex-wrap:wrap;
     margin:0 0 10px;
   }
-  .board-toolbar-group{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  /* min-width:0 lets the board label shrink on narrow phones instead of widening the page */
+  .board-toolbar-group{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-width:0;max-width:100%}
   .board-toolbar .small{align-self:center}
   .participant-details{
     margin-top:14px;
@@ -607,6 +608,41 @@
   .board-start{min-width:112px;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 8px 22px rgba(124,156,255,.28)}
   .board-start:disabled{box-shadow:none}
   #fitBoardBtn[aria-pressed="true"]{border-color:var(--accent);color:#dfe6ff;background:rgba(124,156,255,.14)}
+
+  /* --- Round 5 (2026-12-03) ---
+     Constant widths: the state texts no longer re-wrap the toolbar, so the board does not jump at start and end. */
+  .board-start{min-width:10.5em}
+  #boardStateLabel{display:inline-flex;width:24em;max-width:100%;overflow:hidden;white-space:nowrap;vertical-align:middle;font-variant-numeric:tabular-nums}
+  /* Only the team name is shortened; the state and the result tag ('→ P1') stay whole. */
+  #boardStateLabel > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:pre}
+  #boardStateLabel > .bsl-state{flex:0 1 auto}
+  #boardStateLabel > .bsl-name{flex:0 1000 auto}
+  #boardStateLabel > .bsl-tag{flex:none}
+  /* Focus target after a keyboard start: a faint tint instead of the white focus ring (seen on stream). */
+  #boardStateLabel:focus{outline:none}
+  #boardStateLabel:focus-visible{background:rgba(124,156,255,.1);box-shadow:0 0 0 2px rgba(124,156,255,.1);border-radius:4px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  /* Compact presentation: no heading, no scroll buttons, small counters in one row. */
+  body.presentation-mode .board-toolbar h2,
+  body.presentation-mode #scrollStartBtn,
+  body.presentation-mode #scrollResultsBtn{display:none}
+  body.presentation-mode .progress-panel{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  body.presentation-mode .progress-stat{padding:4px 8px;border-radius:9px;min-width:0}
+  body.presentation-mode .progress-stat b{font-size:.9rem;line-height:1.25}
+  body.presentation-mode .progress-stat span{display:block;font-size:.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.presentation-mode .progress-track{height:6px}
+  /* Landscape screens: toolbar and counters form one strip beside the machine, so nothing sits above the
+     canvas and the board is as tall as in normal mode. */
+  @media (min-aspect-ratio:1/1) and (min-width:640px){
+    body.presentation-mode #boardPanel{display:grid;grid-template-columns:minmax(180px,230px) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:12px;align-items:start}
+    body.presentation-mode #boardPanel > *{grid-column:1 / -1}
+    body.presentation-mode #boardPanel > .board-toolbar{grid-column:1;grid-row:1;flex-direction:column;align-items:stretch}
+    body.presentation-mode #boardPanel > .progress-panel{grid-column:1;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr))}
+    body.presentation-mode #boardPanel > .board-wrap{grid-column:2;grid-row:1 / span 3}
+    body.presentation-mode .board-toolbar-group{flex-direction:column;align-items:stretch}
+    body.presentation-mode #boardStateLabel{display:block;width:auto;white-space:normal;align-self:stretch}
+    body.presentation-mode #boardStateLabel > span{white-space:normal}
+  }
 </style>
 </head>
 <body>
@@ -939,10 +975,10 @@ Team 32</textarea>
       <div class="board-toolbar">
         <div class="board-toolbar-group">
           <h2 style="margin:0">Tor losowania</h2>
-          <span class="small" id="boardStateLabel">Gotowy</span>
+          <span class="small" id="boardStateLabel" tabindex="-1">Gotowy</span>
         </div>
         <div class="board-toolbar-group">
-          <button id="boardStartBtn" class="board-start" type="button" aria-label="Pociągnij dźwignię i wypuść kulki">Start ▶</button>
+          <button id="boardStartBtn" class="board-start" type="button" aria-label="Start: pociągnij dźwignię i wypuść kulki">Start ▶</button>
           <button id="fitBoardBtn" class="secondary" type="button" aria-pressed="true" title="Przełącz: cały tor na ekranie albo pełna szerokość">Cały tor</button>
           <button id="presentationBtn" data-tds-action="presentation" class="secondary" type="button">Tryb prezentacji</button>
           <button id="scrollStartBtn" class="secondary" type="button">Do STARTU</button>
@@ -961,7 +997,7 @@ Team 32</textarea>
       <div class="sub">Każdy otwór prowadzi do osobnej pionowej rury i pojemnika. Pełny kanał zamyka sprężyna, a mechanizm anti-stuck odblokowuje kulki, które utknęły na torze.</div>
 
       <div class="board-wrap">
-        <canvas id="board" data-tds-engine-root="marble" width="980" height="1480"></canvas>
+        <canvas id="board" data-tds-engine-root="marble" width="980" height="1480" role="img" aria-label="Tor losowania: kulki spadają do rur"></canvas>
       </div>
 
       <div class="results-toolbar">
@@ -990,6 +1026,7 @@ Team 32</textarea>
 
       <div id="slotsGrid" style="display:none"></div>
       <div id="drawOrder" style="display:none"></div>
+      <div id="drawLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     </section>
   </div>
 </div>
@@ -1345,6 +1382,7 @@ Team 32</textarea>
   const progressFill = document.getElementById('progressFill');
   const leverTitle = document.getElementById('leverTitle');
   const leverSubtitle = document.getElementById('leverSubtitle');
+  const drawLive = document.getElementById('drawLive');
   const ctx = canvas.getContext('2d');
 
   const ballSizeInput = document.getElementById('ballSizeInput');
@@ -1396,6 +1434,11 @@ Team 32</textarea>
 
   let participants = [];
   let assignedSlots = Array.from({length: pocketCount}, () => []);
+  // Round 5: short result tag per tube slot (P3 / B2 / 4A), parallel to assignedSlots.
+  let assignedTags = Array.from({length: pocketCount}, () => []);
+  let lastResult = null;      // {name, tag, banner} of the ball that settled last
+  let drawFinished = false;
+  let startBlock = '';        // short reason shown as 'Popraw ustawienia: …' after a blocked Start
   let drawHistory = [];
   let currentIndex = 0;
   let activeBalls = [];
@@ -1418,6 +1461,7 @@ Team 32</textarea>
   let boardRight = W - 120;
   // Text scale for names: the canvas is drawn at 980 px wide but often shown at ~0.35-0.6×.
   let labelScaleBall = 1, labelScalePocket = 1, labelScaleForHeight = 0;
+  let resultBannerFont = 26;   // canvas px of the last-result banner, ~16 px on screen
   const fittedLabelCache = new Map();
   const boardTop = 30;
   const floorY = 1180;
@@ -1445,6 +1489,9 @@ Team 32</textarea>
   const MAX_PHYSICS_STEPS = 8;
   let physicsAccumulator = 0;
   let lastPhysicsTime = 0;
+  // Round 5: later waves follow simulated time (counted per physics step), not setTimeout,
+  // so one seed replays the same draw at any frame rate.
+  let simClockMs = 0, nextWaveAtMs = 0;
 
   let pockets = [];
   let chambers = [];
@@ -1508,6 +1555,9 @@ Team 32</textarea>
 
     assignedSlots = assignedSlots.length === pocketCount
       ? assignedSlots
+      : Array.from({length:pocketCount}, () => []);
+    assignedTags = assignedTags.length === pocketCount
+      ? assignedTags
       : Array.from({length:pocketCount}, () => []);
     springPulse = springPulse.length === pocketCount
       ? springPulse
@@ -1692,7 +1742,8 @@ Team 32</textarea>
   }
 
   function getGroupCount(){
-    return clamp(Number(groupCountInput.value) || 4, 2, 16);
+    // Never more groups than entrants: the summary, the hint and the export then agree.
+    return clamp(Number(groupCountInput.value) || 4, 2, Math.min(16, getBallLimit()));
   }
 
   function groupName(index){
@@ -1726,6 +1777,24 @@ Team 32</textarea>
 
   function tournamentAssignmentForHistoryItem(item){
     return tournamentAssignmentForDrawIndex(Math.max(0, item.arrivalOrder - 1));
+  }
+
+  // Short tag for the tube labels and the board label: P3 = bracket position 3, B2 = group B place 2, 4A = pair 4 side A.
+  function assignmentTag(a){
+    if (!a) return '';
+    if (a.format === 'groups') return `${a.groupName}${a.groupPosition}`;
+    if (a.format === 'swiss') return `${a.pairing}${a.side}`;
+    return `P${a.bracketPosition}`;
+  }
+
+  // Text for the banner on the canvas (the results cards also say "Pozycja 3").
+  function assignmentBannerLabel(a){
+    if (!a) return '';
+    return a.format === 'elimination' ? `Pozycja ${a.bracketPosition}` : a.label;
+  }
+
+  function announce(text){
+    drawLive.textContent = text;
   }
 
   function getEffectiveWaveDelay(){
@@ -1768,20 +1837,23 @@ Team 32</textarea>
     const format = getDrawFormat();
 
     groupCountInput.disabled = runStarted || format !== 'groups';
+    const minSize = Math.floor(total/getGroupCount()), maxSize = Math.ceil(total/getGroupCount());
+    const people = n => plural(n, 'osoba', 'osoby', 'osób');
     groupCountHint.textContent = format === 'groups'
-      ? `Grupy: ${getGroupCount()} · około ${Math.floor(total/getGroupCount())}–${Math.ceil(total/getGroupCount())} osób.`
+      ? `Grupy: ${getGroupCount()} · ${minSize === maxSize ? minSize : `${minSize}–${maxSize}`} ${people(maxSize)} w grupie.`
       : 'Używane tylko w formacie grupowym.';
 
     if (format === 'groups') {
       formatHelp.textContent = `Kolejność zakończenia kulek zostanie rozdzielona rotacyjnie do ${getGroupCount()} grup.`;
       summaryFormat.textContent = `Grupy · ${getGroupCount()}`;
     } else if (format === 'swiss') {
-      formatHelp.textContent = `Kolejność zakończenia utworzy ${Math.ceil(total/2)} par rundy 1. Kolejne rundy zależą od wyników.`;
+      const pairs = Math.ceil(total/2);
+      formatHelp.textContent = `Kolejność zakończenia utworzy ${pairs} ${plural(pairs, 'parę', 'pary', 'par')} rundy 1. Kolejne rundy zależą od wyników.`;
       summaryFormat.textContent = 'Swiss · runda 1';
     } else {
       const data = eliminationPositions(total);
       formatHelp.textContent = data.byes
-        ? `Kolejność zakończenia obsadzi drabinkę ${data.size}; ${data.byes} miejsc to BYE.`
+        ? `Kolejność zakończenia obsadzi drabinkę ${data.size}; ${data.byes} ${plural(data.byes, 'miejsce', 'miejsca', 'miejsc')} to BYE.`
         : `Kolejność zakończenia obsadzi pełną drabinkę ${data.size}.`;
       summaryFormat.textContent = 'Single Elimination';
     }
@@ -1804,13 +1876,14 @@ Team 32</textarea>
     summaryCapacity.textContent = `${s.balls} / ${s.totalCapacity}`;
     summaryWaves.textContent = s.waves === 1
       ? `1 fala × ${s.wave} · ${speedLabel()}`
-      : `${s.waves} fal · do ${s.wave} · ${speedLabel()}`;
-    summaryLayout.textContent = `${s.holes} rur × ${s.capacity}`;
+      : `${s.waves} ${plural(s.waves, 'fala', 'fale', 'fal')} · do ${s.wave} · ${speedLabel()}`;
+    summaryLayout.textContent = `${s.holes} ${plural(s.holes, 'rura', 'rury', 'rur')} × ${s.capacity}`;
 
     const valid = s.balls <= s.totalCapacity;
+    const missing = s.balls - s.totalCapacity;
     summaryStatus.textContent = valid
       ? (configurationDirty ? 'Do zastosowania' : 'Gotowe')
-      : `Brakuje ${s.balls - s.totalCapacity} miejsc`;
+      : `Brakuje ${missing} ${plural(missing, 'miejsca', 'miejsc', 'miejsc')}`;
 
     summaryStatus.className = `summary-badge ${valid ? (configurationDirty ? 'dirty' : 'ok') : 'bad'}`;
     dirtyNote.classList.toggle('visible', configurationDirty);
@@ -1820,8 +1893,8 @@ Team 32</textarea>
 
     const effectiveWave = Math.min(s.wave, s.balls);
     leverSubtitle.textContent = s.waves <= 1
-      ? `Dół → góra · ${s.balls} kulek`
-      : `Dół → góra · ${s.waves} fal · do ${effectiveWave} naraz`;
+      ? `Dół → góra · ${s.balls} ${plural(s.balls, 'kulka', 'kulki', 'kulek')}`
+      : `Dół → góra · ${s.waves} ${plural(s.waves, 'fala', 'fale', 'fal')} · do ${effectiveWave} naraz`;
   }
 
   function markConfigurationDirty(){
@@ -1829,6 +1902,11 @@ Team 32</textarea>
     scenarioPresetSelect.value = 'custom';
     updateCustomLabels();
     updateConfigurationSummary();
+    // After a blocked Start the board label follows the fix: a new short reason, or 'Gotowy' once it can start.
+    if (startBlock && !runStarted) {
+      startBlock = startBlockReason();
+      updateProgressUI();
+    }
   }
 
   function autoFixCapacity(){
@@ -1902,14 +1980,42 @@ Team 32</textarea>
     const pct = total ? done / total * 100 : 0;
     progressFill.style.width = `${pct}%`;
 
-    if (!runStarted) boardStateLabel.textContent = 'Gotowy';
-    else if (done >= total && total > 0) boardStateLabel.textContent = 'Zakończone';
+    let stateText;
+    if (!runStarted) stateText = startBlock ? `Popraw ustawienia: ${startBlock}` : 'Gotowy';
+    else if (done >= total && total > 0) stateText = 'Zakończone';
     else {
       const totalWaves = Math.ceil(total / Math.max(1,getWaveSize()));
-      boardStateLabel.textContent = `Losowanie ${Math.round(pct)}% · fala ${Math.max(1,releasedWaveNumber)}/${totalWaves}`;
+      stateText = `Losowanie ${Math.round(pct)}% · fala ${Math.max(1,releasedWaveNumber)}/${totalWaves}`;
     }
+    setBoardStateLabel(stateText, runStarted ? lastResult : null);
 
     participantsSummary.textContent = `Uczestnicy — ${total} · gotowe ${done}`;
+  }
+
+  // The label has a fixed width: the state, the name and the result tag sit in separate spans, so only
+  // the name gets the ellipsis and '→ P1' always stays visible. textContent reads as one sentence.
+  function setBoardStateLabel(stateText, result){
+    const part = (cls, text) => {
+      const span = document.createElement('span');
+      span.className = cls;
+      span.textContent = text;
+      return span;
+    };
+    if (result) boardStateLabel.replaceChildren(part('bsl-state', `${stateText} · `), part('bsl-name', result.name), part('bsl-tag', ` → ${result.tag}`));
+    else boardStateLabel.replaceChildren(part('bsl-state', stateText));
+    boardStateLabel.title = boardStateLabel.textContent;   // the full text on hover
+  }
+
+  // Short reason for the board label while Start is blocked ('' = the draft can start). The full sentence
+  // stays in statusBox; this mirrors the checks of applyParticipants without changing anything.
+  function startBlockReason(){
+    if (summaryStatus.classList.contains('bad')) return summaryStatus.textContent;   // e.g. 'Brakuje 4 miejsc'
+    const list = participantsInput.value.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
+    // ensureParticipantNames adds unique 'Team N' lines up to the ball count, so only repeated names can fall short
+    const unique = new Set(list).size + Math.max(0, getBallLimit() - list.length);
+    if (unique > 128) return 'ponad 128 nazw';
+    if (unique < getBallLimit()) return 'powtórzone nazwy';
+    return '';
   }
 
   function setStatus(html){
@@ -1932,7 +2038,7 @@ Team 32</textarea>
       return null;
     }
     if (unique.length < wanted) {
-      setStatus(`<div><strong style="color:var(--danger)">Błąd.</strong> Wybrano <strong>${wanted}</strong> kulek, ale podano tylko <strong>${unique.length}</strong> unikalnych nazw.</div>`);
+      setStatus(`<div><strong style="color:var(--danger)">Błąd.</strong> Wybrano <strong>${wanted}</strong> ${plural(wanted, 'kulkę', 'kulki', 'kulek')}, ale podano tylko <strong>${unique.length}</strong> ${plural(unique.length, 'unikalną nazwę', 'unikalne nazwy', 'unikalnych nazw')}.</div>`);
       return null;
     }
     return unique.slice(0, wanted);
@@ -1953,6 +2059,16 @@ Team 32</textarea>
 
   function clamp(value, min, max){
     return Math.max(min, Math.min(max, value));
+  }
+
+  // Names come from a pasted list: escape them wherever they go into innerHTML ("R&D <Team>" shows as typed).
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // Polish plural word for n: 1 → one, 2–4 / 22–24 … (not 12–14) → few, the rest → many (kulka / kulki / kulek).
+  function plural(n, one, few, many){
+    const a = Math.abs(n), d = a % 10, h = a % 100;
+    if (a === 1) return one;
+    return d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
   }
 
   function getBallLimit(){
@@ -2004,8 +2120,9 @@ Team 32</textarea>
   function formatSlotEntry(entry){
     const filled = entry.map((name, order) => name ? {name, order} : null).filter(Boolean);
     if (!filled.length) return `<span class="empty">puste</span>`;
-    const chips = filled.map(item => `<div>${item.order + 1}. ${item.name}</div>`).join('');
-    return `<div class="slot-list">${chips}</div><div class="hint">${filled.length}/${getHoleCapacity()} kulek</div>`;
+    const chips = filled.map(item => `<div>${item.order + 1}. ${esc(item.name)}</div>`).join('');
+    // 'x/y' reads 'x z y', so the noun follows y: '1/1 kulki', '3/4 kulek'
+    return `<div class="slot-list">${chips}</div><div class="hint">${filled.length}/${getHoleCapacity()} ${getHoleCapacity() === 1 ? 'kulki' : 'kulek'}</div>`;
   }
 
   function getPocketStackPosition(pocket, order){
@@ -2031,7 +2148,7 @@ Team 32</textarea>
       const format = getDrawFormat();
 
       if (format === 'groups') {
-        const groups = getGroupCount();
+        const groups = getStandardConfig().groupCount;   // the same clamp as the export
         for (let g=0; g<groups; g++) {
           const card = document.createElement('div');
           card.className = 'result-hole-card';
@@ -2043,7 +2160,7 @@ Team 32</textarea>
             `<b>Grupa ${groupName(g)} · ${members.length}</b>` +
             (members.length
               ? `<div class="result-hole-list">${members.map(x =>
-                  `<span>${x.assignment.position}. ${x.item.name}</span>`).join('')}</div>`
+                  `<span>${x.assignment.groupPosition}. ${esc(x.item.name)}</span>`).join('')}</div>`
               : `<span class="result-empty">Brak uczestników</span>`);
           resultsHoles.appendChild(card);
         }
@@ -2056,7 +2173,7 @@ Team 32</textarea>
             .map(item => ({item, assignment:tournamentAssignmentForHistoryItem(item)}))
             .filter(x => x.assignment.pairing === p);
 
-          const names = members.map(x => `${x.assignment.side}. ${x.item.name}`);
+          const names = members.map(x => `${x.assignment.side}. ${esc(x.item.name)}`);
           if (p === pairCount && (participants.length || getBallLimit()) % 2 === 1 && names.length === 1) {
             names.push('B. BYE');
           }
@@ -2071,13 +2188,13 @@ Team 32</textarea>
           const a = tournamentAssignmentForHistoryItem(item);
           const card = document.createElement('div');
           card.className = 'result-hole-card';
-          card.innerHTML = `<b>Pozycja ${a.bracketPosition}</b><div class="result-hole-list"><span>${item.name}</span></div>`;
+          card.innerHTML = `<b>Pozycja ${a.bracketPosition}</b><div class="result-hole-list"><span>${esc(item.name)}</span></div>`;
           resultsHoles.appendChild(card);
         });
         if (data.byes) {
           const card = document.createElement('div');
           card.className = 'result-hole-card';
-          card.innerHTML = `<b>BYE</b><span class="result-empty">${data.byes} wolnych losów w drabince ${data.size}</span>`;
+          card.innerHTML = `<b>BYE</b><span class="result-empty">${data.byes} ${plural(data.byes, 'wolny los', 'wolne losy', 'wolnych losów')} w drabince ${data.size}</span>`;
           resultsHoles.appendChild(card);
         }
       }
@@ -2093,7 +2210,7 @@ Team 32</textarea>
           .sort((a,b) => a.pos - b.pos);
 
         const body = rows.length
-          ? `<div class="result-hole-list">${rows.map(item => `<span>${item.pos + 1}. ${item.name}</span>`).join('')}</div>`
+          ? `<div class="result-hole-list">${rows.map(item => `<span>${item.pos + 1}. ${esc(item.name)}</span>`).join('')}</div>`
           : `<span class="result-empty">Brak kulek</span>`;
 
         card.innerHTML = `<b>Komora ${idx + 1} · ${rows.length}/${getHoleCapacity()}</b>${body}`;
@@ -2105,7 +2222,7 @@ Team 32</textarea>
     resultsHistory.innerHTML = orderedHistory.length
       ? orderedHistory.map(item => {
           const a = tournamentAssignmentForHistoryItem(item);
-          return `<span class="history-chip">#${item.arrivalOrder} ${item.name} → ${a.label} · komora ${item.slot}/${item.pocketOrder}</span>`;
+          return `<span class="history-chip">#${item.arrivalOrder} ${esc(item.name)} → ${esc(a.label)} · komora ${item.slot}/${item.pocketOrder}</span>`;
         }).join('')
       : `<span class="result-empty">Jeszcze nic nie wylosowano.</span>`;
 
@@ -2287,15 +2404,24 @@ Team 32</textarea>
     const parsed = parseParticipants();
     if (!parsed) return;
 
-    participants = parsed;
-    updateFormatHelp();
-    pocketCount = getPocketCount();
-    if (participants.length > pocketCount * getHoleCapacity()) {
-      setStatus(`<div><strong style="color:var(--danger)">Błąd.</strong> Przy ${pocketCount} otworach i limicie <strong>${getHoleCapacity()}</strong> na otwór zmieścisz maksymalnie <strong>${pocketCount * getHoleCapacity()}</strong> kulek.</div>`);
+    // Capacity is checked before anything changes, so a failed apply leaves the current board intact.
+    const holes = getPocketCount();
+    if (parsed.length > holes * getHoleCapacity()) {
+      setStatus(`<div><strong style="color:var(--danger)">Błąd.</strong> Przy ${holes} otworach i limicie <strong>${getHoleCapacity()}</strong> na otwór zmieścisz maksymalnie <strong>${holes * getHoleCapacity()}</strong> ${plural(holes * getHoleCapacity(), 'kulkę', 'kulki', 'kulek')}.</div>`);
       return;
     }
 
+    participants = parsed;
+    // The clamped group count is what gets used; other formats keep the typed value for a later switch to groups.
+    if (getDrawFormat() === 'groups') groupCountInput.value = String(getGroupCount());
+    updateFormatHelp();
+    pocketCount = holes;
+
     assignedSlots = Array.from({length: pocketCount}, () => []);
+    assignedTags = Array.from({length: pocketCount}, () => []);
+    lastResult = null;
+    drawFinished = false;
+    startBlock = '';
     springPulse = new Array(pocketCount).fill(0);
     drawHistory = [];
     currentIndex = participants.length;
@@ -2307,16 +2433,26 @@ Team 32</textarea>
     releasedWaveNumber = 0;
     physicsAccumulator = 0;
     lastPhysicsTime = 0;
+    simClockMs = 0;
+    nextWaveAtMs = 0;
 
     setResultsVisible(false);
     resultsModeSelect.value = 'format';
     updateSeedState();
     rebuildGeometry();
-    activeBalls = participants.map((name, idx) => createBall(name, idx));
+    // The list order used to fill the START rack, so the end of the list was released first and won
+    // the top of the bracket. The rack slots are now shuffled (seeded); ball number and colour stay idx-based.
+    const rackSlots = participants.map((_, i) => i);
+    for (let i = rackSlots.length - 1; i > 0; i--) {
+      const j = Math.floor(seededRandom() * (i + 1));
+      [rackSlots[i], rackSlots[j]] = [rackSlots[j], rackSlots[i]];
+    }
+    activeBalls = participants.map((name, idx) => createBall(name, idx, rackSlots[idx]));
 
     buildSlotsUI();
     buildQueueUI();
     updateDrawOrder();
+    leverTitle.textContent = 'Pociągnij dźwignię';
     leverBtn.disabled = false;
     leverBtn.classList.remove('pulled');
     configurationDirty = false;
@@ -2324,7 +2460,8 @@ Team 32</textarea>
     updateConfigurationSummary();
     updateProgressUI();
 
-    setStatus(`<div><strong>Gotowe do startu.</strong> ${participants.length} kulek, ${pocketCount} rur, pojemność ${getHoleCapacity()} na rurę. ${Math.ceil(participants.length / Math.max(1,getWaveSize()))} fal.</div>`);
+    const n = participants.length, waves = Math.ceil(n / Math.max(1,getWaveSize()));
+    setStatus(`<div><strong>Gotowe do startu.</strong> ${n} ${plural(n, 'kulka', 'kulki', 'kulek')}, ${pocketCount} ${plural(pocketCount, 'rura', 'rury', 'rur')}, pojemność ${getHoleCapacity()} na rurę. ${waves} ${plural(waves, 'fala', 'fale', 'fal')}.</div>`);
     draw();
   }
 
@@ -2344,10 +2481,10 @@ Team 32</textarea>
     updateSeedState();
   }
 
-  function createBall(name, idx){
+  function createBall(name, idx, slot = idx){
     const metrics = getStartRackMetrics(participants.length);
-    const col = idx % metrics.cols;
-    const row = Math.floor(idx / metrics.cols);
+    const col = slot % metrics.cols;
+    const row = Math.floor(slot / metrics.cols);
 
     const rackLeft = W * 0.5 - metrics.rackWidth / 2;
     const x = rackLeft + col * metrics.pitch;
@@ -2433,14 +2570,12 @@ Team 32</textarea>
 
     setStatus(
       `<div><strong>Fala ${releasedWaveNumber}/${totalWaves}.</strong> ` +
-      `Odblokowano <strong>${count}</strong> kulek z najniższego dostępnego poziomu. ` +
+      `Odblokowano <strong>${count}</strong> ${plural(count, 'kulkę', 'kulki', 'kulek')} z najniższego dostępnego poziomu. ` +
       `W komorze START zostało: <strong>${remaining}</strong>.</div>`
     );
 
-    if (remaining > 0) {
-      const timer = setTimeout(releaseWave, getEffectiveWaveDelay());
-      releaseTimers.push(timer);
-    }
+    // The next wave is released by loop() after this much simulated time (see simClockMs).
+    nextWaveAtMs = remaining > 0 ? simClockMs + getEffectiveWaveDelay() : 0;
   }
 
   function pullLever(){
@@ -2448,6 +2583,7 @@ Team 32</textarea>
 
     runStarted = true;
     releasedWaveNumber = 0;
+    simClockMs = 0;   // same float sums in every run, so the wave steps match for one seed
     leverBtn.disabled = true;
     leverBtn.classList.add('pulled');
     setConfigurationLocked(true);
@@ -2490,13 +2626,28 @@ Team 32</textarea>
     spawnParticles(ball.x, ball.y, ball.color);
 
     const tournamentAssignment = tournamentAssignmentForDrawIndex(drawHistory.length - 1);
-    setStatus(`<div><strong>${ball.name}</strong> → <strong>${tournamentAssignment.label}</strong>. Fizycznie: komora ${pocket.index + 1}, pozycja ${ball.pocketOrder + 1}.</div>`);
+    // Round 5: the result is shown on the board itself (tube label tag, toolbar label, canvas banner).
+    const tag = assignmentTag(tournamentAssignment);
+    if (!alreadyRecorded) assignedTags[pocket.index][ball.pocketOrder] = tag;
+    lastResult = {name: ball.name, tag, banner: assignmentBannerLabel(tournamentAssignment)};
+    const finished = drawHistory.length >= participants.length;
+    if (finished) drawFinished = true;
+
+    setStatus(`<div><strong>${esc(ball.name)}</strong> → <strong>${esc(tournamentAssignment.label)}</strong>. Fizycznie: komora ${pocket.index + 1}, pozycja ${ball.pocketOrder + 1}.</div>`);
     buildSlotsUI();
     buildQueueUI();
     updateDrawOrder();
     updateProgressUI();
 
-    if (drawHistory.length >= participants.length) {
+    // Screen readers: every ball up to 16 entrants; above that one summary per wave-sized batch.
+    const total = participants.length;
+    const batch = Math.max(1, Math.min(16, getWaveSize(), total));
+    const lastText = `${ball.name} → ${tournamentAssignment.label}`;
+    if (finished) announce(`${lastText}. Losowanie zakończone, wszystkie wyniki są pod torem.`);
+    else if (total <= 16) announce(lastText);
+    else if (drawHistory.length % batch === 0) announce(`Gotowe ${drawHistory.length} z ${total}. Ostatni: ${lastText}.`);
+
+    if (finished) {
       setStatus('<div><strong>Losowanie zakończone.</strong> Wszystkie kulki są zapisane w komorach. Możesz pokazać lub zapisać wyniki.</div>');
       leverTitle.textContent = 'Losowanie zakończone';
       leverSubtitle.textContent = `${participants.length} / ${participants.length} kulek`;
@@ -3032,10 +3183,11 @@ Team 32</textarea>
           }
           continue;
         }
-        if (ball.y > yTop && ball.y < floorY + 10) {
+        const railHalf = funnelRailHalf(pocket);
+        if (railHalf && ball.y > yTop && ball.y < floorY + 10) {
           const lx1 = pocket.left + 6;
-          const lx2 = pocket.x - pocket.r - 8;
-          const rx1 = pocket.x + pocket.r + 8;
+          const lx2 = pocket.x - railHalf;
+          const rx1 = pocket.x + railHalf;
           const rx2 = pocket.right - 6;
 
           // Dla skrajnych kanałów nie tworzymy dodatkowej prowadnicy
@@ -3094,6 +3246,16 @@ Team 32</textarea>
     }
 
     resolveBallCollisions();
+  }
+
+  // How far from the hole centre the funnel rails end at the bottom (0 = no rails). The throat has to stay
+  // wider than a ball plus the rails on both sides, also against the neighbour's rail, which leans into this
+  // pocket once the pockets get narrow. With 15-16 pockets that cannot fit: the old rails then held balls
+  // just above free holes and the draw never finished, so those pockets get no rails and the floor guides them.
+  function funnelRailHalf(pocket){
+    const need = ballRadius + railThickness + 3;
+    if (pocket.width < need * 2) return 0;
+    return Math.max(need, Math.min(pocket.width - need, pocket.r + 8));
   }
 
   function collideSegment(ball, x1, y1, x2, y2, thickness){
@@ -3201,13 +3363,14 @@ Team 32</textarea>
       ctx.lineWidth = railThickness;
       ctx.beginPath();
 
-      if (pocket.index !== 0) {
+      const railHalf = funnelRailHalf(pocket);
+      if (railHalf && pocket.index !== 0) {
         ctx.moveTo(pocket.left + 6, yTop);
-        ctx.lineTo(pocket.x - pocket.r - 8, floorY - 6);
+        ctx.lineTo(pocket.x - railHalf, floorY - 6);
       }
 
-      if (pocket.index !== pockets.length - 1) {
-        ctx.moveTo(pocket.x + pocket.r + 8, floorY - 6);
+      if (railHalf && pocket.index !== pockets.length - 1) {
+        ctx.moveTo(pocket.x + railHalf, floorY - 6);
         ctx.lineTo(pocket.right - 6, yTop);
       }
 
@@ -3291,8 +3454,10 @@ Team 32</textarea>
       ctx.fillStyle = full ? '#f4d35e' : '#a9c7ff';
       ctx.fillText(`${loadCount}/${getHoleCapacity()}`, chamber.x, chamber.bottom + 13);
 
-      // Nazwy obok faktycznie zatrzymanych kulek.
-      const names = assignedSlots[idx];
+      // Nazwy obok faktycznie zatrzymanych kulek, z tagiem wyniku na początku (P3 · Team 5),
+      // więc tag zostaje widoczny także wtedy, gdy nazwa jest skrócona.
+      const tags = assignedTags[idx] || [];
+      const names = assignedSlots[idx].map((name, pos) => name && tags[pos] ? `${tags[pos]} · ${name}` : name);
       const outlined = (text, x, y, size, weight) => {
         ctx.save();
         ctx.font = `${weight} ${size.toFixed(1)}px Segoe UI`;
@@ -3310,12 +3475,18 @@ Team 32</textarea>
         const name = names.find(Boolean);
         if (name) {
           const len = Math.max(24, (chamber.top - 22) - (tubeTop + 6));
-          const size = Math.max(10, Math.min(9 * labelScalePocket * 1.2, tubeWidth * 0.66));
+          let size = Math.max(10, Math.min(9 * labelScalePocket * 1.2, tubeWidth * 0.66));
           ctx.save();
           ctx.translate(chamber.x, (tubeTop + 6 + chamber.top - 22) / 2);
           ctx.rotate(-Math.PI / 2);
           ctx.textAlign = 'center';
           ctx.font = `700 ${size.toFixed(1)}px Segoe UI`;
+          // With the result tag in front the text is longer: shrink a little before cutting the name.
+          const textW = ctx.measureText(name).width;
+          if (textW > len) {
+            size = Math.max(Math.max(10, size * 0.7), size * len / textW);
+            ctx.font = `700 ${size.toFixed(1)}px Segoe UI`;
+          }
           outlined(fitLabel(name, len, ctx.font), 0, size * 0.35, size, 700);
           ctx.restore();
         }
@@ -3371,6 +3542,58 @@ Team 32</textarea>
     ctx.font = '600 11px Segoe UI';
     ctx.fillText('odblokowanie: dół → góra', W / 2, startLabelY + 18);
 
+    ctx.restore();
+  }
+
+  // Round 5: the last assignment as a banner inside the canvas (a stream captures only the canvas).
+  // It sits in the empty band between START and the first peg row and is drawn under the balls.
+  function drawResultBanner(){
+    if (!lastResult) return;
+    const pegTop = pegs.length ? pegs[0].y - pegRadius : floorY - funnelHeight - 105;
+    let size = resultBannerFont;
+    const padX = size * 0.6;
+    const maxW = (boardRight - boardLeft) - 40;
+    const tail = ` → ${lastResult.banner}`;
+    ctx.save();
+    ctx.font = `800 ${size.toFixed(1)}px Segoe UI`;
+    const fullW = ctx.measureText(lastResult.name + tail).width;
+    if (fullW + padX * 2 > maxW) {
+      size = Math.max(size * 0.72, size * (maxW - padX * 2) / fullW);
+      ctx.font = `800 ${size.toFixed(1)}px Segoe UI`;
+    }
+    const tailW = ctx.measureText(tail).width;
+    const name = fitLabel(lastResult.name, Math.max(size * 2, maxW - padX * 2 - tailW), ctx.font);
+    const nameW = ctx.measureText(name).width;
+    const boxW = Math.min(maxW, nameW + tailW + padX * 2);
+    const boxH = size * 1.55;
+    const bottom = pegTop - 10;
+    const top = bottom - boxH;
+
+    // Balls still waiting in START (and their label) keep the band: the banner waits until they are gone.
+    if (activeBalls.some(b => b.held)) {
+      const rack = getStartRackMetrics();
+      const lastRowBottom = rack.top + (rack.rows - 1) * rack.pitch + ballRadius;
+      const startLabelY = Math.max(58, Math.min(lastRowBottom + 24, pegTop - 28));
+      if (top < startLabelY + 24) { ctx.restore(); return; }
+    }
+
+    const left = W / 2 - boxW / 2;
+    ctx.fillStyle = 'rgba(9,12,20,.88)';
+    ctx.strokeStyle = 'rgba(124,156,255,.8)';
+    ctx.lineWidth = Math.max(2, size * 0.08);
+    ctx.beginPath();
+    ctx.roundRect(left, top, boxW, boxH, size * 0.42);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    const textX = W / 2 - (nameW + tailW) / 2;
+    const textY = top + boxH / 2 + size * 0.03;
+    ctx.fillStyle = '#eef2ff';
+    ctx.fillText(name, textX, textY);
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText(tail, textX + nameW, textY);
     ctx.restore();
   }
 
@@ -3513,6 +3736,7 @@ Team 32</textarea>
 
     drawBackplate();
     drawPegsAndBumpers();
+    drawResultBanner();
     activeBalls.forEach(drawBall);
     drawParticles();
   }
@@ -3530,6 +3754,11 @@ Team 32</textarea>
       // Ślad i liczniki wizualne aktualizujemy tylko raz na render,
       // ale zderzenia liczone są w każdym kroku 120 Hz.
       updateBalls(PHYSICS_DT, steps === 0);
+      simClockMs += PHYSICS_STEP_MS;
+      if (nextWaveAtMs && simClockMs >= nextWaveAtMs) {
+        nextWaveAtMs = 0;
+        releaseWave();
+      }
       physicsAccumulator -= PHYSICS_STEP_MS;
       steps++;
     }
@@ -3708,20 +3937,30 @@ Team 32</textarea>
   const fitBoardBtn = document.getElementById('fitBoardBtn');
 
   function syncBoardStart(){
+    // At the end the button sets up a new draw in place (presentation mode stays on).
+    if (drawFinished) {
+      boardStartBtn.disabled = false;
+      boardStartBtn.textContent = 'Jeszcze raz ↺';
+      boardStartBtn.setAttribute('aria-label', 'Jeszcze raz: ustaw kulki do nowego losowania');
+      return;
+    }
     boardStartBtn.disabled = leverBtn.disabled;
-    boardStartBtn.textContent = !leverBtn.disabled
-      ? 'Start ▶'
-      : (leverTitle.textContent === 'Losowanie zakończone' ? 'Zakończone' : 'Losowanie trwa…');
+    boardStartBtn.textContent = leverBtn.disabled ? 'Losowanie trwa…' : 'Start ▶';
+    boardStartBtn.setAttribute('aria-label', leverBtn.disabled ? 'Losowanie trwa' : 'Start: pociągnij dźwignię i wypuść kulki');
   }
   new MutationObserver(syncBoardStart).observe(leverBtn, {attributes:true, attributeFilter:['disabled']});
   new MutationObserver(syncBoardStart).observe(leverTitle, {childList:true, characterData:true, subtree:true});
 
   // In presentation mode the toolbar and counters stay on screen above the machine,
   // so the canvas may only take what is left of the viewport.
+  // Round 5: the room is reserved only while it is at most 30% of the height (phones wrap the toolbar and
+  // counters to ~360 px, which left a stamp-sized board); there the board scrolls into view on Start.
+  // On landscape screens the toolbar sits beside the machine, so only the paddings remain above it.
   function updateBoardFitGap(){
     const pres = document.body.classList.contains('presentation-mode');
     const above = pres ? Math.round(canvas.getBoundingClientRect().top - boardPanel.getBoundingClientRect().top) : 0;
-    document.body.style.setProperty('--board-fit-gap', `${Math.max(28, above + 24)}px`);
+    const gap = pres && above + 24 <= innerHeight * 0.3 ? Math.max(28, above + 8) : 28;
+    document.body.style.setProperty('--board-fit-gap', `${gap}px`);
     updateLabelScale();
   }
   window.addEventListener('resize', updateBoardFitGap);
@@ -3739,7 +3978,26 @@ Team 32</textarea>
 
   function startFromAnywhere(){
     if (runStarted || !activeBalls.length) return;
+    // Settings changed but not applied: apply them now instead of drawing with a half-applied set-up.
+    if (configurationDirty) {
+      applyParticipants();
+      if (configurationDirty) {
+        // A short reason fits the fixed-width label; the full sentence is in statusBox (scrolled into view below).
+        startBlock = startBlockReason() || 'zobacz komunikat w ustawieniach';
+        updateProgressUI();
+        announce(`${boardStateLabel.textContent}. ${statusBox.textContent.replace(/^\s*Błąd\.\s*/, '').trim()}`);
+        if (document.body.classList.contains('presentation-mode')) presentationBtn.click();
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        statusBox.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'center'});
+        return;
+      }
+    }
+    // The pressed button gets disabled; keep keyboard focus on the board label instead of <body>.
+    const focused = document.activeElement;
     pullLever();
+    if (!focused || focused === document.body || focused === boardStartBtn || focused === leverBtn) {
+      boardStateLabel.focus({preventScroll: true});
+    }
     bringBoardIntoView();
   }
 
@@ -3748,6 +4006,7 @@ Team 32</textarea>
     const disp = shown > 0 ? shown / canvas.width : 1;
     labelScaleBall = Math.max(1, Math.min(2, 11 / (12 * disp)));     // ~11 px on screen
     labelScalePocket = Math.max(1, Math.min(2.4, 10 / (9 * disp)));  // ~10 px on screen
+    resultBannerFont = Math.max(22, Math.min(52, 16 / disp));           // ~16 px on screen
     fittedLabelCache.clear();
   }
 
@@ -3757,7 +4016,12 @@ Team 32</textarea>
     updateLabelScale();
   }
 
-  boardStartBtn.addEventListener('click', startFromAnywhere);
+  let redoAt = -Infinity;
+  boardStartBtn.addEventListener('click', () => {
+    if (drawFinished) { applyParticipants(); redoAt = performance.now(); return; }   // 'Jeszcze raz ↺': new board, then Start ▶ again
+    if (performance.now() - redoAt < 400) return;   // the second click of a double-click must not start the draw
+    startFromAnywhere();
+  });
   fitBoardBtn.addEventListener('click', ()=>setBoardFit(fitBoardBtn.getAttribute('aria-pressed') !== 'true'));
   setBoardFit(true);
   updateBoardFitGap();
@@ -3766,7 +4030,18 @@ Team 32</textarea>
   leverBtn.addEventListener('click', startFromAnywhere);
   resetBtn.addEventListener('click', resetBoard);
   resetBtn.addEventListener('click', updateBoardFitGap);   // reset also leaves presentation mode
-  seedRandomBtn.addEventListener('click', randomSeed);
+  // The advanced seed controls behave like the quick ones: the change is applied on Start, so the START rack
+  // is shuffled with the same seed that gets exported (a replay of that seed gives the same draw).
+  seedRandomBtn.addEventListener('click',()=>{
+    randomSeed();
+    syncQuickSeedFromAdvanced();
+    markConfigurationDirty();
+  });
+  seedInput.addEventListener('change',()=>{
+    seedInput.value = seedInput.value.trim();
+    updateSeedState();
+    markConfigurationDirty();
+  });
 
   // init
   updateCustomLabels();

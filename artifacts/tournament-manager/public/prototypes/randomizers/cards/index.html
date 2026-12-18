@@ -871,6 +871,29 @@ body.presentation .panel{padding:10px}
   .decks-grid{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding:5px 5px 9px;-webkit-overflow-scrolling:touch}
   .deck-box{flex:0 0 96px;scroll-snap-align:start}
 }
+
+/* --- Round 5 (2026-12-03) ---
+   The status text wrapped the toolbar buttons to a second row on phones, so the stage jumped 47 px
+   at the start and end of a draw: one line with "…", and below 480 px a full-width line of its own. */
+#engineState{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:480px){.engine-toolbar>div:first-child{flex:1 1 100%}}
+/* Short frames (356×547 in-app phone): the stage and its 'Losuj kartę' row fit on one screen.
+   The 18 px it gives up come from a 6% smaller reveal card that sits 6 px higher, so every reveal style
+   still clears the deck (>= 4 px) and the chips (>= 12 px); at full size the 'deal' card covered the deck. */
+@media(max-height:600px){
+  .center-stage{min-height:482px!important;padding-top:98px!important;padding-bottom:96px!important}
+  .reveal-card{width:178px;height:253px}
+  .active-deck-count{top:5px}   /* keeps >= 4 px between the revealed card and the deck count in every style */
+}
+/* The transfer card lands on the destination chip when the result slot is off screen. */
+.stage-chip.destination.landed{animation:chipLanded .45s ease-out}
+@keyframes chipLanded{40%{transform:scale(1.08);box-shadow:0 0 0 4px rgba(89,214,139,.22),0 7px 24px rgba(0,0,0,.18)}}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal-ring,.center-stage.is-revealing .reveal-podium::before{animation:none!important}
+  .reveal-card[class*="anim-"]{animation-duration:1ms!important}
+  .reveal-particle{display:none}
+}
 </style>
 </head>
 <body>
@@ -1177,7 +1200,7 @@ body.presentation .panel{padding:10px}
     </div>
 
     <div class="progress"><span id="progressFill"></span></div>
-    <div id="status" class="status"><strong>Gotowe.</strong> Wybierz talię i losuj.</div>
+    <div id="status" class="status" role="status" aria-live="polite"><strong>Gotowe.</strong> Wybierz talię i losuj.</div>
 
     <div class="assignment-section">
       <div class="assignment-head">
@@ -1551,8 +1574,28 @@ body.presentation .panel{padding:10px}
   let deckScaleValue=1;
   let deckDragState=null;
   const deckTransforms=new Map();
+  // The last position the user set on any deck. Decks never positioned on their own use it, so one
+  // placement holds when the next card comes from another deck (they used to jump back to the centre).
+  let lastUserTransform=null;
+  // The config the current plan and decks were built from; exports use it (pace stays live).
+  let appliedConfig=null;
+  // 'Nowe losowanie' pressed while a card is in flight: reset once that card has landed.
+  let pendingReset=false;
 
   function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
+  // Names come from a pasted list: escape them wherever they go into innerHTML or an attribute.
+  const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const prefersReducedMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Polish plural: 1 karta, 2–4 karty (also 22–24, but 12–14 kart), 0 and 5+ kart.
+  function plural(n,one,few,many){
+    const t=Math.abs(n)%100,u=t%10;
+    return n===1?one:u>=2&&u<=4&&(t<12||t>14)?few:many;
+  }
+  const countText=(n,one,few,many)=>`${n} ${plural(n,one,few,many)}`;
+  const cardsText=n=>countText(n,"karta","karty","kart");
+  // Group sizes "3–4 osoby": a range takes the form of its last number; equal sizes show one number.
+  const groupsText=(cfg,meta)=>`${countText(cfg.groupCount,"grupa","grupy","grup")} · ${meta.minGroupSize===meta.maxGroupSize?meta.maxGroupSize:`${meta.minGroupSize}–${meta.maxGroupSize}`} ${plural(meta.maxGroupSize,"osoba","osoby","osób")}`;
+  const pairsText=meta=>`${countText(meta.pairCount,"para","pary","par")}${meta.byeCount?" · 1 BYE":""}`;
   function currentConfig(){
     return TDS.normalizeConfig({
       participantCount:Number(participantCount.value),
@@ -1567,8 +1610,8 @@ body.presentation .panel{padding:10px}
   }
   function groupLabel(){
     const cfg=currentConfig(), meta=TDS.formatMeta(cfg);
-    if(cfg.format==="groups") return `${cfg.groupCount} grup · ${meta.minGroupSize}–${meta.maxGroupSize} osób`;
-    if(cfg.format==="swiss") return meta.byeCount?`${meta.pairCount} par · 1 BYE`:`${meta.pairCount} par`;
+    if(cfg.format==="groups") return groupsText(cfg,meta);
+    if(cfg.format==="swiss") return pairsText(meta);
     return meta.byeCount?`drabinka ${meta.bracketSize} · ${meta.byeCount} BYE`:`drabinka ${meta.bracketSize}`;
   }
 
@@ -1618,10 +1661,13 @@ body.presentation .panel{padding:10px}
     }
     return unique.slice(0,n);
   }
-  function generateNames(){
+  // keep=true (count change, page start): keep the names already in the list and pad them with free
+  // "Team N" names or cut them to the count; it used to overwrite pasted names with Team 1…N.
+  // keep=false is the explicit "Team 1…N" button.
+  function generateNames(keep=true){
     const n=clamp(Number(participantCount.value)||32,2,128);
     participantCount.value=n;
-    participantsInput.value=Array.from({length:n},(_,i)=>`Team ${i+1}`).join("\n");
+    participantsInput.value=(keep?parseNames():Array.from({length:n},(_,i)=>`Team ${i+1}`)).join("\n");
     updateSummary();
   }
   function randomSeed(){
@@ -1662,7 +1708,7 @@ body.presentation .panel{padding:10px}
       const opts=Array.from({length:count},(_,d)=>
         `<option value="${d}" ${assignments[index]===d?"selected":""}>Talia ${d+1}</option>`
       ).join("");
-      row.innerHTML=`<span>${index+1}</span><span title="${name}">${name}</span><select data-manual-index="${index}" ${results.length?"disabled":""}>${opts}</select>`;
+      row.innerHTML=`<span>${index+1}</span><span title="${esc(name)}">${esc(name)}</span><select data-manual-index="${index}" ${results.length?"disabled":""}>${opts}</select>`;
       manualRows.appendChild(row);
     });
   }
@@ -1696,7 +1742,7 @@ body.presentation .panel{padding:10px}
       const box=document.createElement("div");
       box.className=`deck-box${d===active?" active":""}${cards.length?"":" empty"}`;
       box.dataset.deck=String(d);
-      box.innerHTML=`<div class="deck-head"><b>Talia ${d+1}</b><span>${cards.length} kart</span></div>`;
+      box.innerHTML=`<div class="deck-head"><b>Talia ${d+1}</b><span>${cardsText(cards.length)}</span></div>`;
 
       const stack=document.createElement("div");
       stack.className="physical-stack";
@@ -1726,11 +1772,7 @@ body.presentation .panel{padding:10px}
 
       box.addEventListener("click",()=>{
         if(running)return;
-        activeDeckSelect.value=String(d);
-        loadDeckTransform(d);
-        stageDeckLabel.textContent=`TALIA ${d+1}`;
-        renderDecks();
-        updateNextTarget();
+        selectDeck(d);
       });
       decksGrid.appendChild(box);
     });
@@ -1762,7 +1804,7 @@ body.presentation .panel{padding:10px}
       const el=document.createElement("div");
       el.className="assignment-item";
       el.dataset.assignmentIndex=String(index);
-      el.innerHTML=`<b>${a.label}</b><span>oczekuje na kartę #${index+1}</span>`;
+      el.innerHTML=`<b>${esc(a.label)}</b><span>oczekuje na kartę #${index+1}</span>`;
       assignmentGrid.appendChild(el);
     });
     updateAssignmentBoard();
@@ -1787,7 +1829,7 @@ body.presentation .panel{padding:10px}
     const d=Number(activeDeckSelect.value)||0;
     const count=decks[d]?.length||0;
     nextTarget.innerHTML=a
-      ? `<strong>Następny przydział:</strong> ${a.label} · wybrana Talia ${d+1} (${count} kart)`
+      ? `<strong>Następny przydział:</strong> ${esc(a.label)} · wybrana Talia ${d+1} (${cardsText(count)})`
       : `<strong>Losowanie zakończone.</strong>`;
   }
 
@@ -1798,11 +1840,11 @@ body.presentation .panel{padding:10px}
 
     if(cfg.format==="groups"){
       summaryFormat.textContent=`Grupy · ${cfg.groupCount}`;
-      summaryLayout.textContent=`${cfg.groupCount} grup · ${meta.minGroupSize}–${meta.maxGroupSize} osób`;
+      summaryLayout.textContent=groupsText(cfg,meta);
       formatHint.textContent="TDS rozdziela kolejne wyniki rotacyjnie do grup.";
     }else if(cfg.format==="swiss"){
       summaryFormat.textContent="Swiss · runda 1";
-      summaryLayout.textContent=meta.byeCount?`${meta.pairCount} par · 1 BYE`:`${meta.pairCount} par`;
+      summaryLayout.textContent=pairsText(meta);
       formatHint.textContent="Kolejne dwie karty tworzą kolejną parę rundy 1.";
     }else{
       summaryFormat.textContent="Single Elimination";
@@ -1863,7 +1905,7 @@ body.presentation .panel{padding:10px}
   }
 
   function loadDeckTransform(deckIndex){
-    const saved=deckTransforms.get(deckIndex);
+    const saved=deckTransforms.get(deckIndex)||lastUserTransform;
     if(saved){
       deckOffsetX=saved.x;deckOffsetY=saved.y;deckRotationDeg=saved.rotation;deckScaleValue=saved.scale;
     }else{
@@ -1919,7 +1961,7 @@ body.presentation .panel{padding:10px}
     });
     const nearest=nearestAnchor();
     if(nearest){
-      deckAnchorHint.innerHTML=`<span class="deck-anchor-dot"></span><span>Najbliższy punkt: <strong>${nearest.label}</strong> · ${Math.round(nearest.distance)} px</span>`;
+      deckAnchorHint.innerHTML=`<span class="deck-anchor-dot"></span><span>Najbliższy punkt: <strong>${esc(nearest.label)}</strong> · ${Math.round(nearest.distance)} px</span>`;
     }
   }
 
@@ -1936,7 +1978,10 @@ body.presentation .panel{padding:10px}
     activeDeckStage.style.setProperty("--deck-scale",String(deckScaleValue));
     deckPositionReadout.textContent=`X ${Math.round(deckOffsetX)} · Y ${Math.round(deckOffsetY)} · ${Math.round(deckRotationDeg)}° · ${Math.round(deckScaleValue*100)}%`;
     renderAnchorMarkers();
-    if(save)saveCurrentDeckTransform();
+    if(save){
+      saveCurrentDeckTransform();
+      lastUserTransform={x:deckOffsetX,y:deckOffsetY,rotation:deckRotationDeg,scale:deckScaleValue};
+    }
   }
 
   function moveDeckBy(dx,dy){
@@ -2011,7 +2056,7 @@ body.presentation .panel{padding:10px}
     const skin=skinData();
     const cards=decks[deckIndex]||[];
 
-    activeDeckTitle.textContent=`TALIA ${deckIndex+1} · ${cards.length} KART`;
+    activeDeckTitle.textContent=`TALIA ${deckIndex+1} · ${cardsText(cards.length).toUpperCase()}`;
     activeDeckCount.textContent=String(cards.length);
     activeDeckCards.innerHTML="";
 
@@ -2067,7 +2112,8 @@ body.presentation .panel{padding:10px}
     const box={
       cx:revealCard.offsetLeft+revealCard.offsetWidth/2,
       cy:revealCard.offsetTop+revealCard.offsetHeight/2,
-      w:revealCard.offsetWidth||190
+      w:revealCard.offsetWidth||190,
+      h:revealCard.offsetHeight||270
     };
     if(hidden){revealCard.classList.remove("visible");revealCard.style.visibility=""}
     return box;
@@ -2076,6 +2122,8 @@ body.presentation .panel{padding:10px}
   function animateFromDeckToReveal(deckIndex,revealClass="anim-flip"){
     return new Promise(resolve=>{
       updateActiveDeckStage(deckIndex);
+      // Reduced motion: no flight, the card is simply revealed.
+      if(prefersReducedMotion()){resolve();return}
 
       const stageRect=centerStage.getBoundingClientRect();
       const topCard=activeDeckCards.querySelector(".top-card");
@@ -2201,14 +2249,44 @@ body.presentation .panel{padding:10px}
   }
 
   // Bring the stage on screen before a card leaves the deck (the draw buttons can sit far above it).
+  // Round 5: the whole stage (plus its 'Losuj kartę' row when both fit) must be on screen, not 80% of it,
+  // and the flight waits until the scroll has arrived; a fixed 360 ms wait was shorter than long scrolls.
   function ensureStageVisible(){
-    const r=centerStage.getBoundingClientRect();
     const vh=window.innerHeight||document.documentElement.clientHeight;
-    const shown=Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));
-    if(shown>=Math.min(r.height,vh)*.8)return Promise.resolve();
-    const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-    centerStage.scrollIntoView({behavior:reduce?"auto":"smooth",block:"nearest"});
-    return new Promise(res=>setTimeout(res,reduce?0:360));
+    const r=centerStage.getBoundingClientRect();
+    let delta;
+    if(r.height>vh){
+      // The stage is taller than the screen (844×390 landscape phone) and cannot be shown whole. Pinning its
+      // top cut the deck to 42% and pushed the 'Losuj kartę' row off screen on every press. Stay put while the
+      // deck and the middle of the reveal card (the name) are on screen; otherwise move the shortest distance
+      // that shows the deck and the whole card, or the deck and as much of the card as fits.
+      const d=activeDeckStage.getBoundingClientRect(), c=revealCardBox();
+      const mid=r.top+c.cy-40, half=c.h*.53; // the reveal ends 35–45 px above the card's box and 6% larger
+      if(d.top>=0&&d.bottom<=vh&&mid-c.h/6>=0&&mid+c.h/6<=vh)return Promise.resolve();
+      const top=Math.min(mid-half,d.top), bottom=Math.max(mid+half,d.bottom);
+      delta=bottom-top<=vh&&top<0?top:bottom-vh;
+    }else{
+      const btnBottom=stageDrawBtn.getBoundingClientRect().bottom+8;
+      const bottom=btnBottom-r.top<=vh?Math.max(r.bottom,btnBottom):r.bottom;
+      if(r.top>=0&&bottom<=vh)return Promise.resolve();
+      delta=bottom-r.top<=vh&&bottom>vh?bottom-vh:r.top;
+    }
+    const goal=clamp(scrollY+delta,0,document.documentElement.scrollHeight-vh);
+    // html has scroll-behavior:smooth, so 'auto' would still glide: jump under reduced motion and for long distances.
+    // A browser without the 'instant' value would throw and leave the draw locked: fall back to a plain scroll.
+    try{window.scrollBy({top:delta,behavior:prefersReducedMotion()||Math.abs(delta)>vh?"instant":"smooth"})}
+    catch(_){window.scrollBy(0,delta)}
+    return new Promise(res=>{
+      let done=false;
+      const finish=()=>{if(!done){done=true;res()}};
+      const t0=performance.now();
+      setTimeout(finish,1250); // rAF does not run in a hidden tab
+      (function wait(){
+        if(done)return;
+        if(Math.abs(scrollY-goal)<1||performance.now()-t0>1200)finish();
+        else requestAnimationFrame(wait);
+      })();
+    });
   }
 
   // The assignment grid scrolls on its own; show the target slot inside it (no page scroll).
@@ -2226,7 +2304,17 @@ body.presentation .panel{padding:10px}
       const target=assignmentGrid.querySelector(`[data-assignment-index="${index}"]`);
       if(!target){resolve();return}
       revealAssignmentSlot(target);
-      const from=revealCard.getBoundingClientRect(), to=target.getBoundingClientRect();
+      if(prefersReducedMotion()){resolve();return}
+      const from=revealCard.getBoundingClientRect();
+      let to=target.getBoundingClientRect();
+      // The slot is usually below the fold: land on the stage's destination chip instead of flying off screen.
+      const chip=stageDestinationLabel.parentElement;
+      const toChip=(to.top+to.bottom)/2<0||(to.top+to.bottom)/2>innerHeight;
+      if(toChip){
+        to=chip.getBoundingClientRect();
+        // Short landscape frames: the chip is off screen too, so a flight would only leave the screen.
+        if((to.top+to.bottom)/2<0||(to.top+to.bottom)/2>innerHeight){resolve();return}
+      }
       const skin=skinData();
       const ghost=document.createElement("div");
       ghost.className="flying-transfer";
@@ -2235,7 +2323,7 @@ body.presentation .panel{padding:10px}
       ghost.style.background=skin.front;
       ghost.style.color=skin.text;
       ghost.style.border=`1px solid ${skin.edge}`;
-      ghost.innerHTML=`<span style="font-size:.64rem;opacity:.65;margin-bottom:3px">TALIA ${Number(activeDeckSelect.value)+1}</span>${card.name}<small>${assignment.label}</small>`;
+      ghost.innerHTML=`<span style="font-size:.64rem;opacity:.65;margin-bottom:3px">TALIA ${Number(activeDeckSelect.value)+1}</span>${esc(card.name)}<small>${esc(assignment.label)}</small>`;
       document.body.appendChild(ghost);
 
       const dx=(to.left+to.width/2)-(from.left+from.width/2);
@@ -2254,33 +2342,62 @@ body.presentation .panel{padding:10px}
         ];
       }
       const duration=transferStyle.value==="snap"?Math.max(150,ms*.55):ms;
+      const land=()=>{
+        ghost.remove();
+        if(toChip){chip.classList.remove("landed");void chip.offsetWidth;chip.classList.add("landed")}
+        resolve();
+      };
       if(ghost.animate){
         const anim=ghost.animate(keyframes,{duration,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
-        anim.onfinish=()=>{ghost.remove();resolve()};
+        anim.onfinish=land;
       }else{
-        setTimeout(()=>{ghost.remove();resolve()},duration);
+        setTimeout(land,duration);
       }
     });
   }
 
-  function findNextNonEmptyDeck(start=0){
-    for(let step=0;step<decks.length;step++){
-      const d=(start+step)%decks.length;
-      if(decks[d]?.length)return d;
+  // Deck k with probability = its cards / all remaining cards. Every deck is shuffled, so each remaining
+  // card is equally likely. Emptying one deck after another (round 4) made results follow the entry order.
+  function pickWeightedDeck(){
+    const total=decks.reduce((n,cards)=>n+cards.length,0);
+    if(!total)return -1;
+    let r=Math.floor(randomFor(`deck-pick-${results.length}`)()*total);
+    for(let k=0;k<decks.length;k++){
+      if(r<decks[k].length)return k;
+      r-=decks[k].length;
     }
     return -1;
+  }
+
+  // Same path as choosing a deck by hand, so the deck's saved position, rotation and scale follow.
+  // hud=false keeps the stage chip on the deck of the card that is shown.
+  function selectDeck(d,{hud=true}={}){
+    if(activeDeckSelect.options.length!==decks.length)updateDeckSelectors(); // deck count just changed
+    activeDeckSelect.value=String(d);
+    loadDeckTransform(d);
+    if(hud)stageDeckLabel.textContent=`TALIA ${d+1}`;
+    renderDecks();
+    updateNextTarget();
+  }
+
+  // Weighted pick for the next card, so pressing 'Losuj kartę' again is as fair as auto. Clicking a deck overrides it.
+  function preselectDeck(){
+    const k=pickWeightedDeck();
+    if(k>=0)selectDeck(k,{hud:false});
+    else renderDecks();
   }
 
   async function drawOne(){
     if(running || results.length>=names.length)return;
     let d=Number(activeDeckSelect.value)||0;
     if(!decks[d]?.length){
-      const next=findNextNonEmptyDeck(d+1);
+      const next=pickWeightedDeck();
       if(next<0)return;
       d=next;
-      activeDeckSelect.value=String(d);
+      selectDeck(d,{hud:false});
     }
 
+    const opener=document.activeElement;
     running=true;
     setLocked(true);
 
@@ -2316,21 +2433,31 @@ body.presentation .panel{padding:10px}
     persist();
     renderDecks();
 
-    statusBox.innerHTML=`<strong>${card.name}</strong> z Talii ${d+1} → ${assignment.label}.`;
+    statusBox.innerHTML=`<strong>${esc(card.name)}</strong> z Talii ${d+1} → ${esc(assignment.label)}.`;
     engineState.textContent=results.length===names.length?"Losowanie zakończone.":`Wylosowano ${results.length}/${names.length}.`;
     running=false;
     setLocked(false);
     updateSummary();
+    // Both draw buttons are disabled during a draw, so focus fell to <body>. The stage button is
+    // re-enabled by a MutationObserver (a microtask), so the refocus waits one microtask too.
+    queueMicrotask(()=>{
+      const a=document.activeElement;
+      if((!a||a===document.body)&&opener&&opener!==document.body&&opener.isConnected&&!opener.disabled)opener.focus({preventScroll:true});
+    });
 
+    if(pendingReset){
+      pendingReset=false;
+      applyConfiguration();
+      return;
+    }
     if(results.length===names.length){
       autoMode=false;
       autoBtn.textContent="Losuj automatycznie";
       drawBtn.disabled=true;
       resultsPanel.open=true;
-    }else if(autoMode){
-      const next=findNextNonEmptyDeck(d);
-      if(next>=0)activeDeckSelect.value=String(next);
-      autoTimer=setTimeout(drawOne,paceMs().auto);
+    }else{
+      preselectDeck();
+      if(autoMode)autoTimer=setTimeout(drawOne,paceMs().auto);
     }
   }
 
@@ -2349,6 +2476,8 @@ body.presentation .panel{padding:10px}
     deckScale.disabled=temp;
     if(temp)activeDeckStage.classList.remove("dragging");
     drawBtn.disabled=temp || results.length>=names.length;
+    // Not tied to autoMode: it is the stop button during an auto run, and nothing is left after the end.
+    autoBtn.disabled=results.length>=names.length;
     shuffleAllBtn.disabled=temp || results.length>0;
     mixBtn.disabled=temp || decks.length<2;
     summaryStatus.textContent=temp?"Losowanie…":results.length?`W toku · ${results.length}/${names.length}`:"Gotowe";
@@ -2361,10 +2490,10 @@ body.presentation .panel{padding:10px}
     participantCount.value=names.length;
     participantsInput.value=names.join("\n");
     deckCountInput.value=getDeckCount();
-    plan=TDS.buildAssignmentPlan(currentConfig());
+    appliedConfig=currentConfig();
+    plan=TDS.buildAssignmentPlan(appliedConfig);
     results=[];
     shuffleCounter=0;mixCounter=0;
-    deckTransforms.clear();
     deckOffsetX=0;deckOffsetY=0;deckRotationDeg=0;deckScaleValue=1;
     deckRotation.value="0";deckScale.value="100";
     defaultAssignments();
@@ -2373,18 +2502,36 @@ body.presentation .panel{padding:10px}
     buildAssignmentBoard();
     revealCard.className="reveal-card";
     resetDeckPosition();
+    // Clear after the reset: it saves the centre as the active deck's own position, and that deck then
+    // ignored the next position the user set for every deck.
+    deckTransforms.clear();lastUserTransform=null;
     setManualDeckMove(manualDeckMove.checked);
     stageDeckLabel.textContent="TALIA —";
     stageDestinationLabel.textContent=plan[0]?.label?.toUpperCase() || "OCZEKUJE";
     progressFill.style.width="0%";
     engineState.textContent="Talie przygotowane.";
-    statusBox.innerHTML=`<strong>Gotowe.</strong> ${decks.length} talii, ${names.length} kart.`;
+    statusBox.innerHTML=`<strong>Gotowe.</strong> ${countText(decks.length,"talia","talie","talii")}, ${cardsText(names.length)}.`;
     renderDecks();
     renderResults();
     updateSummary();
     setRevealSkin();
     applyCardPresentation();
     setLocked(false);
+    preselectDeck();
+  }
+
+  // Format and group count only change the plan: rebuild it before the first draw, so the stage, board,
+  // results and exports follow the panel without 'Zastosuj konfigurację' (decks and deck positions stay).
+  function rebuildPlanIfIdle(){
+    if(running || results.length)return;
+    appliedConfig=TDS.normalizeConfig({...currentConfig(),participantCount:names.length});
+    plan=TDS.buildAssignmentPlan(appliedConfig);
+    buildAssignmentBoard();
+    stageDestinationLabel.textContent=plan[0]?.label?.toUpperCase() || "OCZEKUJE";
+  }
+  // Participants and seed change the decks themselves: apply at once, but only before the first draw.
+  function applyIfIdle(){
+    if(!running && !results.length)applyConfiguration();
   }
 
   function shuffleAll(){
@@ -2408,7 +2555,7 @@ body.presentation .panel{padding:10px}
     decks[a].forEach(card=>assignments[card.index]=a);
     decks[b].forEach(card=>assignments[card.index]=b);
     buildManualEditor();
-    renderDecks();
+    preselectDeck();
     statusBox.innerHTML=`<strong>Przelosowano Talie ${a+1} i ${b+1}.</strong> Nowy podział: ${decks[a].length}/${decks[b].length}.`;
   }
 
@@ -2416,25 +2563,26 @@ body.presentation .panel{padding:10px}
     if(running || results.length)return;
     readManualAssignments();
     buildDecksFromAssignments({shuffle:true});
-    renderDecks();
+    preselectDeck();
     buildManualEditor();
     statusBox.innerHTML="<strong>Zastosowano ręczne rozmieszczenie graczy.</strong>";
   }
 
+  // Decks are shuffled here too: unshuffled, the draw order followed the entry numbers.
   function evenDistribute(){
     if(results.length || running)return;
     defaultAssignments();
     buildManualEditor();
-    buildDecksFromAssignments({shuffle:false});
-    renderDecks();
+    buildDecksFromAssignments({shuffle:true});
+    preselectDeck();
     statusBox.innerHTML="<strong>Rozłożono graczy równo między talie.</strong>";
   }
   function distributeRandomly(){
     if(results.length || running)return;
     randomAssignments();
     buildManualEditor();
-    buildDecksFromAssignments({shuffle:false});
-    renderDecks();
+    buildDecksFromAssignments({shuffle:true});
+    preselectDeck();
     statusBox.innerHTML="<strong>Losowo rozłożono graczy między talie.</strong>";
   }
 
@@ -2442,7 +2590,7 @@ body.presentation .panel{padding:10px}
     return TDS.buildResultEnvelope({
       engineId:ENGINE_ID,
       engineVersion:ENGINE_VERSION,
-      config:currentConfig(),
+      config:{...appliedConfig,pace:pace.value},
       participants:[...names],
       order:results.map(r=>({
         name:r.name,
@@ -2496,7 +2644,7 @@ body.presentation .panel{padding:10px}
       snap.results.order.forEach((item,i)=>{
         const row=document.createElement("div");
         row.className="result-row";
-        row.innerHTML=`<span>#${item.drawOrder}</span><span>${item.name}</span><span>${item.assignment?.label||""}</span><span>Talia ${results[i].sourceDeck+1}</span>`;
+        row.innerHTML=`<span>#${item.drawOrder}</span><span>${esc(item.name)}</span><span>${esc(item.assignment?.label||"")}</span><span>Talia ${results[i].sourceDeck+1}</span>`;
         resultsBody.appendChild(row);
       });
     }
@@ -2534,21 +2682,38 @@ body.presentation .panel{padding:10px}
     }
     resetArmedUntil=0;
     resetBtn.textContent="Nowe losowanie";
+    // Stop auto at once. A card already in flight lands first, then the reset runs (it used to be dropped).
+    autoMode=false;clearTimeout(autoTimer);autoBtn.textContent="Losuj automatycznie";
+    if(running){
+      pendingReset=true;
+      statusBox.innerHTML="<strong>Reset po bieżącej karcie…</strong>";
+      return;
+    }
     applyConfiguration();
   }
 
-  generateBtn.addEventListener("click",generateNames);
+  generateBtn.addEventListener("click",()=>{generateNames(false);applyIfIdle()});
   participantCount.addEventListener("change",()=>{
     participantCount.value=clamp(Number(participantCount.value)||32,2,128);
     generateNames();
+    applyIfIdle();
   });
-  format.addEventListener("change",updateSummary);
+  participantsInput.addEventListener("change",()=>{
+    if(running || results.length)return;
+    // A longer pasted list raises the count instead of being cut at the old count.
+    const pasted=new Set(participantsInput.value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean)).size;
+    if(pasted>Number(participantCount.value))participantCount.value=clamp(pasted,2,128);
+    applyConfiguration();
+  });
+  format.addEventListener("change",()=>{updateSummary();rebuildPlanIfIdle()});
   groupCount.addEventListener("change",()=>{
     groupCount.value=clamp(Number(groupCount.value)||4,2,16);
     updateSummary();
+    rebuildPlanIfIdle();
   });
   pace.addEventListener("change",updateSummary);
-  randomSeedBtn.addEventListener("click",randomSeed);
+  seed.addEventListener("change",applyIfIdle);
+  randomSeedBtn.addEventListener("click",()=>{randomSeed();applyIfIdle()});
   applyBtn.addEventListener("click",applyConfiguration);
   resetBtn.addEventListener("click",()=>resetAll(false));
   deckCountInput.addEventListener("change",()=>{
@@ -2556,7 +2721,7 @@ body.presentation .panel{padding:10px}
     deckCountInput.value=getDeckCount();
     defaultAssignments();
     buildDecksFromAssignments({shuffle:true});
-    buildManualEditor();renderDecks();
+    buildManualEditor();preselectDeck();
   });
   skinSelect.addEventListener("change",()=>{
     renderDecks();
@@ -2605,14 +2770,7 @@ body.presentation .panel{padding:10px}
   });
   cardArtStyle.addEventListener("change",applyCardPresentation);
   nameStyle.addEventListener("change",applyCardPresentation);
-  activeDeckSelect.addEventListener("change",()=>{
-    const d=Number(activeDeckSelect.value)||0;
-    loadDeckTransform(d);
-    renderDecks();
-    updateNextTarget();
-    stageDeckLabel.textContent=`TALIA ${d+1}`;
-    updateActiveDeckStage(d);
-  });
+  activeDeckSelect.addEventListener("change",()=>selectDeck(Number(activeDeckSelect.value)||0));
   drawBtn.addEventListener("click",drawOne);
   // Second draw button right under the stage; it follows the main button's state.
   const stageDrawBtn=$("stageDrawBtn");
@@ -2623,7 +2781,11 @@ body.presentation .panel{padding:10px}
   autoBtn.addEventListener("click",()=>{
     autoMode=!autoMode;
     autoBtn.textContent=autoMode?"Zatrzymaj automat":"Losuj automatycznie";
-    if(autoMode && !running && results.length<names.length)drawOne();
+    if(autoMode && !running && results.length<names.length){
+      const k=pickWeightedDeck();
+      if(k>=0)selectDeck(k,{hud:false});
+      drawOne();
+    }
     else if(!autoMode)clearTimeout(autoTimer);
   });
   shuffleAllBtn.addEventListener("click",shuffleAll);
@@ -2640,7 +2802,7 @@ body.presentation .panel{padding:10px}
   });
   resultsBtn.addEventListener("click",()=>{
     resultsPanel.open=!resultsPanel.open;
-    resultsPanel.scrollIntoView({behavior:"smooth",block:"nearest"});
+    resultsPanel.scrollIntoView({behavior:prefersReducedMotion()?"auto":"smooth",block:"nearest"});
   });
   copyBtn.addEventListener("click",copyResults);
   csvBtn.addEventListener("click",()=>{
