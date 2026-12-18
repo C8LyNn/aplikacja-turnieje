@@ -24,6 +24,7 @@ import {
 import {
   pack09MegaEffectModules,
 } from "./modules/pack09Mega";
+import { MEASURED_PERFORMANCE_COST } from "./measuredCost";
 
 const registeredEffectModules:
   EffectModule[] = [
@@ -50,6 +51,12 @@ const allEffectModules:
         ),
       ).values(),
     );
+
+// The cost badge, "lightest first" sorting and the scene cost use measured values, not the hand-written guesses.
+for (const module of allEffectModules) {
+  const measured = MEASURED_PERFORMANCE_COST[module.definition.id];
+  if (measured) module.definition.performanceCost = measured;
+}
 
 const effectModuleMap =
   new Map<

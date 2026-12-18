@@ -54,6 +54,8 @@ import {
   openExportPanel,
   setupExportPanel,
 } from "./editor/exportPanel";
+import { setupWallpaperPanel } from "./editor/wallpaperPanel";
+import { effectThumbnailUrl } from "./effects/thumbnails";
 
 import {
   addEffect,
@@ -129,6 +131,15 @@ app.innerHTML = `
           title="Efekt, napis i wyzwalacz StreamElements w jednym kliknięciu"
         >
           ＋ Gotowy alert
+        </button>
+
+        <button
+          id="open-wallpaper"
+          class="ae-button ae-button-secondary ae-wallpaper-open"
+          type="button"
+          title="Ta scena jako animowana tapeta pulpitu (Lively Wallpaper, Wallpaper Engine)"
+        >
+          Tapeta pulpitu
         </button>
 
         <button
@@ -1018,6 +1029,15 @@ function renderEffectLibrary(): void {
               : `Podejrzyj tymczasowo ${definition.name}`
           }"
         >
+          <img
+            class="ae-effect-thumb"
+            src="${effectThumbnailUrl(definition.id)}"
+            alt=""
+            width="160"
+            height="90"
+            loading="lazy"
+            decoding="async"
+          />
           <span class="ae-effect-card-main">
             <strong>${definition.name}</strong>
 
@@ -1061,6 +1081,15 @@ function renderEffectLibrary(): void {
           +
         </button>
       `;
+
+      card.classList.add("ae-has-thumb");
+      // A missing thumbnail (new effect, not rendered yet) falls back to the plain text card.
+      card
+        .querySelector<HTMLImageElement>(".ae-effect-thumb")
+        ?.addEventListener("error", (event) => {
+          (event.currentTarget as HTMLImageElement).remove();
+          card.classList.remove("ae-has-thumb");
+        }, { once: true });
 
       card
         .querySelector<HTMLButtonElement>(
@@ -1690,6 +1719,10 @@ document
     },
   );
 
+setupWallpaperPanel(
+  document.querySelector<HTMLButtonElement>("#open-wallpaper"),
+);
+
 // --- Ready-made alerts ---------------------------------------------------------------------------------------------
 
 const readyDialog =
@@ -1790,7 +1823,13 @@ if (AE_DIAGNOSTIC_ENABLE_PACK09_UI_POLISH) {
   installPack09UiPolish();
 }
 
-console.warn(
-  "[AE diagnostic] Pack 18 isolation active: " +
-  "Pack06Polish02, Pack08UiQa, Pack09Customization and Pack09UiPolish are disabled.",
-);
+{
+  // Name only the modules that are really off (the old text listed all four while three were on).
+  const disabled = Object.entries({
+    Pack06Polish02: AE_DIAGNOSTIC_ENABLE_PACK06_POLISH02,
+    Pack08UiQa: AE_DIAGNOSTIC_ENABLE_PACK08_UI_QA,
+    Pack09Customization: AE_DIAGNOSTIC_ENABLE_PACK09_CUSTOMIZATION,
+    Pack09UiPolish: AE_DIAGNOSTIC_ENABLE_PACK09_UI_POLISH,
+  }).filter(([, enabled]) => !enabled).map(([name]) => name);
+  if (disabled.length) console.info(`[AE diagnostic] disabled editor modules: ${disabled.join(", ")}.`);
+}

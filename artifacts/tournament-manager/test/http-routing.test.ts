@@ -95,6 +95,7 @@ const files = [
   ["/portfolio/index.html", "text/html"],
   ["/portfolio/projects/index.html", "text/html"],
   ["/stream/animated-effects/index.html", "text/html"],
+  ["/stream/animated-effects/thumbs/snow.webp", "image/webp"],
   ["/prototypes/minigames/evolution/index.html", "text/html"],
   ["/prototypes/minigames/core-clash/index.html", "text/html"],
   ["/prototypes/minigames/core-clash-v149-5/index.html", "text/html"],

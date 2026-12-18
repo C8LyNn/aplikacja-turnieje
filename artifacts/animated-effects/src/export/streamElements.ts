@@ -9,6 +9,8 @@ import {
 } from "../effects/registry";
 
 import { generateAdvancedStreamElementsExport } from "./streamElementsAdvanced";
+import { getLayerTimelineAnimation } from "../animation/timeline";
+import { getLayerMotionAnimation } from "../animation/motion";
 
 import {
   normalizeStreamElementsTriggerOptions,
@@ -29,7 +31,12 @@ export function generateStreamElementsExport(
   const hasLayerEvents = state.effects.some(
     (effect) => effect.enabled && effect.trigger?.source === "event",
   );
-  if (routes === undefined && policy.mode === "always" && hasLayerEvents) {
+  // The legacy widget has no timeline or motion runtime: a timed or moving layer would play as a plain
+  // continuous effect, unlike the preview. The advanced runtime plays both (and starts untriggered layers at once).
+  const hasLayerTiming = state.effects.some(
+    (effect) => effect.enabled && (getLayerTimelineAnimation(effect) !== null || getLayerMotionAnimation(effect) !== null),
+  );
+  if (routes === undefined && policy.mode === "always" && (hasLayerEvents || hasLayerTiming)) {
     return generateAdvancedStreamElementsExport(state);
   }
 
@@ -476,17 +483,15 @@ function aeCreateLayer(
     s.rotation +
     "deg)";
 
+  // Only the parts that change something: an identity filter still makes the browser draw the whole layer
+  // off screen every frame (measured: about 11 % more work for a single effect).
   layer.style.filter =
-    aeColorizeFilter(s) +
-    "blur(" +
-    s.blur +
-    "px) " +
-    "brightness(" +
-    s.brightness / 100 +
-    ") " +
-    "hue-rotate(" +
-    s.hue +
-    "deg)";
+    (
+      aeColorizeFilter(s) +
+      (s.blur ? "blur(" + s.blur + "px) " : "") +
+      (s.brightness !== 100 ? "brightness(" + s.brightness / 100 + ") " : "") +
+      (s.hue ? "hue-rotate(" + s.hue + "deg)" : "")
+    ).trim() || "none";
 
   layer.style.mixBlendMode =
     s.blendMode;

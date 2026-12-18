@@ -439,7 +439,7 @@ const rainfall: EffectModule = {
   definition: makeDefinition({
     id: "rainfall",
     name: "Rainfall",
-    description: "SpadajÄ…ce krople deszczu.",
+    description: "Spadające krople deszczu.",
     category: "weather",
     tags: ["rain", "weather", "water"],
     defaultSettings: {
@@ -539,7 +539,7 @@ const snow: EffectModule = {
   definition: makeDefinition({
     id: "snow",
     name: "Snow",
-    description: "SpadajÄ…ce pĹ‚atki Ĺ›niegu.",
+    description: "Spadające płatki śniegu.",
     category: "weather",
     tags: [
       "snow",
@@ -698,7 +698,7 @@ const lightning: EffectModule = {
   definition: makeDefinition({
     id: "lightning",
     name: "Lightning Storm",
-    description: "Losowe bĹ‚yski i pioruny.",
+    description: "Losowe błyski i pioruny.",
     category: "weather",
     tags: [
       "lightning",
@@ -810,7 +810,7 @@ const hearts: EffectModule = {
     id: "hearts",
     name: "Hearts",
     description:
-      "UnoszÄ…ce siÄ™ animowane serduszka.",
+      "Unoszące się animowane serduszka.",
     category: "other",
     tags: [
       "heart",
@@ -920,7 +920,7 @@ const leaves: EffectModule = {
     id: "leaves",
     name: "Leaves",
     description:
-      "WirujÄ…ce, opadajÄ…ce liĹ›cie.",
+      "Wirujące, opadające liście.",
     category: "botanical",
     tags: [
       "leaves",
@@ -1072,7 +1072,7 @@ const matrix: EffectModule = {
     id: "matrix",
     name: "Matrix Code",
     description:
-      "Kolumny opadajÄ…cego cyfrowego kodu.",
+      "Kolumny opadającego cyfrowego kodu.",
     category: "tech",
     tags: [
       "matrix",
@@ -1251,7 +1251,7 @@ const comets: EffectModule = {
     id: "comets",
     name: "Comets",
     description:
-      "Szybkie Ĺ›wietliste komety przecinajÄ…ce ekran.",
+      "Szybkie świetliste komety przecinające ekran.",
     category: "cosmic",
     tags: [
       "comet",
@@ -1373,7 +1373,7 @@ const starfield: EffectModule = {
     id: "starfield",
     name: "Starfield",
     description:
-      "MigoczÄ…ce gwiazdy w tle.",
+      "Migoczące gwiazdy w tle.",
     category: "cosmic",
     tags: [
       "stars",
@@ -1499,7 +1499,7 @@ const fog: EffectModule = {
     id: "fog",
     name: "Fog",
     description:
-      "Powolne warstwy mgĹ‚y przesuwajÄ…ce siÄ™ przez ekran.",
+      "Powolne warstwy mgły przesuwające się przez ekran.",
     category: "weather",
     tags: [
       "fog",
@@ -2013,7 +2013,7 @@ const embers: EffectModule = {
   definition: makeDefinition({
     id: "embers",
     name: "Embers",
-    description: "Ĺ»arzÄ…ce siÄ™ drobiny unoszÄ…ce siÄ™ ku gĂłrze.",
+    description: "Żarzące się drobiny unoszące się ku górze.",
     category: "cinematic",
     tags: ["embers", "fire", "ash", "cinematic"],
     defaultSettings: {
@@ -2075,7 +2075,7 @@ const clouds: EffectModule = {
   definition: makeDefinition({
     id: "clouds",
     name: "Clouds",
-    description: "MiÄ™kkie, pĂłĹ‚przezroczyste chmury przesuwajÄ…ce siÄ™ po ekranie.",
+    description: "Miękkie, półprzezroczyste chmury przesuwające się po ekranie.",
     category: "weather",
     tags: ["clouds", "weather", "mist", "sky"],
     defaultSettings: {
@@ -2098,13 +2098,20 @@ const clouds: EffectModule = {
       cloud.className = "ae-cloud";
       const width = 220 + random() * 340;
       const height = 90 + random() * 130;
-      cloud.style.left = `${-35 - random() * 35}%`;
+      // The drift itself starts off screen (-35vw) and ends off screen (105vw); an extra negative left kept clouds
+      // out of view for the first minute and made them vanish mid-screen. The random value is still drawn so the
+      // other values per seed stay the same.
+      random();
+      cloud.style.left = "0%";
       cloud.style.top = `${random() * 85}%`;
       cloud.style.width = `${width}px`;
       cloud.style.height = `${height}px`;
       cloud.style.opacity = String(0.35 + random() * 0.5);
-      cloud.style.animationDelay = `${-random() * 24}s`;
-      cloud.style.animationDuration = `${(22 + random() * 28) / speed}s`;
+      // Start each cloud somewhere along its whole path, so the sky is filled from the first second.
+      const phase = random();
+      const duration = (22 + random() * 28) / speed;
+      cloud.style.animationDelay = `${-phase * duration}s`;
+      cloud.style.animationDuration = `${duration}s`;
       cloud.style.setProperty("--ae-cloud-lift", `${-6 + random() * 12}vh`);
       layer.appendChild(cloud);
     }
@@ -2122,13 +2129,16 @@ function aeRenderClouds(effect, root) {
     cloud.className = "ae-cloud";
     const width = 220 + random() * 340;
     const height = 90 + random() * 130;
-    cloud.style.left = (-35 - random() * 35) + "%";
+    random();
+    cloud.style.left = "0%";
     cloud.style.top = random() * 85 + "%";
     cloud.style.width = width + "px";
     cloud.style.height = height + "px";
     cloud.style.opacity = String(0.35 + random() * 0.5);
-    cloud.style.animationDelay = -random() * 24 + "s";
-    cloud.style.animationDuration = ((22 + random() * 28) / speed) + "s";
+    const phase = random();
+    const duration = (22 + random() * 28) / speed;
+    cloud.style.animationDelay = (-phase * duration) + "s";
+    cloud.style.animationDuration = duration + "s";
     cloud.style.setProperty("--ae-cloud-lift", (-6 + random() * 12) + "vh");
     layer.appendChild(cloud);
   }
@@ -2143,7 +2153,7 @@ const rainGlass: EffectModule = {
   definition: makeDefinition({
     id: "rain-glass",
     name: "Rain on Glass",
-    description: "Krople deszczu spĹ‚ywajÄ…ce po wirtualnej szybie.",
+    description: "Krople deszczu spływające po wirtualnej szybie.",
     category: "weather",
     tags: ["rain", "glass", "drops", "weather"],
     defaultSettings: {
@@ -2207,7 +2217,7 @@ const bouncingBalls: EffectModule = {
   definition: makeDefinition({
     id: "bouncing-balls",
     name: "Bouncing Balls",
-    description: "Kolorowe kule odbijajÄ…ce siÄ™ i dryfujÄ…ce po ekranie.",
+    description: "Kolorowe kule odbijające się i dryfujące po ekranie.",
     category: "retro",
     tags: ["balls", "bounce", "retro", "screensaver"],
     defaultSettings: {
@@ -2273,7 +2283,7 @@ const neonLines: EffectModule = {
   definition: makeDefinition({
     id: "neon-lines",
     name: "Neon Lines",
-    description: "ĹšwiecÄ…ce neonowe smugi przesuwajÄ…ce siÄ™ przez ekran.",
+    description: "Świecące neonowe smugi przesuwające się przez ekran.",
     category: "tech",
     tags: ["neon", "lines", "cyber", "tech"],
     defaultSettings: {
@@ -2335,7 +2345,7 @@ const energyOrbs: EffectModule = {
   definition: makeDefinition({
     id: "energy-orbs",
     name: "Energy Orbs",
-    description: "PulsujÄ…ce, Ĺ›wiecÄ…ce kule energii.",
+    description: "Pulsujące, świecące kule energii.",
     category: "energy",
     tags: ["energy", "orbs", "glow", "plasma"],
     defaultSettings: {
@@ -2401,7 +2411,7 @@ const petals: EffectModule = {
   definition: makeDefinition({
     id: "petals",
     name: "Petals",
-    description: "Delikatne pĹ‚atki opadajÄ…ce i wirujÄ…ce na wietrze.",
+    description: "Delikatne płatki opadające i wirujące na wietrze.",
     category: "botanical",
     tags: ["petals", "flowers", "spring", "nature"],
     defaultSettings: {
@@ -2464,7 +2474,7 @@ const sparks: EffectModule = {
   definition: makeDefinition({
     id: "sparks",
     name: "Sparks",
-    description: "Jasne iskry wystrzeliwujÄ…ce ku gĂłrze.",
+    description: "Jasne iskry wystrzeliwujące ku górze.",
     category: "energy",
     tags: ["sparks", "fire", "energy", "particles"],
     defaultSettings: {
@@ -2875,7 +2885,7 @@ const plasma: EffectModule = {
   definition: makeDefinition({
     id: "plasma",
     name: "Plasma",
-    description: "PulsujÄ…ce obĹ‚oki plazmy i neonowej energii.",
+    description: "Pulsujące obłoki plazmy i neonowej energii.",
     category: "energy",
     tags: ["plasma", "energy", "glow", "abstract"],
     defaultSettings: { ...defaultSettings, opacity: 80, density: 45, speed: 65, blendMode: "screen" },
@@ -2932,7 +2942,7 @@ const energyWaves: EffectModule = {
   definition: makeDefinition({
     id: "energy-waves",
     name: "Energy Waves",
-    description: "RozchodzÄ…ce siÄ™ neonowe fale energii.",
+    description: "Rozchodzące się neonowe fale energii.",
     category: "energy",
     tags: ["energy", "waves", "rings", "pulse"],
     defaultSettings: { ...defaultSettings, opacity: 82, density: 45, speed: 85, blendMode: "screen" },
@@ -3212,7 +3222,7 @@ const magicDust: EffectModule = {
   definition: makeDefinition({
     id: "magic-dust",
     name: "Magic Dust",
-    description: "MigoczÄ…cy magiczny pyĹ‚ i drobne iskierki.",
+    description: "Migoczący magiczny pył i drobne iskierki.",
     category: "fantasy",
     tags: ["magic", "dust", "sparkle", "fantasy"],
     defaultSettings: { ...defaultSettings, opacity: 86, density: 65, speed: 58, blendMode: "screen" },
@@ -3416,7 +3426,7 @@ function startPreviewPong(
   );
 
   // intensity = przyspieszenie Ponga.
-  // 0 oznacza caĹ‚kowicie staĹ‚Ä… prÄ™dkoĹ›Ä‡ po odbiciach.
+  // 0 oznacza całkowicie stałą prędkość po odbiciach.
   const accelerationAmount = Math.max(
     0,
     Math.min(
@@ -4197,7 +4207,7 @@ const pong: EffectModule = {
     id: "pong",
     name: "Retro Pong",
     description:
-      "PĹ‚ynna rozgrywka Pong z AI, wynikiem i regulowanym przyspieszeniem.",
+      "Płynna rozgrywka Pong z AI, wynikiem i regulowanym przyspieszeniem.",
     category: "retro",
     tags: [
       "pong",
@@ -5032,7 +5042,7 @@ const bubbles: EffectModule = {
   definition: makeDefinition({
     id: "bubbles",
     name: "Bubbles",
-    description: "Przezroczyste bÄ…belki unoszÄ…ce siÄ™ ku gĂłrze.",
+    description: "Przezroczyste bąbelki unoszące się ku górze.",
     category: "calm",
     tags: ["bubbles", "water", "calm", "float"],
     defaultSettings: { ...defaultSettings, opacity: 72, density: 52, speed: 58, blendMode: "screen" },
@@ -5085,7 +5095,7 @@ const fireflies: EffectModule = {
   definition: makeDefinition({
     id: "fireflies",
     name: "Fireflies",
-    description: "MigoczÄ…ce Ĺ›wietliki poruszajÄ…ce siÄ™ w ciemnoĹ›ci.",
+    description: "Migoczące świetliki poruszające się w ciemności.",
     category: "botanical",
     tags: ["fireflies", "nature", "glow", "night"],
     defaultSettings: { ...defaultSettings, opacity: 84, density: 48, speed: 55, blendMode: "screen" },
@@ -5142,7 +5152,7 @@ const confetti: EffectModule = {
   definition: makeDefinition({
     id: "confetti",
     name: "Confetti",
-    description: "Kolorowe konfetti opadajÄ…ce przez ekran.",
+    description: "Kolorowe konfetti opadające przez ekran.",
     category: "other",
     tags: ["confetti", "party", "celebration", "color"],
     defaultSettings: { ...defaultSettings, opacity: 90, density: 58, speed: 80 },
@@ -5199,7 +5209,7 @@ const dustMotes: EffectModule = {
   definition: makeDefinition({
     id: "dust-motes",
     name: "Dust Motes",
-    description: "Subtelny kurz unoszÄ…cy siÄ™ w Ĺ›wietle.",
+    description: "Subtelny kurz unoszący się w świetle.",
     category: "cinematic",
     tags: ["dust", "motes", "cinematic", "ambient"],
     defaultSettings: { ...defaultSettings, opacity: 55, density: 48, speed: 38, blendMode: "screen" },
@@ -5256,7 +5266,7 @@ const aurora: EffectModule = {
   definition: makeDefinition({
     id: "aurora",
     name: "Aurora",
-    description: "MiÄ™kkie, kolorowe pasma zorzy polarnej.",
+    description: "Miękkie, kolorowe pasma zorzy polarnej.",
     category: "cosmic",
     tags: ["aurora", "cosmic", "sky", "glow"],
     defaultSettings: { ...defaultSettings, opacity: 72, density: 55, speed: 42, blendMode: "screen" },
