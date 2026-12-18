@@ -32,8 +32,11 @@ import {
   type ChatPart,
   type ChatRow,
   type RevealPiece,
+  CHAT_IMAGE_RETRY_MS,
   CHAT_ROLE_COLORS,
   buildChatRows,
+  chatEmoteSrc,
+  chatGiantEmotePx,
   isChatMessageHidden,
   nextChatPhaseChange,
 } from "./chat-message-format";
@@ -105,6 +108,100 @@ export const SAMPLE_OVERLAY_EMOTE: ChatEmote = {
     + `<path d="M24 19c1.6 2.6 2.4 4.2 2.4 5.3a2.4 2.4 0 0 1-4.8 0c0-1.1.8-2.7 2.4-5.3z"/></g></svg>`,
   ),
 };
+
+/**
+ * Images that did not load (an emote removed from its set, a CDN hiccup): an emote shows its name as text, an overlay,
+ * a badge or a burst copy just goes, never a broken-image icon. New messages skip a failed address for
+ * CHAT_IMAGE_RETRY_MS, then try it again; rows already on screen keep what they show. The StreamElements widget follows
+ * the same rule (brokenImages in stream-elements-widget.ts).
+ */
+const brokenChatImages = new Map<string, number>();
+
+function isBrokenChatImage(url: string): boolean {
+  const failedAt = brokenChatImages.get(url);
+  if (failedAt === undefined) return false;
+  if (Date.now() - failedAt < CHAT_IMAGE_RETRY_MS) return true;
+  brokenChatImages.delete(url);
+  return false;
+}
+
+function rememberBrokenChatImage(url: string) {
+  brokenChatImages.delete(url);
+  // At most 500 addresses: the oldest failure is forgotten first.
+  const oldest = brokenChatImages.size >= 500 ? brokenChatImages.keys().next().value : undefined;
+  if (oldest !== undefined) brokenChatImages.delete(oldest);
+  brokenChatImages.set(url, Date.now());
+}
+
+/** Whether the image is known to fail, looked up once when it is first drawn (its key carries the address). */
+function useChatImage(url: string): [broken: boolean, onError: () => void] {
+  const [broken, setBroken] = useState(() => isBrokenChatImage(url));
+  return [broken, () => {
+    rememberBrokenChatImage(url);
+    setBroken(true);
+  }];
+}
+
+/** The first of the addresses (from `from` on) that is not known to fail; their count when none is left. */
+function firstWorkingImage(urls: readonly string[], from: number): number {
+  let index = from;
+  while (index < urls.length && isBrokenChatImage(urls[index]!)) index += 1;
+  return index;
+}
+
+/**
+ * An emote image. An emote drawn big asks for its larger file (url) first and, when that fails, its usual file
+ * (fallbackUrl); its name shows only when neither loads.
+ */
+function ChatEmoteImage({ url, fallbackUrl, name, overlay = false, className, style, textStyle }: {
+  url: string;
+  fallbackUrl?: string;
+  name: string;
+  /** A zero-width layer: left out when its image fails. */
+  overlay?: boolean;
+  className: string;
+  style: CSSProperties;
+  /** Style of the name shown when the image fails. */
+  textStyle?: CSSProperties;
+}) {
+  const urls = fallbackUrl && fallbackUrl !== url ? [url, fallbackUrl] : [url];
+  const [index, setIndex] = useState(() => firstWorkingImage(urls, 0));
+  const current = urls[index];
+  if (current === undefined) {
+    return overlay ? null : <span className="obs-chat-emote-text" style={{ display: "inline-block", ...textStyle }}>{name}</span>;
+  }
+  return (
+    <img
+      className={className}
+      src={current}
+      alt={name}
+      style={style}
+      onError={() => {
+        rememberBrokenChatImage(current);
+        setIndex(firstWorkingImage(urls, index + 1));
+      }}
+    />
+  );
+}
+
+function OptionalChatImage({ url, alt, className, style }: { url: string; alt: string; className: string; style: CSSProperties }) {
+  const [broken, onError] = useChatImage(url);
+  return broken ? null : <img className={className} src={url} alt={alt} style={style} onError={onError} />;
+}
+
+/**
+ * A zero-width stack: all layers share one grid cell, centred. The cell is as wide as the widest layer but never wider
+ * than the row, so a very wide stack shrinks with each layer kept in shape (like a single wide emote).
+ */
+const STACK: CSSProperties = {
+  display: "inline-grid",
+  gridTemplateColumns: "minmax(0, max-content)",
+  placeItems: "center",
+  maxWidth: "100%",
+  margin: "0 1px",
+  verticalAlign: "middle",
+};
+const STACK_LAYER: CSSProperties = { gridArea: "1 / 1", margin: 0, width: "auto", maxWidth: "100%", objectFit: "contain" };
 
 const badgeIcon = (fill: string, shape: string) => svgImage(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><rect width="18" height="18" rx="4" fill="${fill}"/>${shape}</svg>`,
@@ -377,6 +474,7 @@ export function CameraChatWidget({
       ...(config.newMessageEffect !== "none" ? { "--chat-fx": row.nameColor } : {}),
     };
     const emoteHeight = row.emoteOnly ? emotePx * 2 : emotePx;
+    const giantHeight = chatGiantEmotePx(emotePx);
     const name = (
       <span
         className="obs-chat-name chat-name"
@@ -397,14 +495,14 @@ export function CameraChatWidget({
     const firstEmote = row.parts.find((part) => part.kind === "emote");
     const burst = config.emoteBurst && firstEmote && firstEmote.kind === "emote"
       ? chatBurstPieces(config).map((piece, index) => (
-        <img key={`burst-${index}`} className="chat-burst" src={firstEmote.url} alt="" style={{ left: piece.left, animationDelay: piece.delay }} />
+        <OptionalChatImage key={`burst-${index}:${firstEmote.url}`} className="chat-burst" url={firstEmote.url} alt="" style={{ left: piece.left, animationDelay: piece.delay }} />
       ))
       : null;
     const badges = row.badges.map((badge, index) => (
-      <img
-        key={`${badge.type ?? "badge"}-${index}`}
+      <OptionalChatImage
+        key={`${badge.type ?? "badge"}-${index}:${badge.url}`}
         className="obs-chat-badge"
-        src={badge.url}
+        url={badge.url}
         alt={badge.description || badge.type || ""}
         style={{ display: "inline-block", height: badgePx, width: "auto", marginRight: 4, verticalAlign: "middle" }}
       />
@@ -420,60 +518,76 @@ export function CameraChatWidget({
           display: block ? "block" : undefined,
         }}
       >
-        {(row.reveal ?? row.parts as ReadonlyArray<ChatPart | RevealPiece>).map((part, index) => part.kind === "emote"
-          ? part.overlays?.length
+        {(row.reveal ?? row.parts as ReadonlyArray<ChatPart | RevealPiece>).map((part, index) => {
+          if (part.kind !== "emote") {
+            return "animation" in part && part.animation
+              ? (
+                <span
+                  key={index}
+                  className="obs-chat-reveal"
+                  style={{ display: "word" in part && part.word ? "inline-block" : undefined, animation: part.animation }}
+                >
+                  {part.text}
+                </span>
+              )
+              : part.text;
+          }
+          // The gigantified emote is drawn big; above 56 px the larger file keeps it sharp.
+          const height = part.giant ? giantHeight : emoteHeight;
+          const giant = part.giant ? " obs-chat-emote-giant" : "";
+          const src = chatEmoteSrc(part, height);
+          const animation = "animation" in part ? part.animation : undefined;
+          return part.overlays?.length
             ? (
-              // Zero-width emotes (7TV) sit on top of the emote before them, centred, at the same height.
-              <span
-                key={index}
-                className="obs-chat-emote-stack"
-                style={{
-                  position: "relative",
-                  display: "inline-block",
-                  margin: "0 1px",
-                  verticalAlign: "middle",
-                  animation: "animation" in part ? part.animation : undefined,
-                }}
-              >
-                <img className="obs-chat-emote" src={part.url} alt={part.name} style={{ display: "block", height: emoteHeight, width: "auto" }} />
-                {part.overlays.map((layer, layerIndex) => (
-                  <img
-                    key={layerIndex}
-                    className="obs-chat-emote obs-chat-emote-over"
-                    src={layer.url}
-                    alt={layer.name}
-                    style={{ position: "absolute", left: "50%", top: "50%", height: emoteHeight, width: "auto", maxWidth: "none", transform: "translate(-50%, -50%)" }}
-                  />
-                ))}
+              // Zero-width emotes share one grid cell with the emote before them: the stack is as wide as its widest
+              // layer and everything is centred (like 7TV), so a wide overlay never covers the words around it.
+              <span key={`${index}:${src}`} className="obs-chat-emote-stack" style={{ ...STACK, animation }}>
+                <ChatEmoteImage
+                  className={`obs-chat-emote${giant}`}
+                  url={src}
+                  fallbackUrl={part.url}
+                  name={part.name}
+                  style={{ ...STACK_LAYER, height }}
+                  textStyle={STACK_LAYER}
+                />
+                {part.overlays.map((layer, layerIndex) => {
+                  const layerSrc = chatEmoteSrc(layer, height);
+                  return (
+                    <ChatEmoteImage
+                      key={`${layerIndex}:${layerSrc}`}
+                      overlay
+                      className={`obs-chat-emote obs-chat-emote-over${giant}`}
+                      url={layerSrc}
+                      fallbackUrl={layer.url}
+                      name={layer.name}
+                      style={{ ...STACK_LAYER, height }}
+                    />
+                  );
+                })}
               </span>
             )
             : (
-              <img
-                key={index}
-                className="obs-chat-emote"
-                src={part.url}
-                alt={part.name}
+              // A very wide emote shrinks to the row's width without being squashed.
+              <ChatEmoteImage
+                key={`${index}:${src}`}
+                className={`obs-chat-emote${giant}`}
+                url={src}
+                fallbackUrl={part.url}
+                name={part.name}
                 style={{
                   display: "inline-block",
-                  height: emoteHeight,
+                  height,
                   width: "auto",
+                  maxWidth: "100%",
+                  objectFit: "contain",
                   margin: "0 1px",
                   verticalAlign: "middle",
-                  animation: "animation" in part ? part.animation : undefined,
+                  animation,
                 }}
+                textStyle={{ animation }}
               />
-            )
-          : "animation" in part && part.animation
-            ? (
-              <span
-                key={index}
-                className="obs-chat-reveal"
-                style={{ display: "word" in part && part.word ? "inline-block" : undefined, animation: part.animation }}
-              >
-                {part.text}
-              </span>
-            )
-            : part.text)}
+            );
+        })}
       </span>
     );
 

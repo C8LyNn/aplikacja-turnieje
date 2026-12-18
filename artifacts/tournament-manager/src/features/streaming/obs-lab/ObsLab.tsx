@@ -76,7 +76,7 @@ import {
   SAMPLE_OVERLAY_EMOTE,
   type MockChatMessage,
 } from "./CameraChatWidget";
-import { type ChannelEmotes, loadChannelEmotes } from "./chat-emote-sources";
+import { type ChannelEmotes, channelLoginFromInput, isTwitchLogin, loadChannelEmotes } from "./chat-emote-sources";
 import {
   type CameraChatConfig,
   type CameraChatLayout,
@@ -190,9 +190,14 @@ function loadSetupMode(): SetupMode {
 
 const CHANNEL_STORAGE_KEY = "tm_obs_camera_chat_channel";
 
+/**
+ * The remembered channel name. Only a possible name comes back: an older version remembered whatever was typed, also
+ * an address that its shorter box had cut ("https://twitch.tv/streame"), which would load another channel.
+ */
 function loadChannelLogin(): string {
   try {
-    return (localStorage.getItem(CHANNEL_STORAGE_KEY) ?? "").slice(0, 25);
+    const stored = (localStorage.getItem(CHANNEL_STORAGE_KEY) ?? "").trim();
+    return isTwitchLogin(stored) ? stored : "";
   } catch {
     return "";
   }
@@ -405,7 +410,7 @@ export function ObsLab() {
   // The streamer's own emotes for the preview (7TV, BTTV, FFZ); only the channel name is remembered.
   const [channelLogin, setChannelLogin] = useState(loadChannelLogin);
   const [channelEmotes, setChannelEmotes] = useState<ChannelEmotes | null>(null);
-  const [channelStatus, setChannelStatus] = useState<"idle" | "loading" | "not-found" | "error">("idle");
+  const [channelStatus, setChannelStatus] = useState<"idle" | "loading" | "invalid" | "not-found" | "error">("idle");
   const channelEmotesRef = useRef<readonly ChatEmote[] | null>(null);
   channelEmotesRef.current = channelEmotes?.emotes ?? null;
   const previewMaxHeight = usePreviewMaxHeight();
@@ -559,8 +564,14 @@ export function ObsLab() {
 
   /** Loads the channel's 7TV, BTTV and FFZ emotes for the preview and shows one test message with them. */
   async function loadChannel() {
-    const login = channelLogin.trim().replace(/^@/, "");
-    if (!login) return;
+    // A pasted channel address works too: the box then shows just the name, and only a possible name is remembered.
+    const login = channelLoginFromInput(channelLogin);
+    if (!isTwitchLogin(login)) {
+      setChannelEmotes(null);
+      setChannelStatus("invalid");
+      return;
+    }
+    setChannelLogin(login);
     try {
       localStorage.setItem(CHANNEL_STORAGE_KEY, login);
     } catch {
@@ -568,7 +579,7 @@ export function ObsLab() {
     }
     setChannelStatus("loading");
     const result = await loadChannelEmotes(login, (url, init) => window.fetch(url, init));
-    if (result === "not-found" || result === "error") {
+    if (typeof result === "string") {
       setChannelEmotes(null);
       setChannelStatus(result);
       return;
@@ -1177,7 +1188,7 @@ export function ObsLab() {
                   <ToolInput
                     id="chat-channel-login"
                     value={channelLogin}
-                    maxLength={26}
+                    maxLength={100}
                     placeholder={t("obsLab.nazwa_kanalu_na_twitchu")}
                     onChange={(event) => setChannelLogin(event.target.value)}
                     data-testid="chat-channel-login"
@@ -1192,16 +1203,29 @@ export function ObsLab() {
                 <p className="text-xs leading-5 text-muted-foreground" role="status" data-testid="chat-channel-status">
                   {channelStatus === "loading"
                     ? t("obsLab.emotki_kanalu_wczytywanie")
-                    : channelStatus === "not-found"
-                      ? t("obsLab.emotki_kanalu_brak")
-                      : channelStatus === "error"
-                        ? t("obsLab.emotki_kanalu_blad")
-                        : channelEmotes && t("obsLab.emotki_kanalu_wczytane", {
-                          name: channelEmotes.login,
-                          seventv: channelEmotes.counts.sevenTv,
-                          bttv: channelEmotes.counts.bttv,
-                          ffz: channelEmotes.counts.ffz,
-                        })}
+                    : channelStatus === "invalid"
+                      ? t("obsLab.emotki_kanalu_zla_nazwa")
+                      : channelStatus === "not-found"
+                        ? t("obsLab.emotki_kanalu_brak")
+                        : channelStatus === "error"
+                          ? t("obsLab.emotki_kanalu_blad")
+                          : channelEmotes && [
+                            // A list that did not come shows "?" instead of a count, and the box says which one.
+                            t("obsLab.emotki_kanalu_wczytane", {
+                              name: channelEmotes.login,
+                              seventv: channelEmotes.failed.includes("7TV") ? "?" : channelEmotes.counts.sevenTv,
+                              bttv: channelEmotes.failed.includes("BTTV") ? "?" : channelEmotes.counts.bttv,
+                              ffz: channelEmotes.failed.includes("FFZ") ? "?" : channelEmotes.counts.ffz,
+                            }),
+                            channelEmotes.failed.length || channelEmotes.sevenTvGlobalFailed
+                              ? t("obsLab.emotki_kanalu_bez_odpowiedzi", {
+                                names: [
+                                  ...channelEmotes.failed,
+                                  ...(channelEmotes.sevenTvGlobalFailed ? [t("obsLab.emotki_kanalu_7tv_globalne")] : []),
+                                ].join(", "),
+                              })
+                              : "",
+                          ].filter(Boolean).join(" ")}
                 </p>
               )}
             </div>

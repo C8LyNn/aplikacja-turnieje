@@ -18,10 +18,13 @@ import {
   chatEmotesFromEvent,
   chatFirstMessageFromEvent,
   chatRolesFromEvent,
+  isChatMessageHidden,
+  stripChatDuplicateMarks,
 } from "./chat-message-format";
 import {
   chatEventFromStreamElements,
   chatEventShown,
+  chatGiantEmoteFromTags,
   chatGoalAmount,
   chatPointsFromTags,
   chatReplyFromTags,
@@ -107,10 +110,8 @@ export default function CameraChatOverlay() {
     let nextLocalId = 0;
     // 7TV tells which emotes stack on the previous one and adds unlisted ones (asked once per channel).
     const sevenTv = createSevenTvCache((url, init) => window.fetch(url, init));
-    // Messages waiting for the channel's first 7TV answer; moderation during the wait still removes them.
-    let waiting = 0;
-    const removedIds = new Set<string>();
-    const removedUsers = new Set<string>();
+    // Messages waiting for the channel's first 7TV answer; moderation during the wait cancels them.
+    const held = new Set<{ msgId: string; userId: string; cancelled: boolean }>();
 
     function handleMessage(
       event: MessageEvent,
@@ -151,9 +152,12 @@ export default function CameraChatOverlay() {
       if (
         bridge.type === "message"
       ) {
+        // The invisible mark of a repeated message (Chatterino, 7TV) goes at once, as in the widget.
         const text =
-          valueAsString(
-            data["text"],
+          stripChatDuplicateMarks(
+            valueAsString(
+              data["text"],
+            ),
           );
 
         if (!text) {
@@ -193,6 +197,11 @@ export default function CameraChatOverlay() {
             data["nick"],
           );
 
+        // Commands and ignored users never reach the screen, the calm-chat queue or the 7TV wait (as in the widget).
+        if (isChatMessageHidden({ name, nick, text }, config)) {
+          return;
+        }
+
         const localId = `se-${++nextLocalId}`;
         const roomId = valueAsString(
           data["tags"] && typeof data["tags"] === "object" ? (data["tags"] as Record<string, unknown>)["room-id"] : "",
@@ -222,20 +231,18 @@ export default function CameraChatOverlay() {
                   isAction: data["isAction"] === true,
                   firstMessage: chatFirstMessageFromEvent(data["tags"]),
                   pointsMessage: chatPointsFromTags(data["tags"]),
+                  giantEmote: chatGiantEmoteFromTags(data["tags"]) || undefined,
                   reply: chatReplyFromTags(data["tags"]) ?? undefined,
                 },
         );
 
         // Until the channel's first 7TV answer is in (1.5 s at most) messages wait, so the first ones stack too.
         if (config.showEmotes && isTwitchId(roomId) && !sevenTv.get(roomId)) {
-          waiting += 1;
+          const record = { msgId, userId, cancelled: false };
+          held.add(record);
           void sevenTv.ready(roomId, SEVENTV_FIRST_WAIT_MS).then(() => {
-            waiting -= 1;
-            if (!(msgId && removedIds.has(msgId)) && !(userId && removedUsers.has(userId))) push();
-            if (!waiting) {
-              removedIds.clear();
-              removedUsers.clear();
-            }
+            held.delete(record);
+            if (!record.cancelled) push();
           });
           return;
         }
@@ -288,7 +295,9 @@ export default function CameraChatOverlay() {
           return;
         }
 
-        if (waiting) removedIds.add(msgId);
+        for (const record of held) {
+          if (record.msgId === msgId) record.cancelled = true;
+        }
         pacer.remove((message) => message.msgId === msgId);
 
         setMessages(
@@ -316,7 +325,9 @@ export default function CameraChatOverlay() {
           return;
         }
 
-        if (waiting) removedUsers.add(userId);
+        for (const record of held) {
+          if (record.userId === userId) record.cancelled = true;
+        }
         pacer.remove((message) => message.userId === userId);
 
         setMessages(

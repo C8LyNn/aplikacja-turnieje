@@ -17,9 +17,12 @@ import {
 import { type ChatReply, type ChatStreamEvent, chatEventShown, stripReplyMention } from "./chat-events";
 import { chatNickBackdrop, chatTintedNickBackdrop } from "./chat-setup-check";
 
-/** zeroWidth: a 7TV "zero-width" emote, drawn on top of the emote before it (rain, hearts, a hat…). */
-export type ChatEmote = { name: string; url: string; zeroWidth?: boolean };
-export type ChatEmoteLayer = { name: string; url: string };
+/**
+ * zeroWidth: a "zero-width" emote, drawn on top of the emote before it (7TV rain, hearts, a hat…; BTTV's cvMask).
+ * url4: a larger file of the same emote, used when the emote is drawn taller than CHAT_EMOTE_SHARP_PX.
+ */
+export type ChatEmote = { name: string; url: string; url4?: string; zeroWidth?: boolean };
+export type ChatEmoteLayer = { name: string; url: string; url4?: string };
 export type ChatBadge = { type?: string; url: string; description?: string };
 
 export type ChatMessage = {
@@ -50,6 +53,8 @@ export type ChatMessage = {
   reply?: ChatReply;
   /** Highlighted with channel points ("Highlight my message"). */
   pointsMessage?: boolean;
+  /** Sent with the "Gigantify an Emote" Power-up: the message's last emote is drawn big. */
+  giantEmote?: boolean;
 };
 
 /** Hosts of Twitch, BTTV, FFZ, 7TV, YouTube and StreamElements images (subdomains included). */
@@ -81,6 +86,60 @@ export function safeChatImageUrl(raw: unknown): string {
   const host = url.hostname.toLowerCase();
   return CHAT_IMAGE_HOSTS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`)) ? url.href : "";
 }
+
+/**
+ * BTTV draws these on top of the emote before them (cvMask, cvHazmat and the Christmas set: SoSnowy, IceCold,
+ * CandyCane, ReinDeer, TopHat, SantaHat). BTTV's API has no flag for it; BTTV, Chatterino and jChat list the same ids.
+ */
+export const BTTV_ZERO_WIDTH_IDS: readonly string[] = [
+  "5e76d399d6581c3724c0f0b8",
+  "5e76d338d6581c3724c0f0b2",
+  "567b5b520e984428652809b6",
+  "5849c9a4f52be01a7ee5f79d",
+  "567b5c080e984428652809ba",
+  "567b5dc00e984428652809bd",
+  "5849c9c8f52be01a7ee5f79e",
+  "58487cc6f52be01a7ee5f205",
+];
+
+/** A BTTV overlay emote, recognised by its image address (cdn.betterttv.net/emote/<id>/…). */
+export function isBttvZeroWidthUrl(raw: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return false;
+  }
+  const match = url.hostname === "cdn.betterttv.net" ? /^\/emote\/([0-9a-f]{24})(?:\/|$)/i.exec(url.pathname) : null;
+  return Boolean(match && BTTV_ZERO_WIDTH_IDS.includes(match[1]!.toLowerCase()));
+}
+
+/** Up to this height the usual emote file (2x, 56–64 px) stays sharp; above it the larger file (url4) is used. */
+export const CHAT_EMOTE_SHARP_PX = 56;
+
+/** The file for an emote drawn this tall. */
+export function chatEmoteSrc(emote: { url: string; url4?: string }, heightPx: number): string {
+  return heightPx > CHAT_EMOTE_SHARP_PX && emote.url4 ? emote.url4 : emote.url;
+}
+
+/** A gigantified emote is four emotes tall (as on Twitch), at most Twitch's 112 px, never smaller than an emote-only row. */
+export function chatGiantEmotePx(emotePx: number): number {
+  return Math.max(emotePx * 2, Math.min(emotePx * 4, 112));
+}
+
+/**
+ * Chatterino and the 7TV extension send a repeated message with an invisible mark after a space (U+034F, sometimes
+ * U+E0000), because Twitch refuses the same text twice in a row. The mark is not part of the message. It is also
+ * taken at the very start: a repeated "Cheer100" leaves only the mark once its cheermote is removed.
+ */
+export const CHAT_DUPLICATE_MARK_PATTERN = /(?:^|\s+)[͏\u{E0000}]+(?=\s|$)/gu;
+
+export function stripChatDuplicateMarks(text: string): string {
+  return text.replace(CHAT_DUPLICATE_MARK_PATTERN, "");
+}
+
+/** How long an image that did not load is skipped before a new message tries it again (a CDN hiccup passes). */
+export const CHAT_IMAGE_RETRY_MS = 3 * 60 * 1000;
 
 /** Names from a comma / space separated list, without "@", lower case. */
 export function parseChatNameList(raw: string): string[] {
@@ -122,8 +181,10 @@ export function isChatHighlighted(text: string, config: Pick<CameraChatConfig, "
   return words.some((word) => lower.includes(word));
 }
 
-/** overlays: zero-width emotes drawn on top of this one, in order. */
-export type ChatPart = { kind: "text"; text: string } | { kind: "emote"; name: string; url: string; overlays?: ChatEmoteLayer[] };
+/** overlays: zero-width emotes drawn on top of this one, in order; giant: the gigantified emote of the message. */
+export type ChatPart =
+  | { kind: "text"; text: string }
+  | { kind: "emote"; name: string; url: string; url4?: string; overlays?: ChatEmoteLayer[]; giant?: boolean };
 
 /** At most this many zero-width emotes stack on one emote; further ones stand on their own. */
 export const CHAT_EMOTE_LAYERS = 4;
@@ -133,11 +194,13 @@ export const CHAT_EMOTE_LAYERS = 4;
  * after an emote (only spaces between) is drawn on top of it instead of next to it.
  */
 export function chatMessageParts(text: string, emotes: readonly ChatEmote[] | undefined, showEmotes: boolean): ChatPart[] {
-  const known = new Map<string, { url: string; zeroWidth: boolean }>();
+  const known = new Map<string, { url: string; url4: string; zeroWidth: boolean }>();
   if (showEmotes && emotes) {
     for (const emote of emotes) {
       const url = safeChatImageUrl(emote.url);
-      if (emote.name && url && !known.has(emote.name)) known.set(emote.name, { url, zeroWidth: emote.zeroWidth === true });
+      if (emote.name && url && !known.has(emote.name)) {
+        known.set(emote.name, { url, url4: safeChatImageUrl(emote.url4), zeroWidth: emote.zeroWidth === true });
+      }
     }
   }
   if (!known.size) return [{ kind: "text", text }];
@@ -146,21 +209,68 @@ export function chatMessageParts(text: string, emotes: readonly ChatEmote[] | un
   for (const piece of text.split(/(\s+)/)) {
     const emote = known.get(piece);
     if (emote) {
+      const image = emote.url4 ? { url: emote.url, url4: emote.url4 } : { url: emote.url };
       const base = parts[parts.length - 1];
       if (emote.zeroWidth && base?.kind === "emote" && !buffer.trim() && (base.overlays?.length ?? 0) < CHAT_EMOTE_LAYERS) {
-        base.overlays = [...(base.overlays ?? []), { name: piece, url: emote.url }];
+        base.overlays = [...(base.overlays ?? []), { name: piece, ...image }];
         buffer = "";
         continue;
       }
       if (buffer) parts.push({ kind: "text", text: buffer });
       buffer = "";
-      parts.push({ kind: "emote", name: piece, url: emote.url });
+      parts.push({ kind: "emote", name: piece, ...image });
     } else {
       buffer += piece;
     }
   }
   if (buffer) parts.push({ kind: "text", text: buffer });
   return parts;
+}
+
+/** Characters an emote stands for in the message: its name and the names of its layers, one space between. */
+function emoteLength(part: Extract<ChatPart, { kind: "emote" }>): number {
+  return (part.overlays ?? []).reduce((sum, layer) => sum + 1 + Array.from(layer.name).length, Array.from(part.name).length);
+}
+
+/**
+ * "Max message length" applied to the parsed message, so the cut never turns an emote into text: text is cut by
+ * characters, an emote with its layers is shown whole or left out, and "…" ends the last text (or follows the last
+ * emote). A message that starts with an emote (spaces before it do not count) keeps it, so it never shrinks to "…".
+ */
+export function truncateChatParts(parts: readonly ChatPart[], maxLength: number): ChatPart[] {
+  if (maxLength <= 0) return [...parts];
+  const result: ChatPart[] = [];
+  let used = 0;
+  for (const [index, part] of parts.entries()) {
+    const size = part.kind === "text" ? Array.from(part.text).length : emoteLength(part);
+    if (used + size <= maxLength) {
+      result.push(part);
+      used += size;
+      continue;
+    }
+    if (part.kind === "text") {
+      result.push({ kind: "text", text: Array.from(part.text).slice(0, maxLength - used).join("") });
+    } else if (result.every((kept) => kept.kind === "text" && !kept.text.trim())) {
+      result.length = 0;
+      result.push(part);
+      if (index === parts.length - 1) return result;
+    }
+    const last = result[result.length - 1];
+    if (last?.kind === "text") {
+      result.pop();
+      result.push({ kind: "text", text: `${last.text.trimEnd()}…` });
+    } else {
+      result.push({ kind: "text", text: "…" });
+    }
+    return result;
+  }
+  return result;
+}
+
+/** The last emote of the message, drawn big (Twitch's "Gigantify an Emote" Power-up; FFZ picks the same one). */
+export function markGiantEmote(parts: readonly ChatPart[]): ChatPart[] {
+  const index = parts.map((part) => part.kind).lastIndexOf("emote");
+  return index < 0 ? [...parts] : parts.map((part, at) => (at === index ? { ...part, giant: true } : part));
 }
 
 export function isEmoteOnly(parts: readonly ChatPart[]): boolean {
@@ -200,7 +310,7 @@ export function chatRevealAnimation(reveal: Exclude<CameraChatTextReveal, "none"
 
 export type RevealPiece =
   | { kind: "text"; text: string; animation?: string; word?: boolean }
-  | { kind: "emote"; name: string; url: string; overlays?: ChatEmoteLayer[]; animation?: string };
+  | { kind: "emote"; name: string; url: string; url4?: string; overlays?: ChatEmoteLayer[]; giant?: boolean; animation?: string };
 
 /**
  * The message split for a reveal: letters (typewriter) or words appear one after another; emotes count as one step;
@@ -214,9 +324,7 @@ export function chatRevealPieces(parts: readonly ChatPart[], reveal: CameraChatT
   const animated: RevealPiece[] = [];
   for (const part of parts) {
     if (part.kind === "emote") {
-      const emote: RevealPiece = part.overlays
-        ? { kind: "emote", name: part.name, url: part.url, overlays: part.overlays }
-        : { kind: "emote", name: part.name, url: part.url };
+      const emote: RevealPiece = { ...part };
       pieces.push(emote);
       animated.push(emote);
       continue;
@@ -308,9 +416,10 @@ export type ChatRow = {
 /** A combo joins short messages (up to 40 characters) equal to the one just before them. */
 export const CHAT_COMBO_MAX_LENGTH = 40;
 
-export function chatComboKey(message: Pick<ChatMessage, "text" | "event">): string {
-  if (message.event) return "";
-  const key = message.text.trim().replace(/\s+/g, " ").toLowerCase();
+/** Events and gigantified emotes (a paid Power-up) stand alone: a combo would hide them in the row before. */
+export function chatComboKey(message: Pick<ChatMessage, "text" | "event" | "giantEmote">): string {
+  if (message.event || message.giantEmote) return "";
+  const key = stripChatDuplicateMarks(message.text).trim().replace(/\s+/g, " ").toLowerCase();
   return key && Array.from(key).length <= CHAT_COMBO_MAX_LENGTH ? key : "";
 }
 
@@ -321,12 +430,17 @@ export function buildChatRows(messages: readonly ChatMessage[], config: CameraCh
   // Event rows skip the message filters (a cheer text starting with "!" is still a cheer).
   const shown = messages.filter((message) =>
     message.event ? chatEventShown(message.event, config) : !isChatMessageHidden(message, config));
-  // Combos: a repeat of the row just before (while that row is still fully shown) joins it and keeps it alive.
+  // Combos: a repeat of the row just before (while that row is still fully shown) joins it and keeps it alive. A
+  // channel-points message and a viewer's first message stand alone while their highlight is shown.
+  const comboKey = (message: ChatMessage) =>
+    ((config.pointsHighlight && message.pointsMessage === true) || (config.firstTimeHighlight && message.firstMessage === true)
+      ? ""
+      : chatComboKey(message));
   const groups: ChatGroup[] = [];
   for (const message of shown) {
     const last = groups[groups.length - 1];
-    const key = config.comboMessages ? chatComboKey(message) : "";
-    if (key && last && chatComboKey(last.message) === key
+    const key = config.comboMessages ? comboKey(message) : "";
+    if (key && last && comboKey(last.message) === key
       && chatMessagePhase(last.lastAt, config, message.receivedAt ?? now) === "shown") {
       last.count += 1;
       last.lastAt = message.receivedAt ?? last.lastAt;
@@ -340,7 +454,9 @@ export function buildChatRows(messages: readonly ChatMessage[], config: CameraCh
   const nickBehindTinted = chatTintedNickBackdrop(config);
   const rows = visible.map(({ message, count, lastAt }, index): ChatRow => {
     const event = message.event ?? null;
-    const highlighted = !event && isChatHighlighted(message.text, config);
+    // The invisible mark of a repeated message (Chatterino, 7TV) is not text: not for emotes, highlights or the motion.
+    const text = stripChatDuplicateMarks(message.text);
+    const highlighted = !event && isChatHighlighted(text, config);
     const role = config.roleHighlight && !event
       ? chatMessageRole(message.roles ?? (message.badges ?? []).map((badge) => badge.type ?? ""))
       : null;
@@ -349,9 +465,10 @@ export function buildChatRows(messages: readonly ChatMessage[], config: CameraCh
     // These rows swap the bubble for a faint tint (the renderers' precedence): the nick fits what is under that.
     const tinted = highlighted || points || firstTime || role !== null;
     const reply = config.showReplies && !event ? message.reply ?? null : null;
-    const ownText = stripReplyMention(message.text, reply);
-    const shownText = truncateChatText(config.hideLinks ? hideChatLinks(ownText) : ownText, config.maxMessageLength);
-    const parts = chatMessageParts(shownText, message.emotes, config.showEmotes);
+    const ownText = stripReplyMention(text, reply);
+    // Cut after the emotes are found, so an emote that fits is never turned into text by the "…".
+    const found = chatMessageParts(config.hideLinks ? hideChatLinks(ownText) : ownText, message.emotes, config.showEmotes);
+    const parts = truncateChatParts(message.giantEmote && !event ? markGiantEmote(found) : found, config.maxMessageLength);
     return {
       key: message.id ?? message.msgId ?? `${message.name}|${message.text}|${index}`,
       message,
@@ -364,7 +481,7 @@ export function buildChatRows(messages: readonly ChatMessage[], config: CameraCh
       badges: config.showBadges
         ? (message.badges ?? []).filter((badge) => safeChatImageUrl(badge.url)).slice(0, 6)
         : [],
-      motion: resolveChatMotion(config.animationStyle, message.msgId || message.name + "|" + message.text),
+      motion: resolveChatMotion(config.animationStyle, message.msgId || message.name + "|" + text),
       role,
       reveal: event ? null : chatRevealPieces(parts, config.textReveal, chatRevealBaseMs(config)),
       firstTime,
@@ -403,15 +520,24 @@ export function chatFirstMessageFromEvent(tags: unknown): boolean {
   return Boolean(tags && typeof tags === "object" && (tags as Record<string, unknown>)["first-msg"] === "1");
 }
 
-/** Emotes from a StreamElements message ({ name, urls: { 1, 2, 4 } }), Twitch and third-party alike. */
+/**
+ * Emotes from a StreamElements message ({ name, urls: { 1, 2, 4 } }), Twitch and third-party alike; the "4" file is
+ * kept for emotes drawn big. BTTV's overlay emotes (cvMask…) are marked zero-width. StreamElements sends one entry per
+ * occurrence: at most 100 different emotes are taken, a repeated one counts once (as for 7TV, and in the widget).
+ */
 export function chatEmotesFromEvent(raw: unknown): ChatEmote[] {
   if (!Array.isArray(raw)) return [];
-  return raw.slice(0, 100).flatMap((item): ChatEmote[] => {
-    if (!item || typeof item !== "object") return [];
+  const found = new Map<string, ChatEmote>();
+  for (const item of raw.slice(0, 500)) {
+    if (found.size >= 100) break;
+    if (!item || typeof item !== "object") continue;
     const emote = item as Record<string, unknown>;
     const urls = emote["urls"] && typeof emote["urls"] === "object" ? emote["urls"] as Record<string, unknown> : {};
     const url = safeChatImageUrl(urls["2"] ?? urls["1"] ?? urls["4"]);
     const name = asString(emote["name"]).slice(0, 100);
-    return name && url ? [{ name, url }] : [];
-  });
+    if (!name || !url || found.has(name)) continue;
+    const url4 = safeChatImageUrl(urls["4"]);
+    found.set(name, { name, url, ...(url4 && url4 !== url ? { url4 } : {}), ...(isBttvZeroWidthUrl(url) ? { zeroWidth: true } : {}) });
+  }
+  return [...found.values()];
 }
