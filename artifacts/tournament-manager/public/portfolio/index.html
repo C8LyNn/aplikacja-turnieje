@@ -1,19 +1,29 @@
 <!doctype html>
-<html lang="pl">
+<html lang="pl" data-theme="orbit">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f6eee2">
+  <meta name="theme-color" content="#0d101b">
   <meta name="description" content="Jakub Powierski — Game Designer / Systems Designer. Studia przypadków sześciu projektów: mechaniki, ekonomia i systemy rozgrywki.">
   <meta property="og:title" content="Jakub Powierski — Game Designer / Systems Designer">
   <meta property="og:description" content="Portfolio: sześć projektów, decyzje projektowe, prototypy i materiały źródłowe.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://C8LyNn.replit.app/portfolio/">
   <meta property="og:image" content="https://C8LyNn.replit.app/portfolio/assets/cc-now-hero.webp">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:locale:alternate" content="en_GB">
   <meta name="twitter:card" content="summary_large_image">
   <title>Portfolio — Jakub Powierski</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <script>
+    try {
+      const preference = localStorage.getItem('portfolio-theme');
+      if (['orbit', 'studio', 'arcade', 'grove', 'light', 'dark'].includes(preference)) document.documentElement.dataset.theme = preference;
+    } catch (e) { /* Default theme without storage access. */ }
+  </script>
+  <link rel="preload" href="data/portfolio-content.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/media-release.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script defer src="app.js"></script>
 </head>
@@ -23,10 +33,20 @@
     <div class="topbar-inner shell">
       <a href="#/pl/" id="brand" class="brand" aria-label="Portfolio — strona główna"><span class="brand-mark" aria-hidden="true">JP<span class="brand-dot">.</span></span><span class="brand-title">GAME / SYSTEMS DESIGN</span></a>
       <nav class="primary-nav" id="primary-nav" aria-label="Główna nawigacja">
-        <a id="nav-projects" href="#/pl/">Projekty</a>
-        <a id="nav-site" href="/">Strona główna</a>
+        <details class="project-switch" id="project-switch">
+          <summary><span id="switch-label">Projekty</span><svg width="12" height="12" aria-hidden="true" viewBox="0 0 12 12"><path d="m2 4 4 4 4-4" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></summary>
+          <div class="switch-panel">
+            <a id="nav-projects" href="#/pl/">Wszystkie projekty</a>
+            <div class="project-menu" id="project-menu"></div>
+          </div>
+        </details>
+        <a id="nav-email" class="nav-email"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="18" height="18"><rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="m3 6 9 7 9-7"/></svg><span></span></a>
+        <a id="nav-cv" class="nav-cv" target="_blank" rel="noopener">CV <span aria-hidden="true">↗</span></a>
       </nav>
-      <button type="button" class="theme-toggle" id="theme-toggle">Ciemny</button>
+      <div class="theme-picker">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-expanded="false" aria-controls="theme-list"><i aria-hidden="true"></i><span class="palette-label">Motyw</span><svg width="12" height="12" aria-hidden="true" viewBox="0 0 12 12"><path d="m2 4 4 4 4-4" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></button>
+        <div class="theme-list" id="theme-list" role="group" hidden></div>
+      </div>
       <div class="locale" role="group" aria-label="Language / Język">
         <button type="button" id="lang-pl" data-lang="pl" aria-pressed="true">PL</button>
         <button type="button" id="lang-en" data-lang="en" aria-pressed="false">EN</button>
@@ -43,10 +63,17 @@
       <span class="footer-links"><a id="footer-cv" href="assets/cv-jakub-powierski.pdf" target="_blank" rel="noopener">CV (PDF)</a><a id="footer-mail" href="mailto:kubapowierski1003199522@gmail.com">Kontakt</a></span>
     </div>
   </footer>
-  <dialog id="lightbox" class="lightbox" aria-labelledby="lightbox-title">
+  <dialog id="lightbox" class="lightbox" aria-labelledby="lightbox-title" aria-describedby="lightbox-caption">
     <div class="lightbox-toolbar"><span id="lightbox-title"></span><div class="lightbox-buttons"><span id="lightbox-count"></span><button class="close-lightbox" type="button" id="lightbox-prev" aria-label="Poprzedni obraz">←</button><button class="close-lightbox" type="button" id="lightbox-next" aria-label="Następny obraz">→</button><button class="close-lightbox" type="button" id="lightbox-close" aria-label="Zamknij">✕</button></div></div>
+    <div class="doc-zoom" role="group" aria-label="Powiększenie dokumentu" hidden>
+      <button type="button" data-scale="1">Całość</button>
+      <button type="button" data-scale="2">2×</button>
+      <button type="button" data-scale="3">3×</button>
+      <button type="button" data-scale="4">4×</button>
+      <span aria-hidden="true">↔</span>
+    </div>
     <img id="lightbox-image" alt="">
-    <p id="lightbox-caption"></p>
+    <p id="lightbox-caption" aria-live="polite"></p>
   </dialog>
 </body>
 </html>
