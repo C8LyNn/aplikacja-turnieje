@@ -241,6 +241,11 @@ export function chatPointsFromTags(tags: unknown): boolean {
   return Boolean(tags && typeof tags === "object" && (tags as Record<string, unknown>)["msg-id"] === "highlighted-message");
 }
 
+/** Sent with the "Gigantify an Emote" Power-up (Twitch IRC tag msg-id=gigantified-emote-message). */
+export function chatGiantEmoteFromTags(tags: unknown): boolean {
+  return Boolean(tags && typeof tags === "object" && (tags as Record<string, unknown>)["msg-id"] === "gigantified-emote-message");
+}
+
 export function chatPaceIntervalMs(limit: number): number {
   return limit > 0 ? Math.round(1000 / limit) : 0;
 }

@@ -25,14 +25,21 @@ import {
   rgbaCss,
 } from "./camera-chat-settings";
 import {
+  BTTV_ZERO_WIDTH_IDS,
   CHAT_ROLE_COLORS,
   CHAT_DATA_IMAGE_PATTERN,
+  CHAT_DUPLICATE_MARK_PATTERN,
+  CHAT_EMOTE_LAYERS,
+  CHAT_EMOTE_SHARP_PX,
   CHAT_IMAGE_HOSTS,
+  CHAT_IMAGE_RETRY_MS,
   CHAT_COMBO_MAX_LENGTH,
   CHAT_LINK_PATTERN,
+  chatGiantEmotePx,
   parseChatNameList,
   parseChatWordList,
 } from "./chat-message-format";
+import { SEVENTV_FILES, SEVENTV_LARGE_FILES } from "./chat-emote-sources";
 import {
   FIRST_MESSAGE_COLOR,
   chatBubbleFilled,
@@ -237,11 +244,12 @@ export function generateStreamElementsWidget(
 .se-text { color: ${rgbaCss(config.textColor, config.textOpacity)}; overflow-wrap: anywhere;${block ? " display: block;" : ""}${config.textBold ? " font-weight: 600;" : ""} }
 .se-action { font-style: italic; }
 .se-badge { display: inline-block; height: ${chatBadgePx(config)}px; width: auto; margin-right: 4px; vertical-align: middle; }
-.se-emote { display: inline-block; height: ${emoteSize}px; width: auto; margin: 0 1px; vertical-align: middle; }
+.se-emote { display: inline-block; height: ${emoteSize}px; width: auto; max-width: 100%; object-fit: contain; margin: 0 1px; vertical-align: middle; }
 .se-emote-only .se-emote { height: ${emoteSize * 2}px; }
-.se-emote-stack { position: relative; display: inline-block; margin: 0 1px; vertical-align: middle; }
-.se-emote-stack > .se-emote { display: block; margin: 0; }
-.se-emote-stack > .se-emote-over { position: absolute; left: 50%; top: 50%; max-width: none; transform: translate(-50%, -50%); }
+.se-emote-giant, .se-emote-only .se-emote-giant { height: ${chatGiantEmotePx(emoteSize)}px; }
+.se-emote-text { display: inline-block; }
+.se-emote-stack { display: inline-grid; grid-template-columns: minmax(0, max-content); place-items: center; max-width: 100%; margin: 0 1px; vertical-align: middle; }
+.se-emote-stack > .se-emote, .se-emote-stack > .se-emote-text { grid-area: 1 / 1; margin: 0; max-width: 100%; }
 ${getCameraChatAnimationCss(config.animationStyle, "se-chat-in")}
 ${getCameraChatExitCss(config.exitStyle, config.textAlign, "se-chat-out")}
 ${getChatEffectCss(config, ".se-fx")}
@@ -250,7 +258,7 @@ ${getChatDecorCss(config, ".se-panel", ".se-message")}
 ${getChatEventCss(config, ".se-message")}
 ${getChatDisplayCss(config, ".se-panel", ".se-messages", ".se-message")}
 @media (prefers-reduced-motion: reduce) {
-  .se-message, .se-leaving, .se-message::after, .se-reveal, .se-emote, .se-emote-stack,
+  .se-message, .se-leaving, .se-message::after, .se-reveal, .se-emote, .se-emote-stack, .se-emote-text,
   .se-panel, .se-panel::before, .se-panel::after, .se-messages { animation: none !important; }
   .chat-amb, .chat-live-dot, .chat-burst { animation: none !important; }
 }`;
@@ -275,6 +283,11 @@ const settings = ${scriptJson({
     showBadges: config.showBadges,
     showEmotes: config.showEmotes,
     emoteOnlyLarge: config.emoteOnlyLarge,
+    emotePx: emoteSize,
+    giantPx: chatGiantEmotePx(emoteSize),
+    sharpPx: CHAT_EMOTE_SHARP_PX,
+    emoteLayers: CHAT_EMOTE_LAYERS,
+    imageRetryMs: CHAT_IMAGE_RETRY_MS,
     hideCommands: config.hideCommands,
     hideLinks: config.hideLinks,
     maxLength: config.maxMessageLength,
@@ -340,6 +353,10 @@ const motionPresets = ${scriptJson(CHAT_MOTION_PRESETS)};
 const imageHosts = ${scriptJson(CHAT_IMAGE_HOSTS)};
 const linkPattern = new RegExp(${scriptJson(CHAT_LINK_PATTERN.source)}, "gi");
 const dataImagePattern = new RegExp(${scriptJson(CHAT_DATA_IMAGE_PATTERN.source)}, "i");
+const duplicateMarkPattern = new RegExp(${scriptJson(CHAT_DUPLICATE_MARK_PATTERN.source)}, "gu");
+const bttvZeroWidthIds = ${scriptJson(BTTV_ZERO_WIDTH_IDS)};
+const sevenTvFiles = ${scriptJson(SEVENTV_FILES)};
+const sevenTvLargeFiles = ${scriptJson(SEVENTV_LARGE_FILES)};
 const eventListeners = ${scriptJson(CHAT_EVENT_LISTENERS)};
 const cheerPattern = new RegExp(${scriptJson(CHEERMOTE_PATTERN.source)}, "gi");
 const prefixCurrencies = ${scriptJson(PREFIX_CURRENCIES)};
@@ -414,13 +431,59 @@ function hiddenMessage(name, nick, text) {
     return value !== "" && settings.ignoredUsers.indexOf(value.toLowerCase()) !== -1;
   });
 }
-function shownText(text) {
-  let value = settings.hideLinks ? text.replace(linkPattern, "[link]") : text;
-  if (settings.maxLength > 0) {
-    const chars = Array.from(value);
-    if (chars.length > settings.maxLength) value = chars.slice(0, settings.maxLength).join("").trimEnd() + "\\u2026";
+function linkText(text) {
+  return settings.hideLinks ? text.replace(linkPattern, "[link]") : text;
+}
+// Chatterino and the 7TV extension send a repeated message with an invisible mark after a space; it is not text.
+function withoutDuplicateMark(text) {
+  return text.replace(duplicateMarkPattern, "");
+}
+// "Max message length" after the emotes are found: text is cut by characters, an emote with its layers is shown whole or
+// left out, and the "\\u2026" ends the last text or follows the last emote. A message that starts with an emote (spaces
+// before it do not count) keeps it. Copy of truncateChatParts (chat-message-format.ts).
+function emoteLength(part) {
+  let size = Array.from(part.name).length;
+  (part.overlays || []).forEach(function (layer) { size += 1 + Array.from(layer.name).length; });
+  return size;
+}
+function truncateParts(parts) {
+  if (!(settings.maxLength > 0)) return parts;
+  const result = [];
+  let used = 0;
+  for (let index = 0; index < parts.length; index++) {
+    const part = parts[index];
+    const size = part.kind === "text" ? Array.from(part.text).length : emoteLength(part);
+    if (used + size <= settings.maxLength) {
+      result.push(part);
+      used += size;
+      continue;
+    }
+    if (part.kind === "text") {
+      result.push({ kind: "text", text: Array.from(part.text).slice(0, settings.maxLength - used).join("") });
+    } else if (result.every(function (kept) { return kept.kind === "text" && !kept.text.trim(); })) {
+      result.length = 0;
+      result.push(part);
+      if (index === parts.length - 1) return result;
+    }
+    const last = result[result.length - 1];
+    if (last && last.kind === "text") {
+      result.pop();
+      result.push({ kind: "text", text: last.text.trimEnd() + "\\u2026" });
+    } else {
+      result.push({ kind: "text", text: "\\u2026" });
+    }
+    return result;
   }
-  return value;
+  return result;
+}
+// The "Gigantify an Emote" Power-up: the message's last emote is drawn big.
+function markGiant(parts) {
+  for (let index = parts.length - 1; index >= 0; index--) {
+    if (parts[index].kind !== "emote") continue;
+    const giant = Object.assign({}, parts[index], { giant: true });
+    return parts.slice(0, index).concat([giant], parts.slice(index + 1));
+  }
+  return parts;
 }
 function highlighted(text) {
   if (!settings.highlightWords.length) return false;
@@ -438,8 +501,9 @@ function badgeList(raw) {
   }).filter(Boolean);
 }
 // 7TV (asked once per channel, again after 15 minutes): which emotes are zero-width, drawn on top of the emote before
-// them, and unlisted 7TV emotes StreamElements leaves out. Copy of chat-emote-sources.ts.
-const sevenTv = { room: "", askedAt: 0, loading: false, emotes: null };
+// them, and unlisted 7TV emotes StreamElements leaves out. A failed answer keeps the last good lists and is asked
+// again after a minute; 404 for the channel means no 7TV account. Copy of chat-emote-sources.ts.
+const sevenTv = { room: "", nextAskAt: 0, loading: false, channel: null, global: null, emotes: null };
 function sevenTvList(raw) {
   const root = raw && typeof raw === "object" ? raw : {};
   const set = root.emote_set && typeof root.emote_set === "object" ? root.emote_set : root;
@@ -454,27 +518,51 @@ function sevenTvList(raw) {
     const files = Array.isArray(host.files) ? host.files.map(function (file) {
       return file && typeof file.name === "string" ? file.name.slice(0, 40) : "";
     }) : [];
-    const file = ["2x.webp", "1x.webp", "2x.gif", "1x.gif"].find(function (candidate) { return files.indexOf(candidate) !== -1; }) || "2x.webp";
-    const url = safeImage((base.indexOf("//") === 0 ? "https:" : "") + base + "/" + file);
-    if (url) result.push({ name: name, url: url, zeroWidth: (Number(entry.flags) & 1) !== 0 || (Number(data.flags) & 256) !== 0 });
+    const has = function (candidate) { return files.indexOf(candidate) !== -1; };
+    const root = (base.indexOf("//") === 0 ? "https:" : "") + base + "/";
+    const url = safeImage(root + (sevenTvFiles.find(has) || "2x.webp"));
+    const large = sevenTvLargeFiles.find(has);
+    if (url) result.push({ name: name, url: url, url4: large ? safeImage(root + large) : "", zeroWidth: (Number(entry.flags) & 1) !== 0 || (Number(data.flags) & 256) !== 0 });
   });
   return result;
 }
+// BTTV draws its overlay emotes (cvMask, cvHazmat, the Christmas hats) on top of the emote before them; BTTV's API has
+// no flag for it, so they are known by id. Copy of isBttvZeroWidthUrl (chat-message-format.ts).
+function bttvZeroWidth(src) {
+  let url;
+  try {
+    url = new URL(src);
+  } catch (error) {
+    return false;
+  }
+  const match = url.hostname === "cdn.betterttv.net" ? /^\\/emote\\/([0-9a-f]{24})(?:\\/|$)/i.exec(url.pathname) : null;
+  return Boolean(match && bttvZeroWidthIds.indexOf(match[1].toLowerCase()) !== -1);
+}
+// JSON of an answer; null for 404, undefined when the request failed or took longer than 10 s.
 function sevenTvJson(url) {
-  if (typeof fetch !== "function") return Promise.resolve(null);
-  return fetch(url).then(function (response) { return response.ok ? response.json() : null; }).catch(function () { return null; });
+  if (typeof fetch !== "function") return Promise.resolve(undefined);
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = controller ? window.setTimeout(function () { controller.abort(); }, 10000) : null;
+  return fetch(url, controller ? { signal: controller.signal } : undefined).then(function (response) {
+    return response.status === 404 ? null : response.ok ? response.json() : undefined;
+  }).catch(function () { return undefined; }).then(function (value) {
+    if (timer !== null) window.clearTimeout(timer);
+    return value;
+  });
 }
 function sevenTvLoad(roomId) {
   sevenTv.room = roomId;
-  sevenTv.askedAt = Date.now();
   sevenTv.loading = true;
   Promise.all([sevenTvJson("https://7tv.io/v3/users/twitch/" + roomId), sevenTvJson("https://7tv.io/v3/emote-sets/global")]).then(function (answers) {
     if (sevenTv.room !== roomId) return;
+    if (answers[0] !== undefined) sevenTv.channel = sevenTvList(answers[0]);
+    if (answers[1] !== undefined) sevenTv.global = sevenTvList(answers[1]);
     const emotes = new Map();
-    sevenTvList(answers[0]).concat(sevenTvList(answers[1])).forEach(function (emote) {
+    (sevenTv.channel || []).concat(sevenTv.global || []).forEach(function (emote) {
       if (!emotes.has(emote.name)) emotes.set(emote.name, emote);
     });
     sevenTv.emotes = emotes;
+    sevenTv.nextAskAt = Date.now() + (answers[0] === undefined || answers[1] === undefined ? 60000 : 900000);
     sevenTv.loading = false;
     releaseSevenTvWaiting();
   });
@@ -496,29 +584,33 @@ function sevenTvFor(roomId) {
   if (!settings.showEmotes || !/^\\d{1,20}$/.test(roomId)) return null;
   if (roomId !== sevenTv.room) {
     sevenTv.emotes = null;
+    sevenTv.channel = null;
     sevenTvLoad(roomId);
-  } else if (!sevenTv.loading && Date.now() - sevenTv.askedAt > 900000) {
+  } else if (!sevenTv.loading && Date.now() >= sevenTv.nextAskAt) {
     sevenTvLoad(roomId);
   }
   return sevenTv.emotes;
 }
+// The message's emotes by name; the "4" file is kept for emotes drawn big.
 function emoteMap(raw, text, seven) {
   const known = new Map();
   if (!settings.showEmotes) return known;
-  (Array.isArray(raw) ? raw.slice(0, 100) : []).forEach(function (emote) {
-    if (!emote || typeof emote !== "object") return;
+  // One entry per occurrence: at most 100 different emotes, a repeated one counts once.
+  (Array.isArray(raw) ? raw.slice(0, 500) : []).forEach(function (emote) {
+    if (known.size >= 100 || !emote || typeof emote !== "object") return;
     const urls = emote.urls && typeof emote.urls === "object" ? emote.urls : {};
     const url = safeImage(urls["2"] != null ? urls["2"] : urls["1"] != null ? urls["1"] : urls["4"]);
     const name = asString(emote.name).slice(0, 100);
     if (!name || !url || known.has(name)) return;
+    const url4 = safeImage(urls["4"]);
     const extra = seven ? seven.get(name) : null;
-    known.set(name, { url: url, zeroWidth: Boolean(extra && extra.zeroWidth) });
+    known.set(name, { url: url, url4: url4 !== url ? url4 : "", zeroWidth: Boolean(extra && extra.zeroWidth) || bttvZeroWidth(url) });
   });
   if (seven && seven.size) {
     asString(text).split(/\\s+/).forEach(function (word) {
       if (!word || known.has(word) || known.size >= 100) return;
       const extra = seven.get(word);
-      if (extra) known.set(word, { url: extra.url, zeroWidth: extra.zeroWidth });
+      if (extra) known.set(word, { url: extra.url, url4: extra.url4, zeroWidth: extra.zeroWidth });
     });
   }
   return known;
@@ -531,15 +623,16 @@ function textParts(text, known) {
   text.split(/(\\s+)/).forEach(function (piece) {
     const emote = known.get(piece);
     if (emote) {
+      const image = emote.url4 ? { url: emote.url, url4: emote.url4 } : { url: emote.url };
       const base = parts[parts.length - 1];
-      if (emote.zeroWidth && base && base.kind === "emote" && !buffer.trim() && (base.overlays ? base.overlays.length : 0) < 4) {
-        base.overlays = (base.overlays || []).concat([{ name: piece, url: emote.url }]);
+      if (emote.zeroWidth && base && base.kind === "emote" && !buffer.trim() && (base.overlays ? base.overlays.length : 0) < settings.emoteLayers) {
+        base.overlays = (base.overlays || []).concat([Object.assign({ name: piece }, image)]);
         buffer = "";
         return;
       }
       if (buffer) parts.push({ kind: "text", text: buffer });
       buffer = "";
-      parts.push({ kind: "emote", name: piece, url: emote.url });
+      parts.push(Object.assign({ kind: "emote", name: piece }, image));
     } else {
       buffer += piece;
     }
@@ -642,8 +735,7 @@ function revealPieces(parts) {
   const animated = [];
   parts.forEach(function (part) {
     if (part.kind === "emote") {
-      const emote = { kind: "emote", name: part.name, url: part.url };
-      if (part.overlays) emote.overlays = part.overlays;
+      const emote = Object.assign({}, part);
       pieces.push(emote);
       animated.push(emote);
       return;
@@ -681,13 +773,65 @@ function image(className, src, alt) {
   element.alt = alt;
   return element;
 }
+// Images that did not load (an emote removed from its set, a CDN hiccup): an emote shows its name as text, an overlay,
+// a badge or a burst copy just goes, never a broken-image icon. New messages skip a failed address for 3 minutes, then
+// try it again; rows already on screen keep what they show.
+const brokenImages = new Map();
+function imageBroken(src) {
+  const failedAt = brokenImages.get(src);
+  if (failedAt === undefined) return false;
+  if (Date.now() - failedAt < settings.imageRetryMs) return true;
+  brokenImages.delete(src);
+  return false;
+}
+function rememberBroken(src) {
+  brokenImages.delete(src);
+  if (brokenImages.size >= 500) brokenImages.delete(brokenImages.keys().next().value);
+  brokenImages.set(src, Date.now());
+}
+function emoteText(name) {
+  const text = document.createElement("span");
+  text.className = "se-emote-text";
+  text.textContent = name;
+  return text;
+}
+// An emote drawn big asks for its larger file first; when that fails, its usual file; its name only when neither loads.
+function emoteImage(className, src, alt, overlay, fallback) {
+  const sources = (fallback && fallback !== src ? [src, fallback] : [src]).filter(function (source) { return !imageBroken(source); });
+  if (!sources.length) return overlay ? null : emoteText(alt);
+  const element = image(className, sources[0], alt);
+  element.addEventListener("error", function () {
+    rememberBroken(sources.shift());
+    if (sources.length && !imageBroken(sources[0])) {
+      element.src = sources[0];
+      return;
+    }
+    if (overlay) {
+      element.remove();
+      return;
+    }
+    const text = emoteText(alt);
+    text.style.animation = element.style.animation;
+    element.replaceWith(text);
+  });
+  return element;
+}
+function optionalImage(className, src, alt) {
+  if (imageBroken(src)) return null;
+  const element = image(className, src, alt);
+  element.addEventListener("error", function () {
+    rememberBroken(src);
+    element.remove();
+  });
+  return element;
+}
 function buildEventRow(message) {
   const event = message.event;
   const row = document.createElement("div");
   row.className = "se-message chat-event chat-event-" + event.kind + " chat-event-" + settings.eventStyle;
   row.dataset.event = event.kind;
   if (settings.animateMessages && settings.animationStyle === "random") {
-    row.style.animationName = "se-chat-in-" + pickMotion(message.msgId || message.name + "|" + message.text);
+    row.style.animationName = "se-chat-in-" + pickMotion(message.msgId || message.name + "|" + withoutDuplicateMark(message.text));
   }
   const icon = document.createElement("span");
   icon.className = "chat-event-icon";
@@ -716,7 +860,8 @@ function buildEventRow(message) {
     title.appendChild(badge);
   }
   body.appendChild(title);
-  const said = shownText(message.text).trim();
+  const said = truncateParts([{ kind: "text", text: linkText(withoutDuplicateMark(message.text)) }])
+    .map(function (part) { return part.text; }).join("").trim();
   if (said) {
     const line = document.createElement("span");
     line.className = "chat-event-text";
@@ -782,9 +927,10 @@ function renderHype() {
     }, 1000);
   }
 }
-function addHype(weight) {
+// A hit remembers whose message it was, so moderation can take it back (a copy: a retold row changes its fields).
+function addHype(weight, from) {
   if (!settings.hypeMeter) return;
-  hypeHits.push({ at: Date.now(), weight: weight });
+  hypeHits.push({ at: Date.now(), weight: weight, msgId: asString(from.msgId), userId: asString(from.userId) });
   renderHype();
 }
 // Sounds drawn with Web Audio (nothing is downloaded); OBS plays them without a click.
@@ -846,10 +992,13 @@ function buildRow(message) {
   const row = document.createElement("div");
   row.className = "se-message";
   const color = nameColor(message);
-  const parts = textParts(shownText(withoutMention(message.text, message.reply)), message.emotes);
+  // Cut after the emotes are found, so an emote that fits is never turned into text by the "\\u2026".
+  const found = textParts(linkText(withoutMention(message.text, message.reply)), message.emotes);
+  const parts = truncateParts(message.giant ? markGiant(found) : found);
   const onlyEmotes = parts.some(function (part) { return part.kind === "emote"; })
     && parts.every(function (part) { return part.kind === "emote" || !part.text.trim(); });
   if (settings.emoteOnlyLarge && onlyEmotes) row.classList.add("se-emote-only");
+  const emoteHeight = settings.emoteOnlyLarge && onlyEmotes ? settings.emotePx * 2 : settings.emotePx;
   const role = settings.roleHighlight ? roleOf(message.roles) : null;
   const points = settings.pointsHighlight && message.pointsMessage === true;
   const first = settings.firstTimeHighlight && message.firstMessage === true;
@@ -913,7 +1062,8 @@ function buildRow(message) {
     head.appendChild(tag);
   }
   message.badges.forEach(function (badge) {
-    head.appendChild(image("se-badge", badge.url, badge.description || badge.type || ""));
+    const badgeImage = optionalImage("se-badge", badge.url, badge.description || badge.type || "");
+    if (badgeImage) head.appendChild(badgeImage);
   });
   const name = document.createElement("span");
   name.className = "se-name chat-name";
@@ -936,12 +1086,20 @@ function buildRow(message) {
   if (message.isAction) text.style.color = color;
   (revealPieces(parts) || parts).forEach(function (part) {
     if (part.kind === "emote") {
-      let emote = image("se-emote", part.url, part.name);
+      // The gigantified emote is drawn big; above 56 px the larger file keeps it sharp.
+      const height = part.giant ? settings.giantPx : emoteHeight;
+      const giant = part.giant ? " se-emote-giant" : "";
+      const source = function (layer) { return height > settings.sharpPx && layer.url4 ? layer.url4 : layer.url; };
+      let emote = emoteImage("se-emote" + giant, source(part), part.name, false, part.url);
       if (part.overlays && part.overlays.length) {
+        // All layers share one grid cell: the stack is as wide as its widest layer, everything centred (like 7TV).
         const stack = document.createElement("span");
         stack.className = "se-emote-stack";
         stack.appendChild(emote);
-        part.overlays.forEach(function (layer) { stack.appendChild(image("se-emote se-emote-over", layer.url, layer.name)); });
+        part.overlays.forEach(function (layer) {
+          const over = emoteImage("se-emote se-emote-over" + giant, source(layer), layer.name, true, layer.url);
+          if (over) stack.appendChild(over);
+        });
         emote = stack;
       }
       if (part.animation) emote.style.animation = part.animation;
@@ -962,7 +1120,8 @@ function buildRow(message) {
   const firstEmote = parts.find(function (part) { return part.kind === "emote"; });
   if (settings.emoteBurst && firstEmote) {
     settings.burstPieces.forEach(function (piece) {
-      const copy = image("chat-burst", firstEmote.url, "");
+      const copy = optionalImage("chat-burst", firstEmote.url, "");
+      if (!copy) return;
       copy.style.left = piece.left;
       copy.style.animationDelay = piece.delay;
       row.appendChild(copy);
@@ -990,6 +1149,10 @@ function renderMessages() {
     if (!row) {
       row = buildRow(ordered[i]);
       renderedRows.set(ordered[i].localId, row);
+      // A combo row drawn again (back in view or retold after moderation) keeps its "×N", and a row that was already
+      // leaving goes on leaving (its removal is still due), as on the OBS page, instead of coming in again.
+      updateCombo(ordered[i]);
+      if (ordered[i].leaving) row.classList.add("se-leaving");
     }
     if (row.parentNode !== list || row.nextSibling !== anchor) list.insertBefore(row, anchor);
     anchor = row;
@@ -1029,9 +1192,12 @@ function scheduleExit(message) {
 const paceQueue = [];
 let paceLast = -Infinity;
 let paceTimer = null;
-// Combo: a short message equal to the row just before joins it ("x2, x3..."), while that row is still shown.
+// Combo: a short message equal to the row just before joins it ("x2, x3..."), while that row is still shown. Events,
+// gigantified emotes (a paid Power-up) and, while their highlight is shown, channel-points messages and a viewer's
+// first message stand alone.
 function comboKey(message) {
-  if (message.event) return "";
+  if (message.event || message.giant || (settings.pointsHighlight && message.pointsMessage)
+    || (settings.firstTimeHighlight && message.firstMessage)) return "";
   const key = message.text.trim().replace(/\\s+/g, " ").toLowerCase();
   return key && Array.from(key).length <= settings.comboMax ? key : "";
 }
@@ -1055,12 +1221,13 @@ function show(message) {
   const last = messages[messages.length - 1];
   const key = settings.combo ? comboKey(message) : "";
   if (key && last && !last.leaving && comboKey(last) === key) {
-    last.members = membersOf(last).concat([{ msgId: message.msgId, userId: message.userId }]);
+    // The whole repeat is kept: when moderation removes the row's first message, the row shows the next one.
+    last.members = membersOf(last).concat([message]);
     last.combo = last.members.length;
     last.version = (last.version || 0) + 1;
     updateCombo(last);
     scheduleExit(last);
-    addHype(1);
+    addHype(1, message);
     return;
   }
   messages.push(message);
@@ -1068,7 +1235,7 @@ function show(message) {
   scheduleExit(message);
   renderMessages();
   soundFor(message);
-  addHype(message.event ? settings.hypeEventWeight : 1);
+  addHype(message.event ? settings.hypeEventWeight : 1, message);
 }
 function schedulePace() {
   if (paceTimer !== null) return;
@@ -1096,17 +1263,37 @@ function pace(message) {
   if (paceQueue.length > settings.paceMax) paceQueue.shift();
   schedulePace();
 }
-// Moderation: a removed message leaves its combo (the count drops); a row with nothing left disappears.
+// The row's first message was removed: the row now shows the first repeat left (its author, badges, emotes), as the OBS
+// page does. It keeps its place and its lifetime; the old picture goes and renderMessages draws the new one.
+const retoldFields = ["name", "nick", "text", "msgId", "userId", "color", "isAction", "firstMessage", "pointsMessage",
+  "giant", "reply", "roles", "badges", "emotes"];
+function retell(row, from) {
+  retoldFields.forEach(function (field) { row[field] = from[field]; });
+  const old = renderedRows.get(row.localId);
+  if (old) old.remove();
+  renderedRows.delete(row.localId);
+}
+// Moderation: a removed message leaves its combo (the count drops) and the hype meter; a row with nothing left
+// disappears. The caller draws the rows again.
 function dropMembers(test) {
+  for (let i = hypeHits.length - 1; i >= 0; i--) {
+    if (test(hypeHits[i])) hypeHits.splice(i, 1);
+  }
+  renderHype();
   messages = messages.filter(function (message) {
     const members = membersOf(message);
     const left = members.filter(function (member) { return !test(member); });
     if (!left.length) return false;
-    if (left.length !== members.length) {
-      message.members = left;
-      message.combo = left.length;
-      updateCombo(message);
+    if (left.length === members.length) return true;
+    if (left[0] !== message) {
+      // A row that is already leaving just goes.
+      if (message.leaving) return false;
+      retell(message, left[0]);
+      left[0] = message;
     }
+    message.members = left;
+    message.combo = left.length;
+    updateCombo(message);
     return true;
   });
 }
@@ -1132,9 +1319,10 @@ window.addEventListener("onWidgetLoad", function (event) {
     if (isFinite(value) && value >= 0) goalSession = Math.min(value, 10000000);
   }
   renderGoal();
-  // The channel's Twitch id (when SE gives it): ask 7TV now, before the first message.
+  // The channel's Twitch id (when SE gives it): ask 7TV now, before the first message. Only for a Twitch channel: the
+  // id of another platform's channel could be a Twitch number too.
   const channel = detail.channel && typeof detail.channel === "object" ? detail.channel : null;
-  if (channel) sevenTvFor(asString(channel.providerId));
+  if (channel && asString(channel.provider || "twitch").toLowerCase() === "twitch") sevenTvFor(asString(channel.providerId));
 });
 
 window.addEventListener("onEventReceived", function (event) {
@@ -1143,7 +1331,7 @@ window.addEventListener("onEventReceived", function (event) {
   const raw = payload.data || payload;
   const data = raw.data && typeof raw.data === "object" ? raw.data : raw;
   if (detail.listener === "message") {
-    const text = asString(data.text);
+    const text = withoutDuplicateMark(asString(data.text));
     if (!text) return;
     const msgId = asString(data.msgId);
     if (msgId && (messages.some(message => membersOf(message).some(member => member.msgId === msgId))
@@ -1160,6 +1348,7 @@ window.addEventListener("onEventReceived", function (event) {
       text,
       msgId,
       pointsMessage: Boolean(tags && tags["msg-id"] === "highlighted-message"),
+      giant: Boolean(tags && tags["msg-id"] === "gigantified-emote-message"),
       reply: settings.showReplies ? replyFrom(tags) : null,
       userId: asString(data.userId),
       color: asString(data.displayColor),

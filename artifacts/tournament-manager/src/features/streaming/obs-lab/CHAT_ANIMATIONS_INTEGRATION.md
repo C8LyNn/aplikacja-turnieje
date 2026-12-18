@@ -389,6 +389,94 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
     rozmiar i wysokość linii czatu, małe litery Lo-fi i Zen tylko bez „Nicki wielkimi literami”, margines Biletu jest
     taki sam w podglądzie i w widżecie.
 
+## Zrealizowany etap 17 — emotki: odporność, długie wiadomości, Power-upy i nakładki BTTV (2026-12-04)
+
+- Prośba właściciela: „ulepsz” emotki po wydaniu V6.3.1 (etap 15 jest na żywo). Podgląd, strona OBS i widżet
+  StreamElements robią to samo; testy porównują je na tych samych wiadomościach.
+- **Odporność:**
+  - Obrazek, który się nie wczytał (emotka usunięta z zestawu, chwilowy błąd CDN): emotka pokazuje swoją nazwę,
+    a warstwa, odznaka i kopia wybuchu emotek po prostu znikają, nigdy ikona zepsutego obrazka. Nowe wiadomości
+    pomijają taki adres przez 3 minuty, potem próbują znowu (`CHAT_IMAGE_RETRY_MS`, najwyżej 500 adresów); wiersze
+    już na ekranie zostają, jakie są.
+  - Nieudana odpowiedź 7TV nie kasuje znanych emotek; kanał jest pytany znowu po minucie, nie po 15 minutach.
+    404 znaczy, że kanał nie ma konta 7TV. Zawieszone zapytanie poddaje się po 10 s.
+- **Nakładanie:** warstwy dzielą jedną komórkę siatki (stos jest szeroki jak najszersza warstwa, wszystko wyśrodkowane,
+  jak w 7TV), więc szeroka nakładka nie zasłania słów obok. Bardzo szerokie emotki zmniejszają się do szerokości
+  wiersza bez spłaszczania — pojedyncze i w stosie z nakładką (każda warstwa zachowuje swoje proporcje).
+- **Nakładki BTTV:** cvMask, cvHazmat i świąteczne czapki (SoSnowy, IceCold, CandyCane, ReinDeer, TopHat, SantaHat)
+  leżą na emotce przed nimi, jak w BTTV. API BTTV nie ma na to flagi, więc są rozpoznawane po numerze emotki
+  (`BTTV_ZERO_WIDTH_IDS`). Modyfikatory BTTV (`w!`, `h!` itd.) nie trafiają na listę emotek.
+- **Power-up „Gigantify an Emote”** (tag `msg-id=gigantified-emote-message`): ostatnia emotka wiadomości jest duża,
+  4 × wysokość emotki, najwyżej 112 px jak na Twitchu, nigdy mniej niż w wierszu z samych emotek
+  (`chatGiantEmotePx`). Taka wiadomość nie dołącza do „×2” poprzedniej (jak zdarzenia, a przy włączonym wyróżnieniu
+  także wiadomości za punkty kanału i pierwsze wiadomości nowych widzów z „NOWY”), więc nie chowa się w cudzym wierszu.
+- **Ostre duże emotki:** powyżej 56 px (wiersz z samych emotek przy dużym rozmiarze, emotka gigant) brany jest większy
+  plik, gdy jest znany (Twitch 3.0, 7TV 4x/3x, FFZ 4, BTTV 3x). Gdy większy plik się nie wczyta, emotka bierze zwykły;
+  nazwa pokazuje się dopiero, gdy nie wczyta się żaden. W podglądzie emotki FFZ kanału są animowane, gdy kanał ma ich
+  animowane wersje.
+- **„Maks. długość” tnie po znalezieniu emotek:** emotka razem z warstwami mieści się cała albo wypada, nigdy nie
+  zostaje ucięta w tekst („KEK…”). Wiadomość, która zaczyna się od emotki (spacje przed nią się nie liczą), zachowuje
+  ją, więc nie kurczy się do samego „…”. Tekst tnie się po całych znakach.
+- **Znak powtórzonej wiadomości:** Chatterino i rozszerzenie 7TV dopisują do powtórzonej wiadomości niewidoczny znak
+  (U+034F, U+E0000), żeby Twitch jej nie odrzucił. Znika już przy przyjęciu wiadomości (strona OBS i widżet tak samo),
+  więc nie jest tekstem: wiadomość z samych emotek zostaje duża, „×2” łączy powtórki, a wyróżnione słowa, filtr komend
+  i losowy ruch widzą ten sam tekst. Wiadomość, w której są tylko takie znaki (także rozdzielone spacjami), nie robi
+  pustego wiersza. Znak znika też
+  z tekstu zdarzenia: powtórzony „Cheer100” nie zostawia pustej linii pod cheerem, a losowy ruch wiersza zdarzenia jest
+  ten sam na stronie OBS i w widżecie.
+- **Strona OBS robi to co widżet:** komendy i ignorowani użytkownicy odpadają od razu, więc nie zajmują miejsca
+  w spokojnym czacie i nie czekają na 7TV. Moderacja w czasie czekania na pierwszą odpowiedź 7TV usuwa tylko
+  wiadomości, które wtedy czekały; późniejsze wiadomości tego samego widza pokazują się normalnie.
+- **Moderacja „×N” w widżecie:** gdy moderator usunie pierwszą wiadomość wiersza z powtórkami, wiersz pokazuje
+  następną powtórkę (jej autora, odznaki, emotki) i mniejszą liczbę, jak strona OBS; zostaje na swoim miejscu. Wiersz,
+  który już znika, znika od razu. Wiersz „×N”, który po moderacji wraca na ekran, ma swoją liczbę, a usunięte
+  wiadomości przestają się liczyć do paska hype (jak na stronie OBS). Wiersz, który już znikał i wraca na ekran, bo
+  moderacja zabrała nowszą wiadomość, dalej znika (jak na stronie OBS), zamiast wjeżdżać od nowa.
+- Widżet SE pyta 7TV przy wczytaniu tylko o kanał na Twitchu (numer kanału z innej platformy nie idzie do 7TV).
+- Wiadomość ma najwyżej 100 różnych emotek (powtórzona liczy się raz): tak liczone są emotki podane przez
+  StreamElements (jedna pozycja na każde wystąpienie) i dopisywane niepubliczne emotki 7TV — tak samo w podglądzie, na
+  stronie OBS i w widżecie, więc ściana jednej emotki nie blokuje emotki za nią.
+- **Emotki kanału w podglądzie:** pole przyjmuje nazwę, `@nazwę`, `#nazwę` albo adres kanału (`twitch.tv/…`, popout,
+  moderator, embed, subs), do 100 znaków. Zła nazwa, samo `@`/`#`, adres bez nazwy kanału (`twitch.tv/`) i adres
+  strony Twitcha, która nie jest kanałem (`twitch.tv/videos/…`, `directory` itd.), dostają komunikat od razu, bez
+  zapytań; przy pustym polu „Wczytaj” jest nieaktywne. Zapamiętana jest tylko poprawna nazwa kanału (adres ucięty
+  przez starszą wersję nie wraca do pola). Gdy BTTV, FFZ albo 7TV kanału nie
+  odpowie, zamiast liczby jest „?” i „Nie odpowiedziało: …. Spróbuj ponownie.”; gdy nie odpowie tylko globalna lista
+  7TV, liczby zostają, a komunikat wymienia „7TV (emotki globalne)”. Gdy przy szukaniu kanału nie odpowiada FFZ ani
+  7TV, komunikat mówi o błędzie zamiast „nie ma takiego kanału”.
+- Opisy w panelu transmisji mówią, że emotki Twitcha, BTTV, FFZ i 7TV są sprawdzone na żywo.
+- Bez zmian: wiersze zdarzeń (suby, raidy, cheery) pokazują tekst bez emotek; wiersze „×N” w widżecie po moderacji
+  tylko tracą usunięte wiadomości (strona OBS układa je od nowa, zob. niżej).
+- Poprawki po przeglądzie kodu (12 potwierdzonych uwag, opisane wyżej): moderacja „×N” w widżecie, znak powtórki
+  zdejmowany przy przyjęciu (wyróżnienia, losowy ruch, pusty wiersz), limit 100 różnych emotek liczony tak samo, emotka
+  po spacjach przy cięciu, adresy stron Twitcha oraz adres i `#`/`@` bez nazwy w polu kanału, `#nazwa`, embed i subs,
+  osobny komunikat o globalnej liście 7TV, Power-up (i wiadomość za punkty) poza „×2”, kurczenie stosów, zapasowy plik
+  emotki, opis pierwszej emotki.
+- Drugi przegląd (samych poprawek; 14 potwierdzonych uwag): poprawione tu — zdania o pustym polu i o znikającym
+  wierszu, losowy ruch zdarzeń ze znakiem powtórki, pusta linia po powtórzonym „Cheer100”, „×N” wiersza, który wraca
+  na ekran, pasek hype po moderacji (widżet), „NOWY” poza „×2”, limit 100 różnych emotek od StreamElements, ucięty
+  adres zapamiętany przez starszą wersję. Zostawione na osobny etap (starsze, tylko przy włączonych „×N”, dźwiękach
+  albo pasku hype): strona OBS trzyma 100 ostatnich wiadomości, a widżet 100 wierszy, więc przy ponad 100 powtórkach
+  wiersz „×N” na stronie OBS zaczyna się odświeżać, starsze wiersze znikają, a pasek hype nie liczy powyżej 100
+  wiadomości; po moderacji strona OBS układa „×N” od nowa (może połączyć lub rozdzielić wiersze), a widżet tylko
+  odejmuje; strona OBS gra dźwięk nowej wiadomości, gdy moderacja zmienia pierwszą wiadomość wiersza „×N”.
+- Trzecie sprawdzenie (poprawek drugiego przeglądu; cztery niezależne przeglądy, każda uwaga odtworzona przez osobnego
+  sprawdzającego, losowe przebiegi widżetu i strony OBS na setkach ziaren): poprawione — wiersz, który już znikał,
+  a po moderacji wraca na ekran (starsza różnica widżetu), i test paska hype z powtórkami „×N” (żaden test nie łączył
+  ich wcześniej, więc powrót starego wywołania, np. przy łączeniu gałęzi, wywracałby widżet przy każdej powtórce bez
+  czerwonego testu). Zostawione: nazwa kanału zapamiętana przez
+  starszą wersję z „@” na początku (wpisane „@@nazwa”) nie wraca do pola; wystarczy wpisać ją raz.
+- Testy: `chat-emote-sources.test.tsx` (27 nowych, razem 37: odporność 7TV, zepsute obrazki i zapasowy plik, długość
+  i emotka po spacjach, znak powtórki (też w tekście zdarzenia), Power-upy, „×N”, jego moderacja i powrót na ekran,
+  znikający wiersz po moderacji, pasek hype po moderacji (też z „×N”), „NOWY” i wiadomości za punkty poza „×2”,
+  nakładki BTTV, limit 100 różnych emotek (też od StreamElements), filtry i moderacja na stronie OBS, szerokie emotki
+  i stosy, platforma przy wczytaniu, pole kanału i zapamiętana nazwa; zgodność podglądu, strony OBS i widżetu SE).
+  Sprawdzenie mutacjami: 19 celowo zepsutych zmian etapu i 43 zepsute poprawki po trzech sprawdzeniach — każdą wykrywa
+  co najmniej jeden test.
+- Pomysły na dalej: zmiany zestawu 7TV na żywo (EventAPI, bez czekania 15 minut), modyfikatory BTTV i FFZ (odbicie,
+  poszerzenie), osobiste emotki i kosmetyki 7TV, Shared Chat (emotki kanału, z którego przyszła wiadomość), emotki
+  w wierszach zdarzeń.
+
 ## Kierunek następnych etapów
 
 1. **Animacja tekstu wiadomości:** wejście znakami/słowami, maska reveal,

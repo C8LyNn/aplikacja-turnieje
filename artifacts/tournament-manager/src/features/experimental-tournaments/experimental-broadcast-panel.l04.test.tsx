@@ -70,7 +70,7 @@ test("L04 Classic: the same panel, links stay in Classic; experiments are labell
   renderPanel(false);
   assert.equal(screen.getByRole("link", { name: /Wróć do prowadzenia/ }).getAttribute("href"), "/tournaments/5/host");
   const experiments = screen.getByTestId("broadcast-experiments");
-  assert.match(experiments.textContent ?? "", /Eksperymenty.*przykładowe wiadomości.*alertów follow\/sub\/raid nie ma/);
+  assert.match(experiments.textContent ?? "", /Eksperymenty.*przykładowe wiadomości.*eksport do StreamElements \(emotki .* sprawdzone na żywo/);
   assert.match(address(), /\/overlay\.html\?t=5$/);
 });
 
