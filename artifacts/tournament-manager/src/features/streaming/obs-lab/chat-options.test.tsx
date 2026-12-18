@@ -10,7 +10,8 @@ import CameraChatOverlay from "./CameraChatOverlay";
 import { CameraChatWidget, type MockChatMessage } from "./CameraChatWidget";
 import { CHAT_COLOR_THEME_IDS, CHAT_PRESET_IDS, applyChatColorTheme, chatPresetConfig } from "./chat-presets";
 import { generateStreamElementsWidget } from "./stream-elements-widget";
-import { chatAmbientParticles, chatDecorHtml } from "./chat-decor";
+import { chatDisplayConfig } from "./chat-display";
+import { chatAmbientKindCss, chatAmbientParticles, chatDecorHtml, getChatDecorCss } from "./chat-decor";
 import {
   type CameraChatConfig,
   CHAT_AMBIENTS,
@@ -117,6 +118,8 @@ const CUSTOM: CameraChatConfig = {
   bubbleShape: "tail",
   firstTimeHighlight: true,
   emoteBurst: true,
+  effects: "gentle",
+  backdrop: "plain",
 };
 
 test("every new option survives the Browser Source URL", () => {
@@ -127,7 +130,8 @@ test("every new option survives the Browser Source URL", () => {
 test("an address made by the previous version keeps its settings and look", () => {
   const legacy = "layout=right&ratio=16%3A9&cw=640&chatw=32&belowh=150&messages=5&font=large&density=normal&opacity=72&radius=22&gap=0&padding=12&anchor=bottom&position=bottom-right&inset=14&fit=1&avatars=0&borders=1&msgbg=1&fade=1&anim=1&animstyle=pop&animdur=300";
   const config = cameraChatConfigFromSearch(legacy);
-  assert.deepEqual(config, { ...DEFAULT_CAMERA_CHAT_CONFIG, layout: "right", fontSize: "large", animationStyle: "pop", animationDurationMs: 300 });
+  // Nick colours are not fitted to the background in an address made before that setting (new setups have it on).
+  assert.deepEqual(config, { ...DEFAULT_CAMERA_CHAT_CONFIG, layout: "right", fontSize: "large", animationStyle: "pop", animationDurationMs: 300, nameFit: false });
   const { css } = generateStreamElementsWidget(config);
   assert.match(css, /font-size: 16px/);
   assert.match(css, /line-height: 20px/);
@@ -398,6 +402,12 @@ const PARITY_CONFIGS: Array<[string, CameraChatConfig]> = [
     emoteOnlyLarge: false,
     accentBar: true,
   }],
+  ["ocean look with gentle effects and no background", { ...chatPresetConfig("ocean"), maxMessages: 10, effects: "gentle", backdrop: "none" }],
+  ["terminal look standing still on a plain background", { ...chatPresetConfig("terminal"), maxMessages: 10, effects: "still", backdrop: "plain" }],
+  ["light look, viewers' colours fitted to the white card", { ...chatPresetConfig("light"), maxMessages: 10, nameColorMode: "user" }],
+  ["texting look, a pastel palette fitted to the grey bubble", { ...chatPresetConfig("texting"), maxMessages: 10, nameColorMode: "palette", namePalette: "pastel" }],
+  ["killfeed after the mint colours, one nick colour fitted", { ...applyChatColorTheme(chatPresetConfig("killfeed"), "mint"), maxMessages: 10, nameColorMode: "single" }],
+  ["dark panel, viewers' colours fitted after the readable lift", { ...DEFAULT_CAMERA_CHAT_CONFIG, maxMessages: 10, panelOpacity: 90, panelColor: "#1e293b" }],
 ];
 
 for (const [label, config] of PARITY_CONFIGS) {
@@ -405,8 +415,9 @@ for (const [label, config] of PARITY_CONFIGS) {
     const preview = render(<CameraChatWidget config={config} messages={CHAT.map(asPreview)} />);
     const expected = previewShape(preview.container);
     assert.ok(expected.length >= 4 && expected.every((row) => row.name && row.color), "the comparison is not empty");
-    if (config.textReveal !== "none") assert.ok(expected.every((row) => row.reveal.some((piece) => piece.includes("chat-reveal-"))), "every row reveals its text");
-    if (config.newMessageEffect !== "none") assert.ok(expected.every((row) => row.fx.startsWith("#")), "every row carries the effect colour");
+    const shown = chatDisplayConfig(config);
+    if (shown.textReveal !== "none") assert.ok(expected.every((row) => row.reveal.some((piece) => piece.includes("chat-reveal-"))), "every row reveals its text");
+    if (shown.newMessageEffect !== "none") assert.ok(expected.every((row) => row.fx.startsWith("#")), "every row carries the effect colour");
     const native = nativeWidget(config);
     try {
       for (const message of CHAT) native.send("message", message as unknown as Record<string, unknown>);
@@ -469,7 +480,6 @@ test("the new-message effect is a ::after layer in the name colour, in preview a
   }
   const none = generateStreamElementsWidget(DEFAULT_CAMERA_CHAT_CONFIG).css;
   assert.doesNotMatch(none, /chat-fx|chat-reveal/);
-  assert.match(none, /prefers-reduced-motion[\s\S]*\.se-message::after, \.se-reveal/);
 });
 
 // --- Placement, panel, frame and chat motion ----------------------------------------------------------------------
@@ -536,7 +546,7 @@ test("frames: a masked ::before ring (or HUD corners) in the chosen colours, the
   }
 });
 
-test("chat motion: floating list, breathing or shimmering panel, intro; reduced motion stops everything", () => {
+test("chat motion: floating list, breathing or shimmering panel, intro (the system's reduced-motion setting no longer stops it)", () => {
   const css = (panelAnimation: CameraChatConfig["panelAnimation"]) => generateStreamElementsWidget({ ...DEFAULT_CAMERA_CHAT_CONFIG, panelAnimation }).css;
   assert.match(css("float"), /\.se-messages \{ animation: chat-panel-float 6s ease-in-out infinite; \}/);
   assert.match(css("breathe"), /\.se-panel::after \{[^}]*chat-panel-breathe/);
@@ -544,7 +554,6 @@ test("chat motion: floating list, breathing or shimmering panel, intro; reduced 
   assert.match(css("intro"), /\.se-panel \{ animation: chat-panel-intro 700ms/);
   assert.doesNotMatch(css("intro"), /border-radius: 22px; \}/, "no frame, so the panel keeps its classic square corners");
   assert.doesNotMatch(css("none"), /chat-panel-|chat-frame-/);
-  assert.match(css("none"), /\.se-panel, \.se-panel::before, \.se-panel::after, \.se-messages \{ animation: none !important; \}/);
   const both = generateStreamElementsWidget({ ...DEFAULT_CAMERA_CHAT_CONFIG, frameStyle: "glow", panelAnimation: "intro", frameSpeed: 2 }).css;
   assert.match(both, /\.se-panel \{ animation: chat-frame-glow 2s ease-in-out infinite, chat-panel-intro 700ms/);
 });
@@ -595,7 +604,8 @@ test("the preview applies the rules: hidden, truncated, highlighted, emote-only,
   assert.deepEqual(shape.map((row) => row.name), ["NightOwl:", "PixelMaja:", "Evil:", "AdaQ:", "Bartek_TV:"]);
   assert.equal(shape[0]!.text, "Hej  see [link]", "the emote is an image between the two text parts");
   assert.deepEqual(shape[0]!.emotes, [`Kappa@${EMOTE_URL}`]);
-  assert.equal(shape[0]!.color, "rgb(118, 118, 255)", "dark Twitch blue is lifted");
+  // Lifted for the dark panel, then fitted to what shows through it (72%: from a black to a white game).
+  assert.equal(shape[0]!.color, "rgb(145, 145, 255)", "dark Twitch blue is lifted");
   assert.deepEqual(shape[1]!.flags, ["emote-only"]);
   assert.equal(shape[2]!.text, "BadEmote <img src=x onerror=al…");
   assert.deepEqual(shape[3]!.flags, ["highlight", "action"]);
@@ -706,7 +716,7 @@ test("OBS page bridge carries badges, emotes and /me from StreamElements data", 
 });
 
 test("every preset is a valid URL and a standalone StreamElements widget", () => {
-  assert.equal(CHAT_PRESET_IDS.length, 74, "74 looks in seven groups");
+  assert.equal(CHAT_PRESET_IDS.length, 101, "101 looks in nine groups");
   for (const preset of CHAT_PRESET_IDS) {
     const config = chatPresetConfig(preset);
     assert.deepEqual(cameraChatConfigFromSearch(cameraChatConfigToSearch(config)), config, preset);
@@ -760,30 +770,87 @@ test("chat extras are bounded and cleaned when the address is edited by hand", (
   assert.doesNotMatch(plain.css, /\.chat-ambient \{|\.chat-header|\.chat-first-tag|@keyframes chat-(amb|live|burst)|--chat-bubble/);
 });
 
-test("background particles: the same deterministic layer in preview and StreamElements, for every kind", () => {
-  for (const ambient of CHAT_AMBIENTS.filter((kind) => kind !== "none")) {
-    const config = { ...DEFAULT_CAMERA_CHAT_CONFIG, ambient, ambientDensity: 12, ambientColor: "#fde68a" };
-    const particles = chatAmbientParticles(config);
-    assert.equal(particles.length, 12, ambient);
-    assert.deepEqual(chatAmbientParticles(config), particles, "the same particles on every reload");
-    const shape = (spans: Iterable<HTMLElement>) => Array.from(spans, (span) => [span.className, span.textContent, span.style.left, span.style.top, span.style.animation, span.style.background, span.style.color].join("|"));
-    const preview = render(<CameraChatWidget config={config} messages={[{ id: "1", name: "Ala", text: "hej" }]} />);
-    const expected = shape(preview.container.querySelectorAll<HTMLElement>(".chat-ambient > span"));
-    assert.equal(expected.length, 12);
-    const previewCss = preview.container.querySelector("style")?.textContent ?? "";
-    preview.unmount();
-    const native = nativeWidget(config);
-    try {
-      const document = native.dom.window.document;
-      assert.deepEqual(shape(document.querySelectorAll<HTMLElement>(".se-panel > .chat-ambient > span")), expected, ambient);
-      const css = native.snippets.css;
-      for (const keyframes of css.match(/@keyframes chat-amb-[a-z]+/g) ?? []) assert.ok(previewCss.includes(keyframes), keyframes);
-      assert.match(css, /\.chat-ambient \{ position: absolute; inset: 0; z-index: -1;/);
-      assert.match(css, /prefers-reduced-motion[\s\S]*\.chat-amb, \.chat-live-dot, \.chat-burst \{ animation: none !important; \}/);
-    } finally {
-      native.dom.window.close();
+test("background particles: the same deterministic layer in preview and StreamElements, for every kind and anchor", () => {
+  // Position and size alike: the lights and glints depend on where the messages start, the flakes are sized by font size.
+  const shape = (spans: Iterable<HTMLElement>) => Array.from(spans, (span) => [
+    span.className, span.textContent, span.style.left, span.style.top, span.style.width, span.style.height, span.style.fontSize,
+    span.style.animation, span.style.background, span.style.color,
+  ].join("|"));
+  for (const chatAnchor of ["bottom", "top"] as const) {
+    for (const ambient of CHAT_AMBIENTS.filter((kind) => kind !== "none")) {
+      const label = `${ambient}, messages at the ${chatAnchor}`;
+      const config = { ...DEFAULT_CAMERA_CHAT_CONFIG, ambient, ambientDensity: 12, ambientColor: "#fde68a", chatAnchor };
+      const particles = chatAmbientParticles(config);
+      assert.equal(particles.length, 12, label);
+      assert.deepEqual(chatAmbientParticles(config), particles, "the same particles on every reload");
+      const preview = render(<CameraChatWidget config={config} messages={[{ id: "1", name: "Ala", text: "hej" }]} />);
+      const expected = shape(preview.container.querySelectorAll<HTMLElement>(".chat-ambient > span"));
+      assert.equal(expected.length, 12);
+      const own = particles.map((particle) => {
+        const span = document.createElement("span");
+        span.className = particle.className;
+        span.textContent = particle.text;
+        Object.assign(span.style, particle.style);
+        return span;
+      });
+      assert.deepEqual(expected, shape(own), `${label}: the preview draws the particles of this very config`);
+      const previewCss = preview.container.querySelector("style")?.textContent ?? "";
+      preview.unmount();
+      const native = nativeWidget(config);
+      try {
+        const widgetDocument = native.dom.window.document;
+        assert.deepEqual(shape(widgetDocument.querySelectorAll<HTMLElement>(".se-panel > .chat-ambient > span")), expected, label);
+        const css = native.snippets.css;
+        for (const keyframes of css.match(/@keyframes chat-amb-[a-z]+/g) ?? []) assert.ok(previewCss.includes(keyframes), keyframes);
+        assert.match(css, /\.chat-ambient \{ position: absolute; inset: 0; z-index: -1;/);
+        // The lights' wire (and any kind's own rules) are the same in both renderers.
+        for (const rule of chatAmbientKindCss(config)) {
+          assert.ok(previewCss.includes(rule), `${label}: the preview has ${rule}`);
+          assert.ok(css.includes(rule), `${label}: the widget has ${rule}`);
+        }
+      } finally {
+        native.dom.window.close();
+      }
     }
   }
+});
+
+test("Christmas particles: shapes drawn in CSS, the wire only under the lights, and nothing where the messages start", () => {
+  for (const ambient of CHAT_AMBIENTS) {
+    const css = getChatDecorCss({ ...DEFAULT_CAMERA_CHAT_CONFIG, ambient }, ".p", ".r");
+    assert.doesNotMatch(css, /url\(/, `${ambient}: no outside images`);
+    assert.equal(css.includes(".chat-ambient::before"), ambient === "lights", `${ambient}: the wire belongs to the lights only`);
+  }
+  for (const ambientDensity of [4, 12, 40]) {
+    const kind = (ambient: "flakes" | "lights" | "glints", chatAnchor: "top" | "bottom") =>
+      chatAmbientParticles({ ...DEFAULT_CAMERA_CHAT_CONFIG, ambient, ambientDensity, chatAnchor });
+    for (const glint of kind("glints", "bottom").filter((_, index) => index % 3 === 2)) {
+      assert.ok(parseFloat(glint.style.top) <= 44, `middle glints keep to the top half when messages start at the bottom (${glint.style.top})`);
+    }
+    for (const glint of kind("glints", "top").filter((_, index) => index % 3 === 2)) {
+      assert.ok(parseFloat(glint.style.top) >= 56, `middle glints keep to the bottom half when messages start at the top (${glint.style.top})`);
+    }
+    const near = kind("flakes", "bottom").filter((_, index) => index % 3 === 2);
+    assert.ok(near.length > 0);
+    for (const flake of near) {
+      assert.match(flake.className, /chat-amb-flake-near/);
+      const left = parseFloat(flake.style.left);
+      assert.ok(left <= 12 || left >= 86, `big near flakes fall in the side bands (${flake.style.left})`);
+    }
+    for (const bulb of kind("lights", "bottom")) assert.ok(parseFloat(bulb.style.top) <= 6, `the strand hangs along the top (${bulb.style.top})`);
+    for (const bulb of kind("lights", "top")) {
+      assert.match(bulb.style.top, /^calc\((?:9[4-9]|100)(?:\.\d)?% - 16px\)$/, "with the messages at the top the strand hangs along the bottom");
+    }
+  }
+  const lights = { ...DEFAULT_CAMERA_CHAT_CONFIG, ambient: "lights" as const, ambientDensity: 16 };
+  assert.match(getChatDecorCss(lights, ".p", ".r"), /\.chat-ambient::before \{ content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6%;[^}]*\/ calc\(100% \/ 3\) 100% repeat-x; \}/);
+  assert.match(
+    getChatDecorCss({ ...lights, chatAnchor: "top" }, ".p", ".r"),
+    /\.chat-ambient::before \{[^}]* left: 0; right: 0; top: calc\(94% - 16px\); height: 6%;[^}]* border-radius: 0 0 50% 50% \/ 0 0 100% 100%; \}/,
+    "with the messages at the top: one swag pinned to both side borders, just above the bottom",
+  );
+  assert.deepEqual([...new Set(chatAmbientParticles({ ...lights, ambientColor: "#ffffff" }).map((bulb) => bulb.style.color))], ["#ff4d4d", "#ffb43a", "#35d07f", "#4c9bff", "#ff6fbf"], "white gives the multicolour strand");
+  assert.deepEqual([...new Set(chatAmbientParticles({ ...lights, ambientColor: "#ffd98a" }).map((bulb) => bulb.style.color))], ["#ffd98a"], "any other colour, one colour");
 });
 
 test("header with a live dot and a pinned line: same markup in both renderers, typed text stays text", () => {

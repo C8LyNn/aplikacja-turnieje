@@ -32,7 +32,7 @@ biblioteki profili czy symulatora.
   i uwzględniana w samodzielnym eksporcie SE.
 - Animacja dotyczy tylko nowych wiadomości, bez powtarzania animacji
   już istniejących dymków po moderacji lub dojściu kolejnych wpisów.
-- `prefers-reduced-motion` wyłącza animacje, zachowując tekst.
+- `prefers-reduced-motion` wyłączało animacje, zachowując tekst (tak było do 2026-12-08, zob. „Poprawka 2026-12-08”).
 - Kontrolka `Testuj serię 4 wiadomości` pozwala ocenić zróżnicowanie
   ruchu zamiast uruchamiać niezależny efekt całej sceny.
 
@@ -77,7 +77,7 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
   w kolorze odznaki, także przy ukrytych odznakach; wyróżnione słowo ma pierwszeństwo.
 - Motywy: Neon (poświata), Bąbelki (puls), E-sport (błysk + role), Klasyczny ciemny (role),
   Terminal (maszyna do pisania).
-- `prefers-reduced-motion` wyłącza efekt i odsłanianie (tekst od razu widoczny).
+- `prefers-reduced-motion` wyłączało efekt i odsłanianie (tak było do 2026-12-08, zob. „Poprawka 2026-12-08”); dziś robi to „Efekty: Bez ruchu”.
 - `chat-options.test.tsx` porównuje podgląd i widget SE także dla ról, efektu i czasów odsłaniania.
 
 ## Zrealizowany etap 4 — położenie, ramka i ruch czatu (2026-11-26)
@@ -159,7 +159,7 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
 - **Pasek hype** (`hype`, `hypemax`): napełnia się, gdy czat się rozkręca (ostatnie 20 s; wiadomość = 1,
   zdarzenie = 5); pełny pasek pulsuje.
 - **Konfetti przy zdarzeniach** (`confetti`): 14 drobinek przelatuje przez nowy wiersz zdarzenia (stały układ,
-  ten sam w obu renderach; wyłączone przy `prefers-reduced-motion`).
+  ten sam w obu renderach; wyłączone przy „Efekty: Delikatne” i „Bez ruchu”).
 - **Dźwięki** (`sound`: bez / zdarzenia / zdarzenia i wiadomości, `soundstyle`: dzwonek, pyknięcie, automat,
   cymbałki, `soundvol`): tworzone przez Web Audio z krótkich nut — bez plików, więc widget SE zostaje samodzielny.
   Historia na ekranie przy starcie nie gra; przy zalewie wiadomości „tik” najwyżej co 150 ms.
@@ -248,7 +248,7 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
 
 ## Zrealizowany etap 13 — własna skórka każdego motywu (2026-11-26)
 
-- **Skórki** (`skin`, `chat-skins.ts`): każdy z 74 motywów ma własny, ręcznie napisany zestaw reguł CSS, który
+- **Skórki** (`skin`, `chat-skins.ts`): każdy motyw (74 w tym etapie, 94 od etapu 16) ma własny, ręcznie napisany zestaw reguł CSS, który
   nakłada się na wspólne części (kolory, ramka, karty, symbole) i wygrywa z nimi, bo idzie na końcu
   `getChatDecorCss`. Skórka zmienia kształt wierszy, obramowania, typografię i drobne detale, np.:
   Terminal — mrugający kursor po ostatniej wiadomości; Gazeta — inicjał (duża pierwsza litera) i justowanie;
@@ -257,7 +257,7 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
   Lampa lava — wiersze jak bąble wosku; Chrom — metaliczny gradient w tekście; Piracki — przerywane linie jak
   na mapie.
 - Skórka dotyczy tylko wiadomości (`:not(.chat-event)`), więc wiersze zdarzeń zachowują swój wygląd;
-  ma blok `prefers-reduced-motion` dla animowanych detali. Tekst wiadomości ma wspólną klasę `chat-text` w podglądzie,
+  miała blok `prefers-reduced-motion` dla animowanych detali (tak było do 2026-12-08, zob. „Poprawka 2026-12-08”). Tekst wiadomości ma wspólną klasę `chat-text` w podglądzie,
   na stronie OBS i w natywnym widżecie StreamElements.
 - Wybór skórki w konfiguratorze (lista pogrupowana według kategorii motywów, opcja „bez skórki”); motyw ustawia
   swoją skórkę sam. Stare adresy bez parametru `skin` wyglądają jak dotąd; nieznana wartość daje „bez skórki”.
@@ -296,7 +296,7 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
 - Czytelność: wiadomość rozmywa
   to, co jest tuż za nią, i przyciemnia to za jasnym tekstem albo rozjaśnia za ciemnym (`CHAT_SCENE_BACKDROP`,
   `backdrop-filter`); jasny tekst dostaje lekki cień. Motywy z jasną sceną mają jasne karty i ciemny tekst.
-  Animacje zatrzymują się przy `prefers-reduced-motion`.
+  Animacje zatrzymywały się przy `prefers-reduced-motion` (tak było do 2026-12-08, zob. „Poprawka 2026-12-08”).
 - Czat ma pierwszeństwo: pusty czat pokazuje scenę i cząsteczki w pełni, a w miarę przybywania wiadomości ustępują
   (`data-chat-level` 0–3 na panelu, liczony z liczby widocznych wiadomości względem `maxMessages`; scena 100% → 80% →
   62% → 48%, cząsteczki 85% → 42%, płynne przejście 1,4 s). Tak samo w podglądzie, na stronie OBS i w widżecie
@@ -335,6 +335,267 @@ natywnego widgetu StreamElements. Reguły wiadomości są w
   tylko nazwa kanału. Bez kanału próbka „swarmRain” pokazuje nakładanie na rysowanej emotce.
 - Testy: `chat-emote-sources.test.tsx` (odczyt list, nakładanie, odświeżanie, wczytywanie kanału, zgodność podglądu,
   strony OBS i widżetu SE na tej samej wiadomości).
+
+## Zrealizowany etap 16 — spokojne czaty: „Efekty”, „Tło czatu” i grupa Stonowane (2026-12-03)
+
+- Prośba właściciela: nie każdy streamer chce tło i mnóstwo efektów, więc dużo łagodnych, uboższych w efekty
+  możliwości dla każdego.
+- **Dwa ustawienia działające z każdym motywem** (`effects`, `backdrop`; `chat-display.ts`), przyciski w szybkim
+  ustawianiu (krok „Styl”) i w panelu „Presety”. Zostają przy zmianie motywu, losowaniu i gotowych zestawach;
+  „Reset” wraca do pełnych efektów i tła z motywu.
+  - **Efekty:** Pełne (jak dotąd) / Delikatne (nic nie krąży w tle: bez cząsteczek, efektu nowej wiadomości, wybuchu
+    emotek i konfetti, ramka i nicki stoją, scena zatrzymana; nowa wiadomość wjeżdża spokojnie, najwyżej 450 ms) /
+    Bez ruchu (wiadomości pojawiają się i znikają od razu; ruszają się tylko animowane emotki).
+  - **Tło czatu:** Z motywu (jak dotąd) / Gładkie (panel w kolorze motywu, bez sceny i wzoru) / Bez tła (same
+    wiadomości na obrazie z gry: bez panelu, ramki, sceny i cząsteczek; jasny tekst dostaje mocny cień, średnio jasny
+    (pomarańczowy, szary) czarny kontur, nicki w stylach poświata/gradient/tęcza/połysk ciemną krawędź, a ciemny tekst
+    kartę w kolorze panelu motywu).
+- Zapisane ustawienia zostają takie, jak je wybrał streamer; podgląd, strona OBS i widżet StreamElements rysują
+  `chatDisplayConfig(config)` i dokładają `getChatDisplayCss`, więc wyglądają tak samo. Sprawdzenie ustawień patrzy na
+  to, co widać. Przy pełnych efektach i tle z motywu nic się nie zmienia, a parametry `effects` i `backdrop` trafiają do
+  adresu tylko wtedy, gdy różnią się od domyślnych — stare adresy i adresy motywów są identyczne jak przedtem.
+- Notatki z przyciskiem powrotu tam, gdzie ustawienie coś chowa (wygląd, ramka i ruch, dodatki, animacje, krok
+  „Dodatki” w szybkim ustawianiu). Nic nie przełącza się samo.
+- **Nowa grupa „Stonowane”** (pierwsza po „Wszystkie”, 20 motywów dopisanych na końcu, więc stara kolejność siatki
+  zostaje): Sam tekst, Napisy filmowe, Kontury, Killfeed (FPS), Belka TV, SMS-y, Bilet, Szkic ołówkiem, Cytaty, Tryb
+  nocny, Lo-fi wieczorem, Edytor kodu, Wysoki kontrast, Telegazeta, Ogród zen, Plakat szwajcarski, Czytnik e-booków,
+  Paragon, Poczta lotnicza, Stary pulpit. Bez scen, cząsteczek i zapętlonych animacji — charakter niesie krój pisma,
+  kształt i kolor (19 różnych krojów, trzy układy wiadomości, 9 przezroczystych i 11 z panelem, 4 bez animacji wejścia).
+  Każdy ma własną skórkę (np. zębaty dół paragonu, numery linii w edytorze, wycięcia biletu, paski poczty lotniczej).
+- Razem 94 motywy w ośmiu grupach. Losowanie w szybkim ustawianiu zostaje w wybranej grupie i odrzuca kolory, które
+  psułyby kontrast. Wybór sceny nie pokazuje grup bez scen.
+- Testy: `chat-display.test.tsx` (adresy, 94 motywy × 3 × 3 bez ostrzeżeń, zachowanie Delikatnych / Bez ruchu /
+  Gładkiego / Bez tła, ten sam CSS i te same dodatki w podglądzie, na stronie OBS i w widżecie, zachowanie ustawień,
+  notatki), `chat-subtle.test.tsx` (reguły spokoju, czytelność na grze, skórki w obu rendererach, pierwsza grupa)
+  oraz dwie nowe pary w porównaniu podglądu z widżetem (`chat-options.test.tsx`).
+- Przegląd wizualny (Edge bez okna, strona OBS z próbnym czatem): 20 nowych motywów i wszystkie 94 z „Bez tła” na
+  jaskrawym obrazie z gry, 60 scen w „Delikatnych” obok pełnych. Zatrzymane sceny stoją w poprawnym kadrze (najwyżej
+  brakuje chwilowych rzeczy, np. fajerwerku), więc żadna nie jest ukrywana (`SCENES_HIDDEN_WHEN_PAUSED` pusty). Na
+  obrazie z gry ginęły nicki w ozdobnych stylach i pomarańczowy tekst Edytora kodu — stąd krawędź nicków i kontur.
+- Poprawki po przeglądzie kodu (11 potwierdzonych uwag):
+  - „Bez tła” z ciemnym tekstem: wiersze w kolorze roli, pierwszej wiadomości, punktów kanału i wyróżnionego słowa
+    kładą swój odcień na karcie (ta sama kolejność co w rendererach), a wiersze zdarzeń, przypięta notka, cel i hype
+    dostają kartę; przy jasnym tekście te ramki dostają ten sam cień co wiadomości (`getChatDisplayCss`).
+  - Sprawdzenie ustawień ocenia narysowany wygląd (`checkChatSetup(config, tytuł, chatDisplayConfig)`), a „Napraw”
+    przy kontraście wybiera kolor, który przechodzi na tym, co naprawdę widać (gradient panelu przy „Bez tła” już
+    nie blokuje poprawki).
+  - Notka `obsLab.bez_tla_ukryte` z przyciskiem powrotu: w kroku „Dodatki” szybkiej konfiguracji (gdy włączona ramka
+    albo cząsteczki) oraz w sekcjach „Ramka i ruch czatu” i „Dodatki czatu”. Wyszukiwarka opcji znajduje „Efekty”
+    i „Tło czatu” (`chatDisplaySearchText`) i pokazuje je pod polem wyszukiwania.
+  - Skórki Stonowanych malują kartę i papier kolorami z ustawień (dymek, a w Poczcie lotniczej panel), więc motyw
+    kolorów i „Napraw” trafiają w to, co narysowane; domyślne wyglądy są te same. Jednokolorowy nick, który ginąłby
+    na karcie (Napisy, Killfeed, SMS, Bilet, Szkic, Poczta), bierze kolor tekstu. Teletekst kładzie pasek na panelu
+    (gradient zostaje). Znaczki skórek przy nicku ustępują nawiasom i znakowi zachęty, numery linii Edytora mają
+    rozmiar i wysokość linii czatu, małe litery Lo-fi i Zen tylko bez „Nicki wielkimi literami”, margines Biletu jest
+    taki sam w podglądzie i w widżecie.
+
+## Zrealizowany etap 17 — to, co naprawdę narysowane, i nicki dopasowane do tła (2026-12-04)
+
+- Prośba właściciela: dalsze ulepszenia i poprawki spokojnych czatów. Przegląd 94 motywów × 10 motywów kolorów × 3
+  rodzaje tła pokazał, że sprawdzenie ustawień, „Bez tła” i kolory nicków patrzyły na ustawienia, a nie na to, co
+  maluje skórka (np. biała karta Jasnego, zielony tekst Matrixa, przezroczyste Bąbelki).
+- **Narysowana powierzchnia** (`chatSkinSurface` w `chat-skins.ts`): każda skórka mówi, co kładzie pod tekstem —
+  przezroczystą poświatę (liczy się jak brak karty), własne kolory karty albo panelu, dymek z ustawień, własny kolor
+  tekstu (Matrix, Ocean) i własną tabliczkę nicka. `chatTextBackdrop`, „Bez tła”, kontrast i „Napraw” korzystają z niej
+  we wszystkich trzech rendererach. Test pilnuje, żeby tabela zgadzała się z CSS skórek.
+- **„Dopasuj kolory nicków do tła”** (`nameFit`, w sekcji nicków obok „Czytelne kolory nicków”): na jasnej karcie za
+  jasny nick ciemnieje, na ciemnej za ciemny jaśnieje (kroki po 1/20 aż do kontrastu 3, odcień zostaje), a gdy pod
+  jasnym tekstem nie ma nic stałego (Bąbelki, przezroczysty panel), nick dostaje ciemną obwódkę. Włączone w nowych
+  ustawieniach i motywach; w adresie `namefit=1` tylko gdy włączone, brak parametru = wyłączone, więc stare adresy OBS
+  i zapisane ustawienia wyglądają jak dotąd. Widżet StreamElements ma tę samą funkcję (`fitNick`, `nickBehind`).
+- Nowa uwaga sprawdzenia: „Nicki słabo widać na tle wiadomości” (gdy co najmniej co czwarty typowy kolor nicka ma
+  kontrast poniżej 3), „Napraw” włącza dopasowanie. Losowanie wyglądu odrzuca też takie zestawy.
+- Poprawki:
+  - „Bez tła”: ciemny tekst dostaje kartę w kolorze, na którym się czyta (panel, dymek albo biel), także przy kształcie
+    szkła; skórka z przezroczystą poświatą nie zostawia ciemnego tekstu na grze; każdy nick ma ciemną krawędź; tytuł
+    nagłówka „Minimalny” dostaje cień albo kartę według swojego koloru.
+  - Belka TV, SMS-y, Bilet i Szkic kładą wiersze zdarzeń, przypiętą notkę, cel, hype i nagłówek na swojej karcie;
+    nicki Biletu i Szkicu zachowują gradient, tęczę i połysk; Edytor kodu przy ogonku i skosie dymka trzyma numery
+    linii w rynnie.
+  - Odpowiedź (linia „w odpowiedzi do”) ma kolor tekstu także w widżecie. Bąbelki mają miękki cień tekstu.
+  - Notki: „Bez tła” przy cieniu tekstu, wyciszone konfetti przy „Efektach”; tekst o stylu mówi, że „Efekty” i „Tło
+    czatu” zostają.
+- Poprawki po przeglądzie kodu (5 potwierdzonych uwag i 6 kolejnych z dowodami z sond):
+  - Dopasowanie nicków widzi grę przez półprzezroczystą kartę lub panel (karta nałożona na czarną i na białą grę;
+    `CHAT_NICK_SOLID_OPACITY`, po trzeciej rundzie każde krycie poniżej 100%). Wcześniej karta Killfeedu 60% po motywie kolorów liczyła się jak pełna
+    i nicki ciemniały, co na ciemnej grze dawało gorszy wynik niż bez dopasowania (sonda: 341 takich przypadków → 0).
+    Sprawdzenie tekstu i uwaga o nickach dalej oceniają samą kartę (od 50% jak pełna), więc nie ostrzegają przy
+    zwykłym ciemnym panelu.
+  - Nick w ramce („box”) stoi na swojej ciemnej płytce 28% (`CHAT_BOX_TAG_PLATE`), więc dopasowuje się do niej (Bilet
+    i Szkic płytkę zdejmują).
+  - „Bez tła” z ciemnym tekstem na skórce z przezroczystą poświatą: karta, którą rysuje ekran, liczy się też dla nicków
+    i sprawdzenia (`chatForcedCard`, koniec fałszywego „brak tła”). Reguły karty i odcieni wierszy mają
+    `:nth-child(n)`, więc wygrywają z poświatą nieparzystych wierszy Klasycznego, który ma teraz w tabeli i poświatę,
+    i dymek.
+  - Kosmos maluje wiersze na 55%, więc liczy się jak poświata: „Bez tła” znów daje cień i obwódkę nicków (jak w etapie
+    16). Test tabeli wymaga co najmniej 85% krycia od skórki opisanej jako pełna karta.
+  - Linia odpowiedzi ma kolor tekstu w pełnym kryciu: domyślny wygląd zostaje (prawie biały), a na jasnych kartach
+    przestaje być biała na białym.
+  - Stonowane: tytuł nagłówka „Minimalny” i nazwy zdarzeń na karcie zachowują swój kolor, dopasowany do karty
+    (także przy „Bez tła” z ciemnym tekstem).
+  - Uwaga „Nicki słabo widać” nie zgłasza tęczowych nicków (stałe kolory) ani nicków, które skórka już maluje kolorem
+    tekstu (`chatSkinRepaintsNick`, jedno źródło dla tej reguły).
+- Poprawki po drugiej rundzie przeglądu (5 ważnych uwag i drobiazg):
+  - Przezroczyste poświaty skórek (`wash` w tabeli, np. granat Kosmosu 55%, Ocean, Y2K) liczą się dla nicków jako
+    przyciemnienie albo rozjaśnienie panelu pod wierszami. Sprawdzenie tekstu ocenia sam panel jak dotąd, bo z poświatą
+    gotowe motywy Ocean i Y2K dostawałyby fałszywą uwagę o kontraście (4,0–4,1).
+  - Skórki Stonowane z ramkami na karcie (`boxesOnCard`) dopasowują kolor tytułu nagłówka do swojej karty, a ekran
+    „Bez tła” nie dokłada mu wtedy cienia ani drugiej karty.
+  - Skórka maluje nick kolorem tekstu tylko tam, gdzie dopasowanie nie sięga (dymek poniżej 50%); od 50% nick
+    dopasowuje się sam.
+  - Nazwy zdarzeń czytają się także na 34% odcieniu koloru zdarzenia w stylu „Baner”.
+  - Płytka ramki leży tylko pod nickiem zwykłym i świecącym (gradient, tęcza i połysk malują nick tłem); Papier ją
+    zdejmuje; Chrom maluje nick swoim metalem, więc nie ma czego dopasować ani o czym ostrzegać.
+- Poprawki po trzeciej rundzie (sonda wiersz po wierszu: 8 gier × motywy × kolory nicków z Twitcha):
+  - Tylko w pełni kryjąca karta zasłania grę (`CHAT_NICK_SOLID_OPACITY` = 100): przy karcie 90% ciemna gra
+    przyciemnia jasną kartę na tyle, że nick dopasowany do samej karty czytał się gorzej niż bez dopasowania (np. Ocean
+    z nickiem w ramce: 3,6 → 2,5). Karta „Bez tła” liczy się tak samo z kryciem dymka.
+  - Wiersze wyróżnione (słowo, punkty kanału, pierwsza wiadomość, rola) zamieniają dymek na delikatny odcień, więc ich
+    nick dopasowuje się do tego, co tam naprawdę jest (`chatTintedNickBackdrop`, `nickBehindTinted` w widżecie): panelu
+    albo gry. Komiks i karteczka, skórki z własną kartą i „Bez tła” zachowują kartę; Klasyczny zachowuje poświatę, ale
+    traci dymek. Przykład: Matrix + Fiolet, moderator z czerwonym nickiem — wcześniej ciemnoczerwony na granatowym
+    panelu (1,1), teraz jasny (≥ 3).
+  - Dopasowanie nigdy nie czyta się gorzej niż sam kolor: gdy kierunek do czerni albo bieli nie daje kontrastu 3 na
+    wszystkim, co może być za nickiem (np. karta 60% nad ciemną i nad jasną grą), próbuje drugiego kierunku (kolor
+    pośredni, np. niebieski #0000ff → #3333ff czyta się i na czarnym, i na białym), a gdy i to nie wystarcza, bierze
+    krok o najlepszym najgorszym kontraście. Wcześniej kończył na czerni albo bieli, co potrafiło pogorszyć wynik.
+    Widżet ma te same kroki (test porównuje 400 losowych par).
+  - Po przeglądzie tej rundy (3 potwierdzone uwagi, 1 odrzucona):
+    - Nazwy zdarzeń i tytuł nagłówka na karcie Stonowanych oraz na karcie „Bez tła” dopasowują się do karty tak, jak
+      jest rysowana: poniżej 100% przez nią prześwituje gra (`chatCardOverGame`, wspólne dla nicków, nazw i tytułu).
+      Wcześniej np. Kawaii bez tła miało nazwy zdarzeń z kontrastem 2,5–2,9 na karcie 90% nad ciemną grą (sonda:
+      1326 nazw, teraz 0 poniżej 3).
+    - „Bez tła”: wiersz wyróżniony ma odcień na karcie, którą rysuje ekran (`chatBareCard`, wspólne z
+      `getChatDisplayCss`), także tam, gdzie skórka ma swój wzór wierszy (karteczki Korkowej tablicy). Nick dopasowuje
+      się do tej karty z odcieniem i płytką ramki, a nie do karteczek, których tam nie ma.
+    - Odcienie wierszy (14% ról, pierwszej wiadomości i punktów, 18% wyróżnienia; tylko włączone) liczą się w tle nicka
+      na wierszach wyróżnionych. Szkło, komiks, karteczka i karta skórki rysują się nad odcieniem, więc tam nick widzi to
+      samo co w zwykłym wierszu.
+    - Odrzucona: jasny nick na średniej karcie idzie w stronę czerni, choć krok w stronę bieli też by wystarczył — tak
+      działa przyjęta reguła kierunku, a oba wyniki mają kontrast co najmniej 3.
+  - Wynik sondy: przypadki „dopasowanie pogarsza nick” na danej grze spadły z ok. 22 400 do 69. Wszystkie to Killfeed
+    (karta 60%, np. z motywem Las i nickiem w ramce albo z motywem Zachód i rolami): karta jest tam ciemna na czarnej
+    grze i jasna na białej i żaden kolor nie czyta się na obu. Licząc najgorszy przypadek przez wszystkie gry naraz, dopasowanie w podstawowych zestawach nigdy
+    nie jest gorsze.
+- Zostaje otwarte (sprzed etapu 17): sprawdzenie tekstu liczy kartę od 50% jak pełną, więc Miętowy po motywach
+  Ocean, Las, Cukierki, Wiśnia i Północ ma na czarnej grze ciemny tekst na karcie 72% z kontrastem 2,4–2,9 (9 przypadków
+  w sondzie). Pomogłoby mocniejsze krycie karty w tych zestawach — do decyzji właściciela.
+- Wiersz wyróżniony traci dymek (od LIVE). Gdy przez to tekst nie czyta się wcale (kontrast < 3, a na dymku czyta się
+  lepiej), odcień kładzie się na dymek zamiast go zastąpić (`chatTintKeepsBubble`, sam CSS w `getChatDisplayCss`, oba
+  renderery). Ocena osobno na czarnej i na białej grze, z panelem takim, jak jest rysowany (także poniżej 50%): dymek
+  musi podnieść najgorszy z nich i nie może pogorszyć żadnego, chyba że tekst nadal się tam czyta (≥ 3). Sondy: gotowe
+  zestawy — 32 z 4794 (Miętowy po motywach kolorów z włączonymi rolami), kontrast ok. 1,0 → 2,2–4,5, żaden gotowy motyw
+  w ustawieniach fabrycznych się nie zmienia; słabe panele 0–60% × dymek 50–100% — 3570 z 15 504 wyglądów zmienionych,
+  żaden z wyróżnionymi wierszami czytelnymi wcześniej (≥ 3 na obu grach), żaden gorszy, CSS zgodny z modelem.
+- Dymek skośny rysuje się tylko w `::before` z `--chat-bubble` (wiersz zostaje przezroczysty), więc tam odcień z dymkiem
+  idzie do tej zmiennej, a nie w tło wiersza — bez prostokąta pod skosem (`cardRule`; to samo w „Bez tła” i przy
+  wymuszonej karcie). Skórki, które chowają tę warstwę (Halloween, Muzyka), nie rysują skośnego dymka wcale: model to
+  wie (`chatSkinHidesShapeLayer`), więc test tekstu i nicki nie liczą na dymek, którego nie ma, a wyróżnione wiersze tam
+  się nie zmieniają. Kosmetyka do wiadomości: przy skosie i zachowanym dymku pasek roli w większości chowa się pod
+  skośną kartą (odcień zostaje widoczny); pasek rysują renderery, więc to zostało bez zmian.
+- Testy: nowy `chat-drawn.test.tsx` (tabela skórek a CSS z kryciem, jasne skórki × motywy kolorów, wymuszony tekst,
+  szkło, każdy motyw bez tła, nicki dopasowane w TS i w widżecie, prześwitująca karta, płytka ramki, Kosmos, ramki
+  Stonowanych, uwaga o nickach, notki, dopasowanie nigdy gorsze od koloru, ten sam `fitNick` w widżecie, wiersze
+  wyróżnione z odcieniami, Korkowa tablica bez tła, nazwy zdarzeń i tytuł na prześwitującej karcie, odcień na dymku
+  tylko tam, gdzie tekst bez niego się nie czyta: słaby panel, osobno czarna i biała gra, skos, Halloween i Muzyka) i
+  cztery nowe pary podglądu z widżetem w `chat-options.test.tsx`.
+- Przegląd wizualny (Edge bez okna, strona OBS z próbnym czatem na jaskrawym obrazie z gry): Jasny + Fiolet i Killfeed
+  + Mięta z dopasowaniem i bez, Bąbelki, ramki zdarzeń SMS-ów i Belki TV, Bilet z gradientem, Szkic z tęczą, Edytor
+  z ogonkiem i skosem, szkło i Neon bez tła, Matrix po „Napraw”; po przeglądzie: Killfeed + Fiolet po „Napraw”
+  z dopasowaniem i bez, Klasyczny i Bąbelki bez tła z ciemnym tekstem, SMS-y + Fiolet z nagłówkiem, Jasny z nickiem
+  w ramce, Kosmos bez tła; po trzeciej rundzie: Matrix + Fiolet i Miętowy + Fiolet z wyróżnionymi rolami (z
+  dopasowaniem i bez), Korkowa tablica + Grafit bez tła z rolami i nickiem w ramce.
+
+### Poprawka 2026-12-08 — efekt w tle przy ograniczonym ruchu (błąd z LIVE)
+
+- Zgłoszenie streamera: „Śnieg” w tle czatu nic nie pokazuje, „Iskierki” dają gwiazdki, reszta nic. Przyczyna: przy
+  `prefers-reduced-motion: reduce` (w Windows wyłączone „Efekty animacji” albo „Dopasuj dla uzyskania najlepszej
+  wydajności”; Edge, Chrome i źródło przeglądarki OBS biorą to z systemu) oba renderery zatrzymują cząsteczki,
+  a śnieg, serduszka, bąbelki, konfetti, deszcz, płatki, liście, piksele, kod, iskry i nuty startują poza panelem —
+  zostawały tam (0 z 16 widocznych). Iskierki, gwiazdy, świetliki i mgła startują w panelu.
+- Pierwsza naprawa (3f6e2029) tylko rozkładała nieruchome cząsteczki po panelu. Źródło przeglądarki OBS (CEF) bierze
+  to ustawienie z Windows i nie da się go wyłączyć w OBS, więc u takiego streamera stał cały czat (wejścia wiadomości,
+  emotki, sceny, efekty, ramki, nicki).
+- Decyzja właściciela 2026-12-08: czat **nie słucha** ustawienia systemu. Usunięte wszystkie reguły
+  `prefers-reduced-motion` czatu: w `chat-decor.ts` (cząsteczki, kombo, nicki, cel, pasek hype), `chat-events.ts`,
+  `chat-scenes.ts`, `chat-skins.ts`, w stylu `CameraChatWidget.tsx` i w widżecie SE. Podgląd też, żeby wyglądał jak
+  stream. Kto chce spokojny czat, wybiera „Efekty: Delikatne” albo „Bez ruchu” (`chat-display.ts`) — to działa tak
+  samo w podglądzie, na stronie OBS i w widżecie SE. Nieruchome cząsteczki (`chatAmbientStillTops`) usunięte.
+- Przy zwykłym ruchu nic się nie zmienia (stare adresy OBS wyglądają tak samo). Sprawdzone w Edge bez okna przy
+  `reducedMotion: reduce` i bez niego: śnieg, iskierki i serduszka ruszają się (16 z 16, 0 zatrzymanych) na stronie OBS,
+  w wyeksportowanym widżecie SE i w podglądzie konfiguratora. Test `chat-motion.test.tsx`: żaden renderer (podgląd
+  i widżet SE) nie ma `prefers-reduced-motion` dla każdego efektu w tle, sceny, skórki, stylu nicka i każdego
+  gotowca; przypięte pierwsze cząsteczki śniegu, kodu i mgły (stare adresy).
+- Dla gałęzi z emotkami (`chat-emotes`, oparta na f986daa5): jej zmiany w linii reduced-motion `CameraChatWidget.tsx`
+  i w bloku `@media (prefers-reduced-motion)` widżetu SE dadzą konflikt — rozwiązanie: usunąć regułę/blok w całości.
+
+## Zrealizowany etap świąteczny — „Święta i zima” (2026-12-09)
+
+- Prośba właściciela (2026-12-08): więcej efektów świątecznych i bardziej dopracowanych. Projekt: trzy propozycje
+  (dopracowanie, rozmach, praktyka streamera) ocenione przez sędziego; budowa według jednej specyfikacji.
+- **Nowa grupa „Święta i zima”** (druga, zaraz po Stonowanych): Święta, Wigilia, Girlanda świateł, Kominek, Pierniki,
+  Jemioła i ostrokrzew, Cukrowa laska, Świąteczny sweter, Zima, Sylwester. „Sezonowe” zostają bez nich. Razem 101 motywów
+  w dziewięciu grupach.
+- **Przerysowane:** Święta (aksamitny wieczór: choinka z warstwami igieł, bombkami, światełkami i złotą gwiazdą,
+  girlanda z kokardą i szklanymi lampkami, wiszące bombki, zaspa z prezentami; karta z aksamitu w złotej ramce) i Zima
+  (las świerków w świetle księżyca; ciemna oszroniona karta naprawiła stary spadek kontrastu 24% → ok. 0%).
+- **Nowe motywy** (każdy z własną sceną i skórką): Wigilia (granatowa noc, pierwsza gwiazda, wioska z ciepłymi oknami,
+  rzadko przelatujące sanie), Girlanda świateł (spokojna: ciepłe lampki wokół panelu), Kominek (półka ze skarpetami
+  i świecami, ogień w dole, cegły), Pierniki (lukier na okapie, wiszące lukrowane pierniki, piernikowy domek), Jemioła
+  i ostrokrzew (ciemna zieleń i złoto, karty z obrysem), Cukrowa laska (jedyny jasny motyw: białe karty, ciemny tekst,
+  wiszące laski i miętówki), Świąteczny sweter (dzianina z norweskim wzorem i pomponami, prawie bez ruchu).
+- **Nowe efekty w tle dla każdego motywu:** Śnieżynki (prawdziwe sześcioramienne płatki w trzech głębiach, bliskie
+  tylko przy bokach; dalekie płatki tylko spadają, bez kołysania, co odciąża OBS), Lampki choinkowe (girlanda
+  szklanych żarówek na kablu; biały kolor = kolorowe lampki; przy kotwicy u góry jeden płytki łuk przypięty do obu
+  bocznych krawędzi tuż nad dolną), Złote błyski. Rysowane w CSS, ruch tylko przez transform i krycie. Szybki wybór
+  „Śnieg” liczy Śnieżynki jako śnieg (Zima i Wigilia pokazują go jako włączony, klik wyłącza).
+- **Nowy ozdobnik:** bałwan (⛄︎ jako znak tekstowy, nie kolorowa emotka).
+- **Czytelność starszych wiadomości:** Święta, Wigilia, Kominek, Pierniki, Cukrowa laska i Sweter nie wygaszają
+  starszych wiadomości (półprzezroczysta karta odsłaniała ostry rysunek pod tekstem). Stare adresy OBS zachowują
+  swoje `fade` — żeby to zobaczyć na żywo, trzeba wybrać motyw ponownie albo wyłączyć „Wygaszanie starszych”.
+- **Scena zna kotwicę czatu** (`HolidayLook.topCss` / `bottomCss`, tylko dla motywów świątecznych): przy kotwicy u góry
+  wiszące części (bombki, skarpety i wieniec, pierniki ze sznurkami, pompony swetra, bliskie lampki, jemioła) gasną,
+  gdy przybywa wiadomości, więc nic nie wystaje spomiędzy wierszy; przy kotwicy u dołu ściągacz swetra cofa się na
+  poziomach 2–3. Przy pustym czacie kreska oddzielająca jest ukryta (nie przecina prezentów, kominka ani domku).
+- **Dopracowania po przeglądzie:** girlanda Świąt rysowana na szerszym płótnie (4 łuki z kokardą pośrodku) zachowuje
+  grubość do ok. 960 px szerokości, a bombki wiszą na kablu przy każdej szerokości; tylna żyłka Girlandy świateł wisi
+  na przedniej, a nie w powietrzu; sanie i miętówka przesuwają się przez `transform` (bez pracy układu strony).
+- Kod: wspólne narzędzia scen w `chat-scene-kit.ts` (przeniesione z `chat-scenes.ts` bez zmiany wyniku: 58 pozostałych
+  scen i wszystkie stare efekty w tle bajt w bajt takie same), każdy motyw świąteczny ma swój plik w `holiday-scenes/`.
+  Skórki świąteczne chowają duży symbol w rogu, gdy rysują scenę (leżał na rysunku); z „Tło: zwykłe” symbol zostaje.
+  „Efekty: Delikatne / Bez ruchu” zatrzymują teraz także części sceny rysowane w `::before` / `::after`.
+- Lekkość dla OBS: test „holiday scenes stay light” (≤ 36 000 znaków i ≤ 400 elementów na scenę, nic się nie porusza
+  przez właściwości układu, żaden ruchomy element ani jego rodzic nie ma filtra, brak animacji SMIL). Na pełnym czacie
+  migotanie, kołysanie i płatki z przodu się zatrzymują: reguły poziomów mają `!important`, bo styl wpisany w element
+  inaczej je wygrywał (sprawdzone w przeglądarce: 0 ruchomych części tam, gdzie scena ma stać).
+- Strażnicy: `chat-scene-pins.test.tsx` trzyma sumy sha256 58 starych scen (obie kotwice), `chat-motion.test.tsx`
+  sumy 15 starych efektów w tle — zmiana wspólnego narzędzia, która ruszy stary adres OBS, wywala test. Sumy
+  generuje się na nowo tylko celowo.
+- Przegląd adwersaryjny (poprawność, wygląd, wydajność, testy; każde znalezisko sprawdzone przez sceptyka): 29
+  potwierdzonych uwag, wszystkie poprawione (dwie ostatnie w kolejnej rundzie, zob. niżej). Testy mutacyjne łapią
+  39/39 celowo wprowadzonych błędów.
+- **Lżej dla OBS (2026-12-09, „zrób poprawki”):** pomiar głównego wątku (CDP, 6 wiadomości) we wszystkich dziewięciu
+  motywach znalazł wartości, które kazały OBS przeliczać stronę w każdej klatce; zastąpione odpowiednikami ruszanymi
+  tylko przez `transform` / krycie:
+  - Święta: ramka „gradient” (złoto `#e9c46a` → stare złoto obrysu kart `#b8860b`) zamiast oddychającej „glow”;
+    Śnieżynki (gęstość 8) zamiast klasycznego śniegu spadającego przez `top` — razem ok. 85% mniej pracy (projekt
+    trzymał klasyczny śnieg tylko dla starych adresów i testu; stare adresy i tak niosą swoje `ambient`).
+  - Zima: ramka „gradient” (błękit `#7dd3fc` → głębszy lód `#38bdf8`, widoczny także na jasnych grach) zamiast
+    „glow” — ok. 80% mniej.
+  - Wigilia: cienka złota ramka „solid” 1 px zamiast oddychających narożników (animowały `inset`) — ok. 80% mniej.
+  - Kominek: Świetliki (gęstość 8, ciepłe drobiny; w edytorze widnieją jako „Świetliki”) zamiast żarzących się iskier
+    wznoszących się przez `top` — ok. 75% mniej; iskry nad ogniem rysuje dalej sama scena.
+  - Pozostałe pięć motywów nie miało takiego źródła. Stare adresy OBS zachowują swoje `frame` / `ambient` (wartości
+    są zawsze w adresie; test to sprawdza). Pilnuje tego test „no holiday look gives OBS main-thread work in every
+    frame” (ramka, drobiny i ruch panelu tylko przez transform / krycie).
+  - Zostało: przy pustym czacie promienie gwiazdy i 3 iskry Świąt obracają się jako elementy SVG (ok. 80 ms na 4 s);
+    przenieść je na owijki HTML przy następnym przejściu sceny (scena ma 35,8 tys. z 36 tys. znaków limitu).
+- Testy konfiguratora (`chat-layout.test.tsx`): lista efektów w tle w kolejności i z własnymi nazwami, podpowiedź
+  o białych lampkach tylko przy lampkach i obok pola koloru, nowe efekty w podglądzie tak jak na stronie OBS (także po
+  zmianie ilości), bałwan na liście symboli, grupa „Święta i zima” druga z 10 motywami; 24/24 mutacji złapanych.
+- Kontrast (`measure-contrast.mjs`, kotwica u dołu i u góry): żaden z dziewięciu motywów nie traci więcej niż 1%;
+  Jemioła i Girlanda poprawiają kontrast. Podgląd, strona OBS i widżet SE — ta sama scena i te same efekty w tle przy
+  obu kotwicach (test parzystości).
 
 ## Kierunek następnych etapów
 

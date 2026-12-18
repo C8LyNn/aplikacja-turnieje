@@ -27,9 +27,10 @@ import {
   chatHypePercent,
 } from "./chat-events";
 import { CHAT_SOUND_RECIPES, chatSoundGain, resetChatAudio } from "./chat-sound";
-import { CHAT_PRESET_IDS } from "./chat-presets";
+import { CHAT_PRESET_IDS, chatPresetConfig } from "./chat-presets";
 import {
   CHAT_BEHAVIOUR_FIELDS,
+  CHAT_DISPLAY_FIELDS,
   CHAT_PLACEMENT_FIELDS,
   CHAT_SCENARIO_IDS,
   applyChatPresetKeepingPlacement,
@@ -203,7 +204,7 @@ test("the hype meter fills from shown messages and events in both renderers", ()
   }
 });
 
-test("event confetti is the same burst in both renderers and stays out of reduced motion", () => {
+test("event confetti is the same burst in both renderers and only shows when it is switched on", () => {
   const config: CameraChatConfig = { ...DEFAULT_CAMERA_CHAT_CONFIG, streamEvents: true, eventConfetti: true };
   const native = nativeWidget(config);
   const page = obsPage(config);
@@ -214,7 +215,6 @@ test("event confetti is the same burst in both renderers and stays out of reduce
       .map((piece) => [piece.style.getPropertyValue("--x"), piece.style.getPropertyValue("--y"), piece.style.getPropertyValue("--d"), piece.style.background]);
     assert.equal(pieces(page.document).length, chatConfettiPieces().length);
     assert.deepEqual(pieces(native.document), pieces(page.document));
-    assert.match(native.snippets.css, /prefers-reduced-motion: reduce\) \{[^}]*\} \.chat-confetti \{ display: none; \}/);
   } finally {
     native.dom.window.close();
   }
@@ -268,15 +268,19 @@ test("seasonal looks and ready-made setups are valid; a style keeps placement an
   const own: CameraChatConfig = {
     ...DEFAULT_CAMERA_CHAT_CONFIG,
     layout: "chat", ignoredUsers: "mybot", highlightWords: "giveaway", streamEvents: true, goalKind: "tip", sound: "events", floodLimit: 3,
+    effects: "gentle", backdrop: "none",
   };
   const styled = applyChatPresetKeepingPlacement(own, "christmas");
-  for (const field of [...CHAT_PLACEMENT_FIELDS, ...CHAT_BEHAVIOUR_FIELDS]) assert.deepEqual(styled[field], own[field], field);
-  assert.equal(styled.ambient, "snow");
+  for (const field of [...CHAT_PLACEMENT_FIELDS, ...CHAT_BEHAVIOUR_FIELDS, ...CHAT_DISPLAY_FIELDS]) assert.deepEqual(styled[field], own[field], field);
+  // The look's own background particles come with it (whichever kind the look uses).
+  assert.equal(styled.ambient, chatPresetConfig("christmas").ambient, "the look's own particles come along");
+  assert.notEqual(styled.ambient, "none", "and the look has particles of its own");
 
   for (const scenario of CHAT_SCENARIO_IDS) {
     const config = chatScenarioConfig(scenario, own, "Live");
     assert.deepEqual(cameraChatConfigFromSearch(cameraChatConfigToSearch(config)), config, scenario);
     assert.deepEqual([config.ignoredUsers, config.highlightWords], ["mybot", "giveaway"], `${scenario} keeps own lists`);
+    assert.deepEqual([config.effects, config.backdrop], ["gentle", "none"], `${scenario} keeps the effects and background settings`);
     const snippets = generateStreamElementsWidget(config);
     assert.doesNotMatch(snippets.html + snippets.css + snippets.js, FORBIDDEN_IN_SNIPPETS, scenario);
   }

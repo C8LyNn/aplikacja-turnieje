@@ -15,6 +15,7 @@ import {
   resolveChatNameColor,
 } from "./camera-chat-settings";
 import { type ChatReply, type ChatStreamEvent, chatEventShown, stripReplyMention } from "./chat-events";
+import { chatNickBackdrop, chatTintedNickBackdrop } from "./chat-setup-check";
 
 /** zeroWidth: a 7TV "zero-width" emote, drawn on top of the emote before it (rain, hearts, a hat…). */
 export type ChatEmote = { name: string; url: string; zeroWidth?: boolean };
@@ -335,8 +336,18 @@ export function buildChatRows(messages: readonly ChatMessage[], config: CameraCh
   }
   const kept = groups.filter((group) => chatMessagePhase(group.lastAt, config, now) !== "gone");
   const visible = kept.slice(-config.maxMessages);
+  const nickBehind = chatNickBackdrop(config);
+  const nickBehindTinted = chatTintedNickBackdrop(config);
   const rows = visible.map(({ message, count, lastAt }, index): ChatRow => {
     const event = message.event ?? null;
+    const highlighted = !event && isChatHighlighted(message.text, config);
+    const role = config.roleHighlight && !event
+      ? chatMessageRole(message.roles ?? (message.badges ?? []).map((badge) => badge.type ?? ""))
+      : null;
+    const firstTime = !event && config.firstTimeHighlight && message.firstMessage === true;
+    const points = !event && config.pointsHighlight && message.pointsMessage === true;
+    // These rows swap the bubble for a faint tint (the renderers' precedence): the nick fits what is under that.
+    const tinted = highlighted || points || firstTime || role !== null;
     const reply = config.showReplies && !event ? message.reply ?? null : null;
     const ownText = stripReplyMention(message.text, reply);
     const shownText = truncateChatText(config.hideLinks ? hideChatLinks(ownText) : ownText, config.maxMessageLength);
@@ -346,22 +357,20 @@ export function buildChatRows(messages: readonly ChatMessage[], config: CameraCh
       message,
       phase: chatMessagePhase(lastAt, config, now) === "leaving" ? "leaving" : "shown",
       opacity: config.fadeOldMessages ? 0.5 + ((index + 1) / visible.length) * 0.5 : 1,
-      nameColor: resolveChatNameColor(message, config),
+      nameColor: resolveChatNameColor(message, config, tinted ? nickBehindTinted : nickBehind),
       parts,
       emoteOnly: !event && config.emoteOnlyLarge && isEmoteOnly(parts),
-      highlighted: !event && isChatHighlighted(message.text, config),
+      highlighted,
       badges: config.showBadges
         ? (message.badges ?? []).filter((badge) => safeChatImageUrl(badge.url)).slice(0, 6)
         : [],
       motion: resolveChatMotion(config.animationStyle, message.msgId || message.name + "|" + message.text),
-      role: config.roleHighlight && !event
-        ? chatMessageRole(message.roles ?? (message.badges ?? []).map((badge) => badge.type ?? ""))
-        : null,
+      role,
       reveal: event ? null : chatRevealPieces(parts, config.textReveal, chatRevealBaseMs(config)),
-      firstTime: !event && config.firstTimeHighlight && message.firstMessage === true,
+      firstTime,
       event,
       reply,
-      points: !event && config.pointsHighlight && message.pointsMessage === true,
+      points,
       combo: count,
     };
   });

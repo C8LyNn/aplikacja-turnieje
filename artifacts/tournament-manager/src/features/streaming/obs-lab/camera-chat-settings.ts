@@ -61,7 +61,9 @@ export type CameraChatNamePalette = "classic" | "pastel" | "neon" | "warm" | "co
 /** Particles floating behind the messages. */
 export type CameraChatAmbient =
   | "none" | "snow" | "sparkles" | "hearts" | "bubbles" | "stars" | "confetti"
-  | "rain" | "fireflies" | "petals" | "leaves" | "pixels" | "code" | "embers" | "music" | "fog";
+  | "rain" | "fireflies" | "petals" | "leaves" | "pixels" | "code" | "embers" | "music" | "fog"
+  /** Christmas: crystal snowflakes in three depths, a strand of glass bulbs along the top, gold lens glints. */
+  | "flakes" | "lights" | "glints";
 export type CameraChatNameStyle = "plain" | "glow" | "gradient" | "rainbow" | "shimmer";
 export type CameraChatPanelPattern =
   | "none" | "dots" | "grid" | "stripes" | "carbon" | "waves" | "scanlines" | "checker" | "planks" | "vignette" | "halftone";
@@ -96,7 +98,7 @@ export const CHAT_FRAME_STYLES: readonly CameraChatFrameStyle[] =
 export const CHAT_PANEL_ANIMATIONS: readonly CameraChatPanelAnimation[] = ["none", "float", "breathe", "shimmer", "intro"];
 export const CHAT_NAME_PALETTE_IDS: readonly CameraChatNamePalette[] = ["classic", "pastel", "neon", "warm", "cool"];
 export const CHAT_AMBIENTS: readonly CameraChatAmbient[] =
-  ["none", "snow", "sparkles", "hearts", "bubbles", "stars", "confetti", "rain", "fireflies", "petals", "leaves", "pixels", "code", "embers", "music", "fog"];
+  ["none", "snow", "sparkles", "hearts", "bubbles", "stars", "confetti", "rain", "fireflies", "petals", "leaves", "pixels", "code", "embers", "music", "fog", "flakes", "lights", "glints"];
 export const CHAT_NAME_STYLES: readonly CameraChatNameStyle[] = ["plain", "glow", "gradient", "rainbow", "shimmer"];
 export const CHAT_PANEL_PATTERNS: readonly CameraChatPanelPattern[] =
   ["none", "dots", "grid", "stripes", "carbon", "waves", "scanlines", "checker", "planks", "vignette", "halftone"];
@@ -110,6 +112,13 @@ export const CHAT_NAME_COLOR_MODES: readonly CameraChatNameColorMode[] = ["user"
 export const CHAT_EXIT_STYLES: readonly CameraChatExitStyle[] = ["fade", "slide", "shrink", "none"];
 export const CHAT_MESSAGE_EFFECTS: readonly CameraChatMessageEffect[] = ["none", "glow", "shine", "pulse", "flash"];
 export const CHAT_TEXT_REVEALS: readonly CameraChatTextReveal[] = ["none", "typewriter", "words"];
+
+/** How much of a theme moves: everything, only a new message coming in, or nothing (chat-display.ts). */
+export type CameraChatEffects = "full" | "gentle" | "still";
+/** What sits behind the messages: the theme's picture and panel, its plain panel, or nothing. */
+export type CameraChatBackdrop = "theme" | "plain" | "none";
+export const CHAT_EFFECTS_LEVELS: readonly CameraChatEffects[] = ["full", "gentle", "still"];
+export const CHAT_BACKDROPS: readonly CameraChatBackdrop[] = ["theme", "plain", "none"];
 
 /** Same hash in the React preview, the OBS page and the exported StreamElements script. */
 export function chatHash(key: string): number {
@@ -213,6 +222,11 @@ export type CameraChatConfig = {
   nameColor: string;
   namePalette: CameraChatNamePalette;
   readableNames: boolean;
+  /**
+   * Nick colours fit what is drawn behind them: on a light card a too-light colour gets darker, on a dark one a too-dark
+   * colour gets lighter (resolveChatNameColor with chatNickBackdrop). Off in addresses made before it existed.
+   */
+  nameFit: boolean;
   showColon: boolean;
   nameUppercase: boolean;
 
@@ -299,6 +313,13 @@ export type CameraChatConfig = {
   exitStyle: CameraChatExitStyle;
   newMessageEffect: CameraChatMessageEffect;
   textReveal: CameraChatTextReveal;
+
+  /**
+   * Tone any theme down when it is drawn, without changing its own settings: fewer moving effects, and a plain panel
+   * or no background at all. Applied by chatDisplayConfig in every renderer; full + theme draw the theme as it is.
+   */
+  effects: CameraChatEffects;
+  backdrop: CameraChatBackdrop;
 };
 
 export const DEFAULT_CAMERA_CHAT_CONFIG: CameraChatConfig = {
@@ -363,6 +384,7 @@ export const DEFAULT_CAMERA_CHAT_CONFIG: CameraChatConfig = {
   nameColor: "#a78bfa",
   namePalette: "classic",
   readableNames: true,
+  nameFit: true,
   showColon: false,
   nameUppercase: false,
 
@@ -424,6 +446,9 @@ export const DEFAULT_CAMERA_CHAT_CONFIG: CameraChatConfig = {
   exitStyle: "fade",
   newMessageEffect: "none",
   textReveal: "none",
+
+  effects: "full",
+  backdrop: "theme",
 };
 
 /** Bots that most channels hide from an on-stream chat. */
@@ -563,14 +588,85 @@ export function chatPaletteColor(name: string, palette: CameraChatNamePalette = 
   return colors[chatHash(name.toLowerCase()) % colors.length];
 }
 
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map((channel) => {
+    const share = channel / 255;
+    return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast between two #rrggbb colours (1 to 21). */
+export function contrastRatio(a: string, b: string): number {
+  const [light, dark] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** `top` laid over `bottom` at an opacity (0 to 1), as the browser blends them; both #rrggbb. */
+export function blendHexColors(top: string, alpha: number, bottom: string): string {
+  const [a, b] = [hexToRgb(top), hexToRgb(bottom)];
+  return `#${a.map((channel, i) => Math.round(channel * alpha + b[i]! * (1 - alpha)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * A card at an opacity (0 to 100) as nick fitting sees it: below 100% the game shows through, so it is the card over a
+ * dark and over a light game (CHAT_NICK_SOLID_OPACITY in chat-setup-check.ts); a fully opaque card is itself.
+ */
+export function chatCardOverGame(color: string, opacity: number): string[] {
+  if (opacity >= 100) return [color];
+  return [...new Set(["#000000", "#ffffff"].map((game) => blendHexColors(color, opacity / 100, game)))];
+}
+
+/** Below this contrast with what is drawn behind it a nick is hard to pick out (WCAG for bold and large text). */
+export const CHAT_NICK_MIN_CONTRAST = 3;
+
+/** True when black reads better than white on these colours (a light card or panel). */
+export function chatBackdropIsLight(behind: readonly string[]): boolean {
+  return Math.min(...behind.map((color) => contrastRatio(color, "#000000")))
+    >= Math.min(...behind.map((color) => contrastRatio(color, "#ffffff")));
+}
+
+/**
+ * A nick colour that reads on what is drawn behind it: moved towards black on a light card and towards white on a dark
+ * one, a twentieth at a time, until it reaches CHAT_NICK_MIN_CONTRAST against every colour there. A card the game shows
+ * through can be dark over a dark game and light over a light one: then the other way may reach it (a mid colour), and
+ * when neither does, the step that reads best everywhere wins, so fitting never reads worse than the colour itself. The exported
+ * StreamElements widget runs the same steps (fitNick in its script), so the preview, the OBS page and the widget agree.
+ */
+export function fitChatNickColor(hex: string, behind: readonly string[]): string {
+  const worst = (color: string) => Math.min(...behind.map((back) => contrastRatio(color, back)));
+  let best = hex;
+  let bestWorst = worst(hex);
+  if (bestWorst >= CHAT_NICK_MIN_CONTRAST) return hex;
+  const rgb = hexToRgb(hex);
+  const first = chatBackdropIsLight(behind) ? 0 : 255;
+  for (const target of [first, 255 - first]) {
+    for (let step = 1; step <= 20; step += 1) {
+      const color = `#${rgb.map((channel) => Math.round(channel + (target - channel) * (step / 20)).toString(16).padStart(2, "0")).join("")}`;
+      const reads = worst(color);
+      if (reads >= CHAT_NICK_MIN_CONTRAST) return color;
+      if (reads > bestWorst) [best, bestWorst] = [color, reads];
+    }
+  }
+  return best;
+}
+
+/**
+ * The nick colour of a message. `behind` is what is drawn behind the nick when its colour should fit it (see
+ * chatNickBackdrop, null when "Dopasuj do tła" is off or the nick stands on the game); a viewer colour on a light card is
+ * only fitted there, since lifting a dark colour would move it the wrong way.
+ */
 export function resolveChatNameColor(
   message: { name: string; color?: string },
   config: Pick<CameraChatConfig, "nameColorMode" | "nameColor" | "readableNames"> & { namePalette?: CameraChatNamePalette },
+  behind: readonly string[] | null = null,
 ): string {
-  if (config.nameColorMode === "single") return config.nameColor;
+  const fit = (color: string) => behind ? fitChatNickColor(color, behind) : color;
+  if (config.nameColorMode === "single") return fit(config.nameColor);
   const own = config.nameColorMode === "user" ? normalizeHexColor(message.color, "") : "";
-  if (!own) return chatPaletteColor(message.name, config.namePalette);
-  return config.readableNames ? readableNameColor(own) : own;
+  if (!own) return fit(chatPaletteColor(message.name, config.namePalette));
+  if (behind && chatBackdropIsLight(behind)) return fitChatNickColor(own, behind);
+  return fit(config.readableNames ? readableNameColor(own) : own);
 }
 
 // --- Panel, placement and frame -----------------------------------------------------------------------------------
@@ -1082,6 +1178,11 @@ export function cameraChatConfigToSearch(
   params.set("exit", config.exitStyle);
   params.set("fx", config.newMessageEffect);
   params.set("reveal", config.textReveal);
+  // Written only when not the default, so every address made before these settings stays exactly the same.
+  if (config.effects !== DEFAULT_CAMERA_CHAT_CONFIG.effects) params.set("effects", config.effects);
+  if (config.backdrop !== DEFAULT_CAMERA_CHAT_CONFIG.backdrop) params.set("backdrop", config.backdrop);
+  // Written only when on: an address without it (every one made before it) keeps its nick colours as they were.
+  if (config.nameFit) params.set("namefit", "1");
 
   return params.toString();
 }
@@ -1172,6 +1273,7 @@ export function cameraChatConfigFromSearch(
     namePalette: enumParam(params, "namepal", CHAT_NAME_PALETTE_IDS, defaults.namePalette),
     nameUppercase: booleanParam(params, "nameupper", defaults.nameUppercase),
     readableNames: booleanParam(params, "readable", defaults.readableNames),
+    nameFit: booleanParam(params, "namefit", false),
     showColon: booleanParam(params, "colon", defaults.showColon),
 
     showAvatars: booleanParam(params, "avatars", defaults.showAvatars),
@@ -1232,6 +1334,9 @@ export function cameraChatConfigFromSearch(
     exitStyle: enumParam(params, "exit", CHAT_EXIT_STYLES, defaults.exitStyle),
     newMessageEffect: enumParam(params, "fx", CHAT_MESSAGE_EFFECTS, defaults.newMessageEffect),
     textReveal: enumParam(params, "reveal", CHAT_TEXT_REVEALS, defaults.textReveal),
+
+    effects: enumParam(params, "effects", CHAT_EFFECTS_LEVELS, defaults.effects),
+    backdrop: enumParam(params, "backdrop", CHAT_BACKDROPS, defaults.backdrop),
   };
 }
 

@@ -6,7 +6,7 @@
  * Names and messages in events are viewer data: they are always inserted as text. Templates come from the site's
  * own translations and are split on placeholders, never parsed as HTML.
  */
-import type { CameraChatConfig } from "./camera-chat-settings";
+import { type CameraChatConfig, blendHexColors, chatCardOverGame, fitChatNickColor } from "./camera-chat-settings";
 
 export type ChatEventKind = "follow" | "sub" | "gift" | "cheer" | "raid" | "tip";
 export type CameraChatEventStyle = "banner" | "glow" | "compact";
@@ -410,6 +410,20 @@ export function chatConfettiPieces(): ChatConfettiPiece[] {
 
 // --- CSS ------------------------------------------------------------------------------------------------------------
 
+/**
+ * Event names on a card (calm skins, "Bez tła" with dark text): each kind's colour, fitted so it reads on that card and
+ * on the banner style's tint of that colour over it (--chat-event-soft, 34%). A card below 100% (`opacity`) is seen
+ * over a dark and a light game, as the nicks on it are.
+ */
+export function chatEventNamesOnCard(row: string, card: string, opacity = 100): string[] {
+  const cards = chatCardOverGame(card, opacity);
+  return CHAT_EVENT_KINDS.map((kind) => {
+    const color = CHAT_EVENT_COLORS[kind];
+    const behind = cards.flatMap((under) => [under, blendHexColors(color, 0.34, under)]);
+    return `${row}.chat-event-${kind} .chat-event-name { color: ${fitChatNickColor(color, behind)} !important; }`;
+  });
+}
+
 function rgba(hex: string, alpha: number): string {
   const value = Number.parseInt(hex.slice(1), 16);
   return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
@@ -425,7 +439,9 @@ export function getChatEventCss(
 ): string {
   const rules: string[] = [];
   if (config.showReplies) {
-    rules.push(`.chat-reply { display: block; overflow: hidden; margin-bottom: 1px; font-size: .78em; line-height: 1.35; opacity: .72; white-space: nowrap; text-overflow: ellipsis; }`);
+    // In the text colour: without one the line took the page's colour, near-white in the preview and black in the widget.
+    // Full strength, like that near-white, so the default look stays as it was.
+    rules.push(`.chat-reply { display: block; overflow: hidden; margin-bottom: 1px; color: ${config.textColor}; font-size: .78em; line-height: 1.35; opacity: .72; white-space: nowrap; text-overflow: ellipsis; }`);
     rules.push(`.chat-reply-name { font-weight: 800; }`);
   }
   if (!config.streamEvents) return rules.join("\n");
@@ -459,6 +475,5 @@ export function getChatEventCss(
     rules.push(`.chat-confetti { position: absolute; left: 1.2em; top: 50%; width: 6px; height: 9px; border-radius: 1px; opacity: 0; pointer-events: none; animation: chat-confetti-fly 1.3s cubic-bezier(.15,.7,.3,1) var(--d) 1 both; }`);
     rules.push(`@keyframes chat-confetti-fly { 0% { left: 1.2em; top: 50%; opacity: 0; transform: rotate(0deg) scale(1); } 6% { opacity: 1; } 100% { left: var(--x); top: var(--y); opacity: 0; transform: rotate(var(--r)) scale(.7); } }`);
   }
-  rules.push(`@media (prefers-reduced-motion: reduce) { ${row}.chat-event::after { animation: none !important; opacity: 0; } .chat-confetti { display: none; } }`);
   return rules.join("\n");
 }

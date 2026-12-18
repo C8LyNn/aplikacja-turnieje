@@ -5,35 +5,43 @@ import { chatSceneFor } from "./chat-scenes";
 /** Ready-made chat looks for the configurator; each one is a complete, URL-safe configuration. */
 export type ChatPresetId =
   | "glass" | "minimal" | "compact" | "neon" | "classic" | "bubbles" | "light" | "clear" | "terminal" | "esport" | "rainbow"
-  | "winter" | "christmas" | "halloween" | "valentine"
+  | "winter" | "christmas" | "christmaseve" | "fairylights" | "fireplace" | "gingerbread" | "holly" | "candycane" | "sweater" | "halloween" | "valentine"
   | "paper" | "noir" | "gold" | "cyberpunk" | "synthwave" | "retro" | "fps" | "kawaii" | "candy" | "mint" | "coffee"
   | "ocean" | "forest" | "space" | "sunset" | "sakura" | "autumn" | "newyear" | "easter" | "summer"
   | "matrix" | "fantasy" | "steampunk" | "gothic" | "dragon" | "princess" | "cottoncandy" | "lilac" | "unicorn"
   | "aurora" | "hologram" | "memphis" | "lavalamp" | "vaporwave"
   | "comic" | "corkboard"
-  | "chalkboard" | "blueprint" | "newspaper" | "amberterm" | "neontokyo" | "arcade" | "racing" | "pirate" | "samurai" | "horror" | "western" | "bubblegum" | "pastelgoth" | "y2k" | "peach" | "chrome" | "neonwaves" | "music" | "desert" | "volcano" | "jungle" | "spring" | "carnival";
+  | "chalkboard" | "blueprint" | "newspaper" | "amberterm" | "neontokyo" | "arcade" | "racing" | "pirate" | "samurai" | "horror" | "western" | "bubblegum" | "pastelgoth" | "y2k" | "peach" | "chrome" | "neonwaves" | "music" | "desert" | "volcano" | "jungle" | "spring" | "carnival"
+  | "textonly" | "subtitles" | "linework" | "killfeed" | "lowerthird" | "texting" | "ticket" | "sketch" | "quotes" | "night"
+  | "lofi" | "editor" | "highcontrast" | "teletext" | "zen" | "swiss" | "ereader" | "receipt" | "airmail" | "desktop";
 
 export const CHAT_PRESET_IDS: readonly ChatPresetId[] =
   ["glass", "minimal", "compact", "neon", "classic", "bubbles", "light", "clear", "terminal", "esport", "rainbow",
-    "winter", "christmas", "halloween", "valentine",
+    "winter", "christmas", "christmaseve", "fairylights", "fireplace", "gingerbread", "holly", "candycane", "sweater", "halloween", "valentine",
     "paper", "noir", "gold", "cyberpunk", "synthwave", "retro", "fps", "kawaii", "candy", "mint", "coffee",
     "ocean", "forest", "space", "sunset", "sakura", "autumn", "newyear", "easter", "summer",
     "matrix", "fantasy", "steampunk", "gothic", "dragon", "princess", "cottoncandy", "lilac", "unicorn",
     "aurora", "hologram", "memphis", "lavalamp", "vaporwave",
     "comic", "corkboard",
-    "chalkboard", "blueprint", "newspaper", "amberterm", "neontokyo", "arcade", "racing", "pirate", "samurai", "horror", "western", "bubblegum", "pastelgoth", "y2k", "peach", "chrome", "neonwaves", "music", "desert", "volcano", "jungle", "spring", "carnival"];
+    "chalkboard", "blueprint", "newspaper", "amberterm", "neontokyo", "arcade", "racing", "pirate", "samurai", "horror", "western", "bubblegum", "pastelgoth", "y2k", "peach", "chrome", "neonwaves", "music", "desert", "volcano", "jungle", "spring", "carnival",
+    "textonly", "subtitles", "linework", "killfeed", "lowerthird", "texting", "ticket", "sketch", "quotes", "night",
+    "lofi", "editor", "highcontrast", "teletext", "zen", "swiss", "ereader", "receipt", "airmail", "desktop"];
 
-export type ChatPresetCategory = "classic" | "neon" | "fantasy" | "cute" | "abstract" | "nature" | "seasonal";
+export type ChatPresetCategory = "subtle" | "holidays" | "classic" | "neon" | "fantasy" | "cute" | "abstract" | "nature" | "seasonal";
 
 /** Looks grouped for the pickers; every look is in exactly one group. */
 export const CHAT_PRESET_CATEGORIES: Record<ChatPresetCategory, readonly ChatPresetId[]> = {
+  // Calm looks: no scene, particles or loops; type, shape and colour carry them.
+  subtle: ["textonly", "subtitles", "linework", "killfeed", "lowerthird", "texting", "ticket", "sketch", "quotes", "night", "lofi", "editor", "highcontrast", "teletext", "zen", "swiss", "ereader", "receipt", "airmail", "desktop"],
+  // Christmas and winter in one chip, second while the season lasts (moving it later is this one line).
+  holidays: ["christmas", "christmaseve", "fairylights", "fireplace", "gingerbread", "holly", "candycane", "sweater", "winter", "newyear"],
   classic: ["glass", "minimal", "compact", "classic", "light", "clear", "paper", "noir", "gold", "chalkboard", "blueprint", "newspaper", "corkboard"],
   neon: ["neon", "esport", "rainbow", "terminal", "cyberpunk", "synthwave", "retro", "fps", "matrix", "amberterm", "neontokyo", "arcade", "racing"],
   fantasy: ["fantasy", "steampunk", "gothic", "dragon", "pirate", "samurai", "horror", "western"],
   cute: ["bubbles", "kawaii", "candy", "mint", "coffee", "princess", "cottoncandy", "lilac", "unicorn", "bubblegum", "pastelgoth", "y2k", "peach"],
   abstract: ["aurora", "hologram", "memphis", "lavalamp", "vaporwave", "chrome", "neonwaves", "music", "comic"],
   nature: ["ocean", "forest", "space", "sunset", "sakura", "desert", "volcano", "jungle"],
-  seasonal: ["winter", "christmas", "halloween", "valentine", "autumn", "newyear", "easter", "summer", "spring", "carnival"],
+  seasonal: ["halloween", "valentine", "autumn", "easter", "summer", "spring", "carnival"],
 };
 
 export const CHAT_PRESET_CATEGORY_IDS = Object.keys(CHAT_PRESET_CATEGORIES) as ChatPresetCategory[];
@@ -41,6 +49,8 @@ export const CHAT_PRESET_CATEGORY_IDS = Object.keys(CHAT_PRESET_CATEGORIES) as C
 export function chatPresetCategoryLabel(id: ChatPresetCategory | "all"): string {
   switch (id) {
     case "all": return t("obsLab.wszystkie_motywy");
+    case "subtle": return t("obsLab.kategoria_stonowane");
+    case "holidays": return t("obsLab.kategoria_swieta_i_zima");
     case "classic": return t("obsLab.kategoria_klasyczne");
     case "neon": return t("obsLab.kategoria_neon");
     case "fantasy": return t("obsLab.kategoria_fantasy");
@@ -70,6 +80,13 @@ export function chatPresetLabel(id: ChatPresetId): string {
     case "rainbow": return t("obsLab.teczowa_ramka");
     case "winter": return t("obsLab.zima");
     case "christmas": return t("obsLab.swieta");
+    case "christmaseve": return t("obsLab.motyw_wigilia");
+    case "fairylights": return t("obsLab.motyw_girlanda_swiatel");
+    case "fireplace": return t("obsLab.motyw_kominek");
+    case "gingerbread": return t("obsLab.motyw_pierniki");
+    case "holly": return t("obsLab.motyw_jemiola_i_ostrokrzew");
+    case "candycane": return t("obsLab.motyw_cukrowa_laska");
+    case "sweater": return t("obsLab.motyw_swiateczny_sweter");
     case "halloween": return t("obsLab.halloween");
     case "valentine": return t("obsLab.walentynki");
     case "paper": return t("obsLab.motyw_papier");
@@ -131,6 +148,26 @@ export function chatPresetLabel(id: ChatPresetId): string {
     case "jungle": return t("obsLab.motyw_dzungla");
     case "spring": return t("obsLab.motyw_wiosna");
     case "carnival": return t("obsLab.motyw_karnawal");
+    case "textonly": return t("obsLab.motyw_sam_tekst");
+    case "subtitles": return t("obsLab.motyw_napisy_filmowe");
+    case "linework": return t("obsLab.motyw_kontury");
+    case "killfeed": return t("obsLab.motyw_killfeed_fps");
+    case "lowerthird": return t("obsLab.motyw_belka_tv");
+    case "texting": return t("obsLab.motyw_sms_y");
+    case "ticket": return t("obsLab.motyw_bilet");
+    case "sketch": return t("obsLab.motyw_szkic_olowkiem");
+    case "quotes": return t("obsLab.motyw_cytaty");
+    case "night": return t("obsLab.motyw_tryb_nocny");
+    case "lofi": return t("obsLab.motyw_lo_fi_wieczorem");
+    case "editor": return t("obsLab.motyw_edytor_kodu");
+    case "highcontrast": return t("obsLab.motyw_wysoki_kontrast");
+    case "teletext": return t("obsLab.motyw_telegazeta");
+    case "zen": return t("obsLab.motyw_ogrod_zen");
+    case "swiss": return t("obsLab.motyw_plakat_szwajcarski");
+    case "ereader": return t("obsLab.motyw_czytnik_e_bookow");
+    case "receipt": return t("obsLab.motyw_paragon");
+    case "airmail": return t("obsLab.motyw_poczta_lotnicza");
+    case "desktop": return t("obsLab.motyw_stary_pulpit");
   }
 }
 
@@ -147,6 +184,14 @@ const LOOK_TRAITS: Partial<Record<ChatPresetId, Partial<CameraChatConfig>>> = {
   clear: { fontFamily: "arialblack", animationStyle: "pop", nameUppercase: true, radius: 4, messageLayout: "stacked", nameStyle: "glow" },
   rainbow: { messageLayout: "bubble", bubbleShape: "skew", fontFamily: "trebuchet" },
   winter: { messageLayout: "stacked", fontFamily: "georgia", nameStyle: "glow", textReveal: "words" },
+  christmas: { fontFamily: "cambria", animationStyle: "swing" },
+  christmaseve: { fontFamily: "palatino", messageLayout: "bubble", animationStyle: "rise", textReveal: "words" },
+  fairylights: { fontFamily: "segoe", messageLayout: "inline", nameStyle: "glow", animationStyle: "fade", textReveal: "none" },
+  fireplace: { fontFamily: "georgia", messageLayout: "inline", nameStyle: "plain", animationStyle: "zoom" },
+  gingerbread: { fontFamily: "trebuchet", messageLayout: "stacked", nameStyle: "plain", animationStyle: "drop" },
+  holly: { fontFamily: "times", messageLayout: "stacked", nameStyle: "glow", animationStyle: "slide", textReveal: "none" },
+  candycane: { fontFamily: "bahnschrift", messageLayout: "stacked", animationStyle: "bounce" },
+  sweater: { fontFamily: "verdana", messageLayout: "stacked", nameStyle: "plain", nameUppercase: true, animationStyle: "pop", textReveal: "none" },
   summer: { messageLayout: "stacked", bubbleShape: "skew", fontFamily: "verdana", nameStyle: "gradient", animationStyle: "drop" },
   easter: { messageLayout: "stacked", bubbleShape: "outline", fontFamily: "segoeprint", animationStyle: "swing" },
   sakura: { messageLayout: "stacked", bubbleShape: "underline", messageBackground: false, fontFamily: "cambria", nameStyle: "shimmer" },
@@ -249,7 +294,16 @@ const THEME_IDENTITY: Partial<Record<ChatPresetId, Partial<CameraChatConfig>>> =
   jungle: { ornament: "leaf", ornamentColor: "#bef264" },
   // Seasons
   winter: { ornament: "snow", ornamentColor: "#e0f2fe" },
-  christmas: { ornament: "star", ornamentColor: "#facc15" },
+  christmas: { ornament: "star", ornamentColor: "#f6c453" },
+  christmaseve: { ornament: "comet", ornamentColor: "#fde68a" },
+  fairylights: { nameTag: "underline", ornament: "none" },
+  // Carols by the fire.
+  fireplace: { ornament: "sparkle", ornamentColor: "#fb923c" },
+  // The Toruń gingerbread heart.
+  gingerbread: { ornament: "heart", ornamentColor: "#e0473f" },
+  holly: { ornament: "leaf", ornamentColor: "#86efac" },
+  candycane: { nameTag: "pill", ornament: "target", ornamentColor: "#dc2626" },
+  sweater: { nameTag: "box", ornament: "snowman", ornamentColor: "#f3e9d2" },
   halloween: { ornament: "moon", ornamentColor: "#f97316" },
   valentine: { ornament: "heart", ornamentColor: "#fb7185" },
   autumn: { ornament: "leaf", ornamentColor: "#ea580c" },
@@ -382,6 +436,8 @@ function basePresetConfig(id: ChatPresetId): CameraChatConfig {
         bubbleColor: "#1e293b",
         bubbleOpacity: 88,
         bubbleRadius: 18,
+        // The skin draws see-through bubbles, so the text carries its own shadow (the scene adds one only with it).
+        textShadow: "soft",
         showAvatars: true,
         readableNames: true,
         fadeOldMessages: false,
@@ -492,35 +548,114 @@ function basePresetConfig(id: ChatPresetId): CameraChatConfig {
         readableNames: true,
         namePalette: "cool",
         animationStyle: "fade",
-        frameStyle: "glow",
+        // A still ice rim, sky blue into deeper ice (lit from the top-left like the Christmas foil). A frost-white end
+        // vanished over light pages and bright games; #38bdf8 still reads there (about 2:1 on near-white). The glow frame breathed
+        // an inset shadow that OBS repainted on its main thread every frame (about 80% of the look's main-thread work).
+        frameStyle: "gradient",
         frameColor: "#7dd3fc",
+        frameColor2: "#38bdf8",
         frameWidth: 2,
-        ambient: "snow",
+        // The one snow of the look: the scene draws none.
+        ambient: "flakes",
         ambientDensity: 18,
         ambientColor: "#e0f2fe",
       };
     case "christmas":
+      // A velvet evening: one wine hue, a gold-foil frame, a light snowfall of crystal flakes behind the scene's near snow.
       return {
         ...base,
-        panelColor: "#2a0a0a",
+        panelColor: "#3b0a14",
         panelGradient: true,
-        panelColor2: "#0f2a14",
-        panelOpacity: 84,
+        panelColor2: "#14040a",
+        panelGradientAngle: 170,
+        panelOpacity: 88,
         radius: 18,
         showBorders: false,
         bubbleColor: "#fde68a",
         bubbleOpacity: 7,
         readableNames: true,
         namePalette: "warm",
-        animationStyle: "bounce",
         newMessageEffect: "glow",
-        frameStyle: "flow",
-        frameColor: "#ef4444",
-        frameColor2: "#22c55e",
-        frameWidth: 3,
-        ambient: "snow",
-        ambientDensity: 14,
-        ambientColor: "#ffffff",
+        // Gold foil that stands still: bright gold into the old gold of the cards' foil borders. The glow frame breathed
+        // an inset shadow that OBS repainted on its main thread every frame (about 30% of the look's main-thread work).
+        frameStyle: "gradient",
+        frameColor: "#e9c46a",
+        frameColor2: "#b8860b",
+        frameWidth: 2,
+        // Soft far discs and crystals moved only by transform, the big flakes one at each side. The classic snow (old
+        // addresses keep it) fell by `top`: a layout in every frame, over 90% of the look's main-thread work in OBS.
+        ambient: "flakes",
+        ambientDensity: 8,
+        ambientColor: "#f1f5f9",
+        // Opaque cards over the art: a faded older row would let the scene show through the text.
+        fadeOldMessages: false,
+      };
+    // Holidays: the Christmas looks (all with a scene of their own).
+    case "christmaseve":
+      return {
+        ...base,
+        panelColor: "#0b1433", panelGradient: true, panelColor2: "#1d1846", panelGradientAngle: 180, panelOpacity: 86, radius: 14,
+        showBorders: false, bubbleColor: "#121a3c", bubbleOpacity: 88, textColor: "#f8f4ea", readableNames: true, namePalette: "cool",
+        // A still gilt hairline like the cards' gold top edge. The corners frame breathed its inset: a layout in every
+        // frame, about 80% of the look's main-thread work in OBS (old addresses keep it).
+        animationDurationMs: 700, frameStyle: "solid", frameColor: "#f3d48b", frameWidth: 1,
+        ambient: "flakes", ambientDensity: 12, ambientColor: "#e8f0ff", fadeOldMessages: false,
+      };
+    case "fairylights":
+      // The calm one: warm light at the edges, nothing moving behind the words.
+      return {
+        ...base,
+        panelColor: "#14110f", panelGradient: true, panelColor2: "#0b0908", panelGradientAngle: 180, panelOpacity: 82, radius: 14,
+        showBorders: false, bubbleColor: "#fff7e0", bubbleOpacity: 6, readableNames: true, namePalette: "warm",
+        animationDurationMs: 500, exitStyle: "fade", frameStyle: "none", ambient: "none", newMessageEffect: "none",
+      };
+    case "fireplace":
+      return {
+        ...base,
+        panelColor: "#1c0f0a", panelGradient: true, panelColor2: "#2a1208", panelGradientAngle: 180, panelOpacity: 90, radius: 12,
+        showBorders: false, bubbleColor: "#2a1208", bubbleOpacity: 88, readableNames: true, namePalette: "warm",
+        animationDurationMs: 450, newMessageEffect: "glow", frameStyle: "pulse", frameColor: "#fb923c", frameWidth: 2,
+        // Warm specks floating in the air: the fireflies kind (listed as „Świetliki” in the editor), moved by
+        // transform and opacity; the scene's own sparks rise from the fire. The rising embers climbed by `top`: a
+        // layout in every frame, about 80% of the look's main-thread work in OBS (old addresses keep them).
+        ambient: "fireflies", ambientDensity: 8, ambientColor: "#fdba74", fadeOldMessages: false,
+      };
+    case "gingerbread":
+      // A plum night (apart from the brown fireplace) and cookie cards with piped icing.
+      return {
+        ...base,
+        panelColor: "#2d1424", panelGradient: true, panelColor2: "#1a0b15", panelGradientAngle: 180, panelOpacity: 92, radius: 16,
+        showBorders: false, bubbleColor: "#6e3b1c", bubbleOpacity: 100, textColor: "#fff7ed", readableNames: true, namePalette: "warm",
+        animationDurationMs: 520, newMessageEffect: "pulse", frameStyle: "solid", frameColor: "#f5e6cf", frameWidth: 3,
+        ambient: "glints", ambientDensity: 8, ambientColor: "#fff1cc", fadeOldMessages: false,
+      };
+    case "holly":
+      // Outline cards: the text stands on the panel.
+      return {
+        ...base,
+        panelColor: "#052e1a", panelGradient: true, panelColor2: "#0b3d24", panelGradientAngle: 180, panelOpacity: 88, radius: 14,
+        showBorders: false, messageBackground: true, bubbleShape: "outline", bubbleColor: "#0b3d24", bubbleOpacity: 40,
+        readableNames: true, namePalette: "warm", animationDurationMs: 550, newMessageEffect: "none",
+        frameStyle: "gradient", frameColor: "#d4af37", frameColor2: "#86efac", frameWidth: 2,
+        ambient: "glints", ambientDensity: 10, ambientColor: "#fcd34d",
+      };
+    case "candycane":
+      // The light one: white cards, dark text, one green nick colour.
+      return {
+        ...base,
+        panelColor: "#fff1f2", panelGradient: true, panelColor2: "#ffe4e6", panelGradientAngle: 180, panelOpacity: 94, radius: 16,
+        showBorders: false, bubbleColor: "#ffffff", bubbleOpacity: 92, textColor: "#3f0d12", textOpacity: 100, textShadow: "none",
+        readableNames: true, nameColorMode: "single", nameColor: "#15803d", animationDurationMs: 500, newMessageEffect: "none",
+        frameStyle: "solid", frameColor: "#dc2626", frameWidth: 3, ambient: "none", fadeOldMessages: false,
+      };
+    case "sweater":
+      // Red knit with sewn-on green patches (the pixel card draws its stepped edge in the frame colour); almost static.
+      return {
+        ...base,
+        panelColor: "#8e1b2c", panelGradient: false, panelOpacity: 94, radius: 6,
+        showBorders: false, messageBackground: true, bubbleShape: "pixel", bubbleColor: "#14532d", bubbleOpacity: 92, textColor: "#fff7ed",
+        readableNames: true, namePalette: "pastel", animationDurationMs: 320, newMessageEffect: "none",
+        frameStyle: "solid", frameColor: "#f3e9d2", frameWidth: 3, ambient: "none", fadeOldMessages: false,
       };
     case "halloween":
       return {
@@ -1091,6 +1226,185 @@ function basePresetConfig(id: ChatPresetId): CameraChatConfig {
         showBorders: false, bubbleColor: "#fde047", bubbleOpacity: 10, bubbleShape: "skew", messageLayout: "bubble",
         namePalette: "neon", readableNames: true, nameStyle: "rainbow", fontFamily: "arialblack", newMessageEffect: "flash",
         frameStyle: "rainbow", frameWidth: 3, ambient: "confetti", ambientDensity: 16, animationStyle: "flip",
+      };
+    // Subtle: calm looks without scenes, particles or loops
+    case "textonly":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 0, radius: 0, messageBackground: false,
+        fontFamily: "segoe", fontSize: "large", textColor: "#ffffff", textOpacity: 100, textBold: true,
+        textShadow: "strong", showColon: true, density: "compact", maxMessages: 6, animationStyle: "rise",
+        animationDurationMs: 260,
+      };
+    case "subtitles":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 0, radius: 4, messageBackground: true,
+        bubbleShape: "rounded", bubbleColor: "#000000", bubbleOpacity: 72, bubbleRadius: 2, fontFamily: "arial",
+        fontSize: "large", textColor: "#ffffff", textOpacity: 100, textShadow: "soft", nameColorMode: "single",
+        nameColor: "#fde047", nameTag: "bracket", nameUppercase: true, messageLayout: "inline", showBadges: false,
+        fadeOldMessages: false, maxMessages: 3, messageLifetime: 15, animationStyle: "fade", animationDurationMs: 200,
+      };
+    case "linework":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#0f172a", panelOpacity: 0, radius: 14, messageBackground: false,
+        bubbleShape: "outline", bubbleRadius: 14, fontFamily: "verdana", textColor: "#ffffff", textOpacity: 100,
+        textShadow: "strong", messageLayout: "bubble", nameTag: "pill", fadeOldMessages: false, animationStyle: "wipe",
+        animationDurationMs: 300,
+      };
+    case "killfeed":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 0, radius: 2, messageBackground: true,
+        bubbleShape: "rounded", bubbleColor: "#000000", bubbleOpacity: 60, bubbleRadius: 2, fontFamily: "bahnschrift",
+        fontSize: "custom", fontSizePx: 15, textColor: "#ffffff", textOpacity: 100, textBold: true, textShadow: "soft",
+        textAlign: "right", accentBar: true, ornament: "crosshair", ornamentColor: "#f87171", density: "compact",
+        showBadges: false, fadeOldMessages: false, maxMessages: 5, messageLifetime: 15, animationStyle: "slide",
+        animationDurationMs: 200,
+      };
+    case "lowerthird":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#0f172a", panelOpacity: 0, radius: 0, messageBackground: true,
+        bubbleShape: "rounded", bubbleColor: "#ffffff", bubbleOpacity: 100, bubbleRadius: 0, fontFamily: "franklin",
+        textColor: "#0f172a", textOpacity: 100, textShadow: "none", nameTag: "pill", nameUppercase: true,
+        messageLayout: "stacked", density: "compact", fadeOldMessages: false, maxMessages: 4, animationStyle: "wipe",
+        animationDurationMs: 280,
+      };
+    case "texting":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#1c1c1e", panelOpacity: 0, radius: 18, messageBackground: true,
+        bubbleShape: "tail", bubbleColor: "#e9e9eb", bubbleOpacity: 100, bubbleRadius: 18, messageLayout: "bubble",
+        fontFamily: "system", textColor: "#111111", textOpacity: 100, textShadow: "none", showAvatars: true,
+        nameColorMode: "single", nameColor: "#52525b", showBadges: false, fadeOldMessages: false,
+        animationStyle: "rise", animationDurationMs: 260,
+      };
+    case "ticket":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#1c1917", panelOpacity: 0, radius: 6, messageBackground: true,
+        bubbleShape: "rounded", bubbleColor: "#fef3c7", bubbleOpacity: 100, bubbleRadius: 6, fontFamily: "georgia",
+        textColor: "#422006", textOpacity: 100, textShadow: "none", nameColorMode: "single", nameColor: "#9a3412",
+        nameTag: "box", ornament: "star", ornamentColor: "#b45309", messageLayout: "inline", fadeOldMessages: false,
+        animationStyle: "wipe", animationDurationMs: 300,
+      };
+    case "sketch":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#ffffff", panelOpacity: 0, radius: 14, messageBackground: true,
+        bubbleShape: "rounded", bubbleColor: "#ffffff", bubbleOpacity: 100, bubbleRadius: 14, messageLayout: "bubble",
+        fontFamily: "comic", textColor: "#1e293b", textOpacity: 100, textShadow: "none", nameColorMode: "single",
+        nameColor: "#334155", nameTag: "box", fadeOldMessages: false, animationStyle: "slide",
+        animationDurationMs: 300,
+      };
+    case "quotes":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 0, radius: 8, messageBackground: false,
+        bubbleShape: "underline", fontFamily: "times", fontSize: "large", textColor: "#ffffff", textOpacity: 100,
+        textShadow: "strong", nameUppercase: true, messageLayout: "stacked", density: "relaxed", maxMessages: 4,
+        animationStyle: "rise", animationDurationMs: 450,
+      };
+    case "night":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 82, radius: 14, frameStyle: "solid",
+        frameColor: "#292524", frameWidth: 1, messageBackground: false, fontFamily: "calibri", textColor: "#a8a29e",
+        textOpacity: 100, textShadow: "none", nameColorMode: "palette", namePalette: "warm", nameStyle: "glow",
+        ornament: "moon", ornamentColor: "#57534e", messageLayout: "inline", density: "compact",
+        animationStyle: "fade", animationDurationMs: 400,
+      };
+    case "lofi":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#2b2438", panelGradient: true, panelColor2: "#3d2c3e",
+        panelGradientAngle: 180, panelOpacity: 88, radius: 26, messageBackground: true, bubbleShape: "rounded",
+        bubbleColor: "#ffffff", bubbleOpacity: 7, bubbleRadius: 18, messageLayout: "bubble", fontFamily: "trebuchet",
+        textColor: "#f5f0ff", textOpacity: 95, textShadow: "none", nameColorMode: "palette", namePalette: "pastel",
+        ornament: "note", ornamentColor: "#fbcfe8", animationStyle: "rise", animationDurationMs: 420,
+      };
+    case "editor":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#1e1e1e", panelOpacity: 94, radius: 4, frameStyle: "solid",
+        frameColor: "#3c3c3c", frameWidth: 1, messageBackground: false, fontFamily: "mono", textColor: "#ce9178",
+        textOpacity: 100, textShadow: "none", nameColorMode: "palette", namePalette: "cool", accentBar: true,
+        messageLayout: "inline", density: "compact", showBadges: false, fadeOldMessages: false,
+        animationStyle: "slide", animationDurationMs: 200,
+      };
+    case "highcontrast":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 100, radius: 4, frameStyle: "solid",
+        frameColor: "#ffff00", frameWidth: 3, messageBackground: false, fontFamily: "verdana", fontSize: "custom",
+        fontSizePx: 22, textColor: "#ffffff", textOpacity: 100, textBold: true, textShadow: "none",
+        nameColorMode: "single", nameColor: "#ffff00", nameTag: "pill", messageLayout: "stacked", density: "relaxed",
+        maxMessages: 5, fadeOldMessages: false, animateMessages: false, animationStyle: "fade", exitStyle: "none",
+      };
+    case "teletext":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#000000", panelOpacity: 100, radius: 0, messageBackground: false,
+        fontFamily: "courier", fontSize: "custom", fontSizePx: 18, textColor: "#ffffff", textOpacity: 100,
+        textBold: true, textShadow: "none", nameColorMode: "palette", namePalette: "neon", nameTag: "box",
+        nameUppercase: true, panelPattern: "scanlines", patternColor: "#ffffff", patternOpacity: 6,
+        messageLayout: "stacked", density: "compact", fadeOldMessages: false, animateMessages: false,
+        animationStyle: "fade", exitStyle: "none",
+      };
+    case "zen":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#f4efe6", panelOpacity: 92, radius: 20, innerPadding: 20,
+        messageBackground: false, fontFamily: "cambria", textColor: "#3f3a36", textOpacity: 100, textShadow: "none",
+        nameColorMode: "single", nameColor: "#9f1239", ornament: "target", ornamentColor: "#b91c1c",
+        panelPattern: "waves", patternColor: "#a8a29e", patternOpacity: 14, messageLayout: "stacked",
+        density: "relaxed", fadeOldMessages: false, animationStyle: "fade", animationDurationMs: 500,
+      };
+    case "swiss":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#ffffff", panelOpacity: 95, radius: 0, messageBackground: false,
+        fontFamily: "inter", textColor: "#111111", textOpacity: 100, textShadow: "none", nameColorMode: "single",
+        nameColor: "#dc2626", nameUppercase: true, accentBar: true, panelPattern: "grid", patternColor: "#dc2626",
+        patternOpacity: 5, messageLayout: "stacked", fadeOldMessages: false, animationStyle: "slide",
+        animationDurationMs: 300,
+      };
+    case "ereader":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#e7e5df", panelOpacity: 100, radius: 18, innerPadding: 18,
+        frameStyle: "solid", frameColor: "#27272a", frameWidth: 8, messageBackground: false, fontFamily: "palatino",
+        textColor: "#1c1c1c", textOpacity: 100, textShadow: "none", nameColorMode: "single", nameColor: "#1c1c1c",
+        ornament: "leaf", ornamentColor: "#57534e", messageLayout: "inline", fadeOldMessages: false,
+        animateMessages: false, animationStyle: "fade", exitStyle: "none",
+      };
+    case "receipt":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#fafaf7", panelOpacity: 97, radius: 0, messageBackground: false,
+        fontFamily: "lucida", textColor: "#292524", textOpacity: 100, textShadow: "none", nameColorMode: "single",
+        nameColor: "#1c1917", nameUppercase: true, showColon: true, showBadges: false, panelPattern: "scanlines",
+        patternColor: "#a8a29e", patternOpacity: 6, messageLayout: "inline", density: "compact",
+        fadeOldMessages: false, animationStyle: "wipe", animationDurationMs: 350,
+      };
+    case "airmail":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#fdf8ee", panelOpacity: 97, radius: 12, messageBackground: false,
+        fontFamily: "segoeprint", textColor: "#1e3a8a", textOpacity: 100, textShadow: "none", nameColorMode: "single",
+        nameColor: "#b91c1c", nameTag: "underline", messageLayout: "inline", fadeOldMessages: false,
+        animationStyle: "wipe", animationDurationMs: 420,
+      };
+    case "desktop":
+      return {
+        ...base,
+        showBorders: false, panelColor: "#c0c0c0", panelOpacity: 100, radius: 0, frameStyle: "solid",
+        frameColor: "#808080", frameWidth: 1, messageBackground: true, bubbleShape: "rounded", bubbleColor: "#ffffff",
+        bubbleOpacity: 100, bubbleRadius: 0, fontFamily: "tahoma", textColor: "#000000", textOpacity: 100,
+        textShadow: "none", nameColorMode: "single", nameColor: "#000080", nameTag: "pill", messageLayout: "inline",
+        density: "compact", fadeOldMessages: false, animateMessages: false, animationStyle: "fade", exitStyle: "none",
       };
   }
 }
