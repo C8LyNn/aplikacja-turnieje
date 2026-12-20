@@ -371,7 +371,7 @@
     const d = labels[lang];
     const mail = document.getElementById('footer-mail').getAttribute('href');
     return `<section class="about-section" id="contact" aria-labelledby="contact-title"><div class="shell contact-grid"><div><h2 id="contact-title">${escape(d.contactTitle)}</h2><p class="about-lead">${escape(d.contactLead)}</p></div>
-      <ul class="contact-list"><li><span>${escape(d.contactMail)}</span><a href="${escape(mail)}">${escape(mail.replace('mailto:', ''))}</a></li><li><span>${escape(d.contactCv)}</span><a href="assets/cv-jakub-powierski.pdf" target="_blank" rel="noopener">Jakub Powierski — CV</a></li><li><span>${escape(d.contactSite)}</span><a href="/">${escape(d.site)}</a></li></ul></div></section>`;
+      <ul class="contact-list"><li><span>${escape(d.contactMail)}</span><a href="${escape(mail)}">${escape(mail.replace('mailto:', ''))}</a></li><li><span>${escape(d.contactCv)}</span><a href="assets/cv-jakub-powierski.pdf?rev=20261220" download="CV_Jakub_Powierski_2026.pdf">Jakub Powierski — CV</a></li><li><span>${escape(d.contactSite)}</span><a href="/">${escape(d.site)}</a></li></ul></div></section>`;
   }
 
   // Original decorative landscape. It is separate from the project screenshots.
