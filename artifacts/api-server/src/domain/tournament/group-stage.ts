@@ -1,5 +1,5 @@
 import { assignSeeds } from "./seeding";
-import { buildSnakeGroupPlacements } from "./stage-placement";
+import { buildSnakeGroupPlacements, nextPowerOfTwo, standardBracketSeedOrder } from "./stage-placement";
 
 export interface GroupStageRankingEntry {
   playerId: number;
@@ -192,4 +192,112 @@ export function seedQualifiedGroupEntriesGlobally<T extends GroupStageRankingEnt
     ...entry.source,
     nextStageSeed: seed,
   }));
+}
+
+/** Minimum-cost assignment (Hungarian method) for a square matrix; returns the column chosen for each row. */
+function minimumCostAssignment(cost: readonly (readonly number[])[]): number[] {
+  const size = cost.length;
+  const rowPotential = new Array<number>(size + 1).fill(0);
+  const columnPotential = new Array<number>(size + 1).fill(0);
+  const rowOfColumn = new Array<number>(size + 1).fill(0);
+  const way = new Array<number>(size + 1).fill(0);
+  for (let row = 1; row <= size; row += 1) {
+    rowOfColumn[0] = row;
+    let column = 0;
+    const minimum = new Array<number>(size + 1).fill(Number.POSITIVE_INFINITY);
+    const used = new Array<boolean>(size + 1).fill(false);
+    do {
+      used[column] = true;
+      const currentRow = rowOfColumn[column]!;
+      let delta = Number.POSITIVE_INFINITY;
+      let nextColumn = 0;
+      for (let candidate = 1; candidate <= size; candidate += 1) {
+        if (used[candidate]) continue;
+        const reduced = cost[currentRow - 1]![candidate - 1]! - rowPotential[currentRow]! - columnPotential[candidate]!;
+        if (reduced < minimum[candidate]!) {
+          minimum[candidate] = reduced;
+          way[candidate] = column;
+        }
+        if (minimum[candidate]! < delta) {
+          delta = minimum[candidate]!;
+          nextColumn = candidate;
+        }
+      }
+      for (let candidate = 0; candidate <= size; candidate += 1) {
+        if (used[candidate]) {
+          const owner = rowOfColumn[candidate]!;
+          rowPotential[owner] = rowPotential[owner]! + delta;
+          columnPotential[candidate] = columnPotential[candidate]! - delta;
+        } else {
+          minimum[candidate] = minimum[candidate]! - delta;
+        }
+      }
+      column = nextColumn;
+    } while (rowOfColumn[column] !== 0);
+    do {
+      const previous = way[column]!;
+      rowOfColumn[column] = rowOfColumn[previous]!;
+      column = previous;
+    } while (column !== 0);
+  }
+  const columnOfRow = new Array<number>(size).fill(-1);
+  for (let column = 1; column <= size; column += 1) {
+    if (rowOfColumn[column] !== 0) columnOfRow[rowOfColumn[column]! - 1] = column - 1;
+  }
+  return columnOfRow;
+}
+
+/**
+ * V6.2 · keeps qualifiers from the same group apart in a seeded elimination bracket (single or double
+ * elimination with the standard seed placement). Seeds are only exchanged between qualifiers with the same group
+ * place, so group winners keep the winners' seeds, runners-up the runners-up' seeds and so on, and the order of the
+ * group winners is never touched. Each lower place is laid out so it meets its own group's qualifiers as late as
+ * possible — two per group end up in opposite halves and can meet at the earliest in the final, as
+ * ADR_TOURNAMENT_STAGES_V1 §9 required (A1–B2, B1–A2). Among equally separated layouts the one closest to the
+ * incoming order wins, so a separation never reshuffles more than it has to. Deterministic.
+ */
+export function separateGroupMatesInBracket<T extends { groupKey: string; groupRank: number; nextStageSeed: number }>(
+  entries: readonly T[],
+): T[] {
+  const result = entries.map((entry) => ({ ...entry }));
+  if (result.length < 3) return result;
+  const bracketSize = nextPowerOfTwo(result.length);
+  const rounds = Math.log2(bracketSize);
+  const slotOfSeed = new Map(standardBracketSeedOrder(bracketSize).map((seed, slot) => [seed, slot]));
+  /** Round in which two seeds can meet at the earliest (1 = first round, `rounds` = final). */
+  const meetingRound = (leftSeed: number, rightSeed: number): number => {
+    const left = slotOfSeed.get(leftSeed)!;
+    const right = slotOfSeed.get(rightSeed)!;
+    let round = 1;
+    while (left >> round !== right >> round) round += 1;
+    return round;
+  };
+  // An earlier meeting costs 16× more than a meeting one round later; the distance from the incoming seed only
+  // decides between layouts that separate equally well (the scale keeps it below one separation step).
+  const separationCost = (round: number) => 16 ** (rounds - round);
+  const scale = result.length * result.length + 1;
+  const bands = [...new Set(result.map((entry) => entry.groupRank))].sort((left, right) => left - right);
+  const placed = result.filter((entry) => entry.groupRank === bands[0]);
+  for (const band of bands.slice(1)) {
+    const members = result
+      .filter((entry) => entry.groupRank === band)
+      .sort((left, right) => left.nextStageSeed - right.nextStageSeed);
+    // One qualifier per group and place is the only shape this can rearrange safely.
+    if (new Set(members.map((member) => member.groupKey)).size !== members.length) {
+      return entries.map((entry) => ({ ...entry }));
+    }
+    const seeds = members.map((member) => member.nextStageSeed);
+    const cost = members.map((member) => {
+      const mates = placed.filter((other) => other.groupKey === member.groupKey);
+      return seeds.map((seed) =>
+        mates.reduce((sum, mate) => sum + separationCost(meetingRound(seed, mate.nextStageSeed)), 0) * scale
+        + Math.abs(seed - member.nextStageSeed));
+    });
+    const assignment = minimumCostAssignment(cost);
+    members.forEach((member, index) => {
+      member.nextStageSeed = seeds[assignment[index]!]!;
+    });
+    placed.push(...members);
+  }
+  return result;
 }
