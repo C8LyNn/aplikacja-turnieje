@@ -18,6 +18,7 @@ import {
   groupKeyFromIndex,
   seedQualifiedGroupEntries,
   seedQualifiedGroupEntriesGlobally,
+  separateGroupMatesInBracket,
 } from "../../domain/tournament/group-stage";
 import { generateRoundRobinSchedule } from "../../domain/tournament/round-robin";
 import {
@@ -88,6 +89,17 @@ export interface RankedParticipant {
   groupId?: number;
   groupKey?: string;
   groupRank?: number;
+}
+
+/**
+ * V6.2 · the next stage places qualifiers by their incoming seeds in an elimination bracket (standard placement),
+ * so qualifiers from the same group can be kept apart there. A random bracket or a stage that seeds its entrants
+ * again ignores the incoming seeds.
+ */
+function bracketKeepsGroupMatesApart(nextStage: typeof tournamentStagesTable.$inferSelect | undefined): boolean {
+  if (!nextStage || nextStage.entrySeedingPolicy !== "preserve") return false;
+  if (nextStage.format === "double_elimination") return true;
+  return nextStage.format === "single_elimination" && nextStage.seedingPolicy !== "random_bracket";
 }
 
 export interface QualificationPreview {
@@ -400,6 +412,7 @@ function buildGroupPreview(params: {
   stage: typeof tournamentStagesTable.$inferSelect;
   groups: Array<typeof stageGroupsTable.$inferSelect>;
   ranking: RankedParticipant[];
+  nextStage?: typeof tournamentStagesTable.$inferSelect;
 }): QualificationPreview {
   if (
     params.stage.groupCount == null ||
@@ -422,9 +435,13 @@ function buildGroupPreview(params: {
     groupKey: entry.groupKey!,
     groupRank: entry.groupRank!,
   }));
-  const seeded = params.stage.resultSeedingPolicy === "global_ranking"
+  const ordered = params.stage.resultSeedingPolicy === "global_ranking"
     ? seedQualifiedGroupEntriesGlobally(selectedEntries)
     : seedQualifiedGroupEntries(selectedEntries);
+  // V6.2: in a seeded play-off bracket, qualifiers of one group meet as late as possible (A1–B2, B1–A2).
+  const seeded = bracketKeepsGroupMatesApart(params.nextStage)
+    ? separateGroupMatesInBracket(ordered).sort((left, right) => left.nextStageSeed - right.nextStageSeed)
+    : ordered;
   const qualifiers = seeded.map((entry) => ({
     ...entry,
     qualificationSource: "group_position" as const,
@@ -554,6 +571,7 @@ export async function getQualificationPreview(input: {
       stage,
       groups,
       ranking: calculateGroupRanking(stage, groups, memberships, players, matches),
+      nextStage,
     });
   }
   const advancingCount = nextStage == null ? 0 : stage.advancingCount ?? 0;
@@ -667,6 +685,7 @@ export async function completeStage(
         stage,
         groups,
         ranking: calculateGroupRanking(stage, groups, memberships, players, matches),
+        nextStage,
       });
     } else if (stage.format === "double_elimination") {
       if (nextStage || !doubleEliminationEvaluation?.championParticipantKey) {
